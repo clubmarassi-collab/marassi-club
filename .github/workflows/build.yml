@@ -179,7 +179,11 @@ jobs:
         working-directory: desktop
       - name: Set installer version
         # new public repo (2026-12-13) restarted run numbers; +200 keeps versions above the old repo's 1.0.1xx
-        run: npm pkg set version="1.0.$(200+${{ github.run_number }})"
+        shell: bash
+        run: |
+          V="1.0.$((200 + ${{ github.run_number }}))"
+          npm pkg set version="$V"
+          echo "DESKV=$V" >> "$GITHUB_ENV"
         working-directory: desktop
       - run: npx electron-builder --win nsis --publish never
         working-directory: desktop
@@ -193,8 +197,8 @@ jobs:
           Compress-Archive -Path q/* -DestinationPath dist/marassi-shell.zip -Force
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2${{ github.run_number }}${{ github.ref != 'refs/heads/main' && format('-{0}', github.run_attempt) || '' }}
-          name: Marassi Club ${{ github.run_number }}${{ github.ref != 'refs/heads/main' && format(' (تجريبي - {0})', github.ref_name) || '' }}
+          tag_name: v${{ env.DESKV }}${{ github.ref != 'refs/heads/main' && format('-{0}', github.run_attempt) || '' }}
+          name: Marassi Club ${{ env.DESKV }}${{ github.ref != 'refs/heads/main' && format(' (تجريبي - {0})', github.ref_name) || '' }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ github.ref != 'refs/heads/main' }}
           files: |
