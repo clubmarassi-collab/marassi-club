@@ -1,0 +1,46 @@
+name: Market data (gold/dollar)
+# Called by the scheduled gold/dollar update (3x a day). Writes its JSON to Firestore mkt/gold
+# so the live app's «الدهب والدولار» card and the owner's morning reminder show the call.
+on:
+  workflow_dispatch:
+    inputs:
+      j:
+        description: 'mkt/gold JSON (same shape the app reads: oz, egp, g21, ts, hist, news, rec)'
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: mkt
+  cancel-in-progress: false
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    steps:
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - run: pip install --quiet google-auth requests
+      - name: Check and write mkt/gold
+        env:
+          J: ${{ inputs.j }}
+        shell: python
+        run: |
+          import json, os, sys, urllib.request
+          import google.auth, google.auth.transport.requests
+          cr, _ = google.auth.default(scopes=['https://www.googleapis.com/auth/datastore'])
+          cr.refresh(google.auth.transport.requests.Request())
+          os.environ['TOKEN'] = cr.token
+          j = json.loads(os.environ['J'])
+          oz, egp, g21 = float(j['oz']), float(j['egp']), float(j.get('g21') or 0)
+          assert 1000 <= oz <= 10000, 'ounce out of range'
+          assert 20 <= egp <= 200, 'dollar out of range'
+          if g21:
+              th = oz * egp / 31.1035 * 21 / 24
+              assert abs(g21 / th - 1) <= 0.15, '21k too far from ounce*dollar'
+          assert isinstance(j.get('rec'), dict), 'rec missing'
+          body = json.dumps({'fields': {'j': {'stringValue': json.dumps(j, ensure_ascii=False)}}}).encode()
+          url = 'https://firestore.googleapis.com/v1/projects/marassi-app/databases/(default)/documents/mkt/gold?updateMask.fieldPaths=j'
+          r = urllib.request.Request(url, data=body, method='PATCH', headers={'Authorization': 'Bearer ' + os.environ['TOKEN'], 'Content-Type': 'application/json'})
+          with urllib.request.urlopen(r) as resp:
+              print('written', resp.status, j.get('ts'), 'gold:', j['rec'].get('gold', {}).get('a'), 'usd:', j['rec'].get('usd', {}).get('a'))

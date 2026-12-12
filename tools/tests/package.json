@@ -1,0 +1,12 @@
+{
+  "name": "marassi-app-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test check.test.mjs waapi.test.mjs && firebase emulators:exec --only firestore --project demo-marassi \"node --test --test-concurrency=1 slot.test.mjs audit.test.mjs\""
+  },
+  "devDependencies": {
+    "firebase": "10.14.1",
+    "firebase-tools": "13.35.1"
+  }
+}

@@ -1,0 +1,51 @@
+name: Backup
+# Full read-only copy of the Firestore database. It never writes to the database.
+# This repository is PUBLIC, so the copy is NOT kept on GitHub (artifacts of a public repo can be downloaded by anyone):
+# it goes to the project's private Google Cloud Storage bucket, folder backups/, and copies older than 90 days are removed there.
+# Runs every night at 03:00 Cairo time, and any time from
+# Actions > Backup > Run workflow.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 1 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Export Firestore (read only)
+        working-directory: tools/backup
+        run: |
+          export GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT:-marassi-club}"
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          mkdir -p out
+          node export.mjs "out/marassi-firestore-$STAMP.json" > counts.json
+          gzip -9 "out/marassi-firestore-$STAMP.json"
+          {
+            echo "### نسخة احتياطية $STAMP"
+            echo
+            python3 -c "import json;c=json.load(open('counts.json'));print('- كل المستندات: %d'%c['docs']);[print('- %s: %d'%(k,v)) for k,v in sorted(c['collections'].items())]"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Save to private Cloud Storage (never to GitHub)
+        working-directory: tools/backup
+        run: |
+          BKT="gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}.firebasestorage.app/backups"
+          gcloud storage cp out/*.json.gz "$BKT/" --quiet
+          echo "- اتحفظت في: $BKT" >> "$GITHUB_STEP_SUMMARY"
+          OLD=$(TZ=Africa/Cairo date -d '90 days ago' +%Y-%m-%d)
+          gcloud storage ls "$BKT/" | while read -r f; do d=$(basename "$f" | sed -n 's/^marassi-firestore-\([0-9-]\{10\}\)_.*/\1/p'); if [ -n "$d" ] && [[ "$d" < "$OLD" ]]; then gcloud storage rm "$f" --quiet; fi; done
+          rm -rf out counts.json

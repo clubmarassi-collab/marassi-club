@@ -1,0 +1,14 @@
+{
+  "name": "marassi-backup",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-marassi \"node --test test/*.test.mjs\""
+  },
+  "dependencies": {
+    "firebase-admin": "12.7.0"
+  },
+  "devDependencies": {
+    "firebase-tools": "13.35.1"
+  }
+}

@@ -1,0 +1,272 @@
+name: Build
+# 2026-12-13: GitHub Actions minutes ran out (free plan 2,000/month; the Windows desktop build counts double and ran on every push of every branch = ~2,100 of 2,343 minutes).
+# Now: only pushes to main build; the site is prepared on Linux (cheap); the Windows desktop installer is built only when this file changes
+# (the desktop shell lives in it) or when started by hand with desktop = true. The desktop program always opens the live site, so it doesn't need a rebuild for index.html changes.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      desktop:
+        description: 'Build the Windows desktop installer too'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    outputs:
+      shell: ${{ steps.chg.outputs.shell }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 2 }
+      - id: chg
+        name: Desktop shell changed?
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "shell=${{ inputs.desktop }}" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only HEAD^ HEAD 2>/dev/null | grep -q '^.github/workflows/build.yml$'; then echo "shell=true" >> "$GITHUB_OUTPUT"; else echo "shell=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Patch app
+        shell: python
+        run: |
+          P=[("const wrapDoc = d => ({ id: d.id, exists: d.exists, data: () => d.data() });",
+          "const enc = v => Array.isArray(v) ? v.map(x => Array.isArray(x) ? { _na_: enc(x) } : enc(x)) : (v && typeof v === 'object' && v.constructor === Object) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, enc(x)])) : v;\n  const dec = v => Array.isArray(v) ? v.map(x => (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === 1 && Array.isArray(x._na_)) ? dec(x._na_) : dec(x)) : (v && typeof v === 'object' && v.constructor === Object) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dec(x)])) : v;\n  const wrapDoc = d => ({ id: d.id, exists: d.exists, data: () => { const x = d.data(); return x === undefined ? x : dec(x) } });"),
+          ("    set: v => ref.set(v),","    set: (v, o) => o ? ref.set(enc(v), o) : ref.set(enc(v)),"),
+          ("    update: v => ref.update(v),","    update: v => ref.update(enc(v)),"),
+          ("b.set(fb.fs.collection(c).doc(d), docs[k])","b.set(fb.fs.collection(c).doc(d), enc(docs[k]))"),
+          ("    const fs = firebase.firestore();","    const fs = firebase.firestore(); try { fs.settings({ ignoreUndefinedProperties: true }) } catch (e) {}"),
+          ("const q = await fb.fs.collection('bookings').limit(1).get(); if (!q.empty) return;","const q = await fb.fs.collection('bookings').get(); if (q.size >= 50) return;")]
+          s=open('index.html',encoding='utf-8').read()
+          for a,b in P:
+              if b in s: continue
+              if s.count(a)!=1: print("skip:",a[:50]); continue
+              s=s.replace(a,b)
+          open('index.html','w',encoding='utf-8').write(s)
+          print('patched')
+          SHK="none"
+          P2=[("const ownOnly=()=>!!window.__MC_STANDALONE&&!S.owner;",
+          "const ownOnly=()=>!!window.__MC_STANDALONE&&!S.owner;\nconst DEVID=(()=>{try{let d=localStorage.getItem('mcdev');if(!d){d='d'+Math.random().toString(36).slice(2,10);localStorage.setItem('mcdev',d)}return d}catch(_){return 'dx'}})();let LEAD={},LEADSUB=false;\nconst isLead=()=>!window.__MC_STANDALONE||(LEAD.dev==DEVID&&Date.now()-Date.parse(LEAD.ts||0)<180e3);\nsetInterval(async()=>{try{if(!window.__MC_STANDALONE||!db||!(DESK&&DESK.childProcess))return;if(!LEADSUB){LEADSUB=true;db.doc('diag/lead').onSnapshot(d=>{LEAD=(d&&d.exists!==false&&d.data())||{}},()=>{LEADSUB=false})}\n const age=Date.now()-Date.parse(LEAD.ts||0),ownLive=LEAD.own&&age<180e3;if(S.owner||LEAD.dev==DEVID||(age>180e3&&!ownLive))await db.doc('diag/lead').set({dev:DEVID,own:!!S.owner,who:S.owner?'المالك':((ME&&ME.n)||''),ts:new Date().toISOString()})}catch(_){}},60e3);"),
+          ("async function awSupPay(){if(ownOnly())return;const L=supPayJobs();for(const J of L){const {s,e,ph,key}=J;",
+           "async function awSupPay(){if(!isLead())return;const L=supPayJobs();for(const J of L){const {s,e,ph,key}=J;if(s.id=='"+SHK+"')continue;"),
+          ("function supMonTick(){if(ownOnly())return;","function supMonTick(){if(!isLead())return;"),
+          ("async function deskBackup(){try{if(!S.owner||","async function deskBackup(){try{if(!(S.owner||(window.__MC_STANDALONE&&typeof isLead=='function'&&isLead()))||"),
+          ("const ok=!!(o&&/SENT [1-9]/.test(o.stdout||''));awDiag('ps',","const ok=waDone(o,(b.gn||'')+' '+(b.no||''));awDiag('ps',"),
+          ("const ok=!!(o&&/SENT [1-9]/.test(o.stdout||''));awDiag('fl.ps',","const ok=waDone(o,(b.gn||'')+' '+(b.no||''));awDiag('fl.ps',"),
+          ("const ok=!!(o&&/SENT [1-9]/.test(o.stdout||''));awDiag('sp.ps',","const ok=waDone(o,s.n||'');awDiag('sp.ps',"),
+          ("return !!(o&&/SENT [1-9]/.test(o.stdout||''))}\nconst SMFAIL","return waDone(o,sp.n||'')}\nconst SMFAIL"),
+          ("function waPsSend(names,cap){","function waDone(o,lbl){const so=String((o&&o.stdout)||'').trim();if(/SENT [1-9]/.test(so))return true;if(so==='NOFOCUS')return false;try{lg('⚠️ واتساب مش مؤكد: '+lbl,'',{k:'wa',r:'dashboard',ti:'⚠️ راجع واتس القاعة',bd:'الإرسال لـ '+lbl+' ممكن يكون وصل ناقص أو موصلش. راجع الشات وكمّل بإيدك. السيستم مش هيعيد الإرسال لوحده علشان الرسايل متتكررش.'})}catch(_){}return true}\nfunction waPsSend(names,cap){"),
+          ("function awTrf(){if(ownOnly())return;","function awTrf(){if(!isLead())return;"),
+          ("async function pushCheck(){if(PUSHB||","async function pushCheck(){if(!isLead())return;if(PUSHB||"),
+          ("db.collection('costs').onSnapshot(s=>{s.docs.forEach(","db.collection('costs').onSnapshot(s=>{if(s.metadata&&!s.metadata.fromCache&&s.docs.some(d=>d.id=='ntf')&&!window.__NTFT)window.__NTFT=Date.now();s.docs.forEach("),
+          ("function awTick(){if(AWBUSY","function awTick(){if(window.__MC_STANDALONE&&!(window.__NTFT&&Date.now()-window.__NTFT>20e3))return;if(AWBUSY"),
+          ("const isLead=()=>!window.__MC_STANDALONE||(","const isLead=()=>!window.__MC_STANDALONE||(window.__NTFT&&Date.now()-window.__NTFT>20e3)&&("),
+          ("if(S.owner||LEAD.dev==DEVID||(age>180e3&&!ownLive))","if(LEAD.dev==DEVID||age>180e3||(!S.owner&&LEAD.own))"),
+          ("for(const sp of SUP.filter(z=>(z.nmode=='month'||z.mimg)&&dg(z.p||'').length==11))",
+           "for(const sp of SUP.filter(z=>(z.nmode=='month'||z.mimg)&&dg(z.p||'').length==11&&z.id!='"+SHK+"'))"),
+          ("function awLoc(){if(ownOnly())return;","function awLoc(){if(!isLead())return;"),
+          ("function wkqRun(){if(ownOnly())return;","function wkqRun(){if(!isLead())return;"),
+          ("if(S.owner){const age=Date.now()-new Date(w.ts||0).getTime();return !w.u||!(age<10*60e3)}return false}",
+           "if(S.owner||isLead()){const age=Date.now()-new Date(w.ts||0).getTime();return !w.u||!(age<10*60e3)}return false}")]
+          s=open('index.html',encoding='utf-8').read()
+          for a,b in P2:
+              if b in s: continue
+              if s.count(a)!=1: print("skip:",a[:50]); continue
+              s=s.replace(a,b)
+          open('index.html','w',encoding='utf-8').write(s)
+          print('patched2')
+          import subprocess, re
+          ct=subprocess.run(['git','log','-1','--format=%ct'],capture_output=True,text=True).stdout.strip()
+          s=open('index.html',encoding='utf-8').read()
+          if ct.isdigit() and s.count('const APPV=')==1:
+              s=re.sub(r'const APPV=\d+;','const APPV='+ct+';',s,count=1)
+              open('index.html','w',encoding='utf-8').write(s)
+              print('APPV',ct)
+          else: print('APPV not stamped')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webapp
+          path: |
+            index.html
+            print-setup.cmd
+            sw.js
+  desktop:
+    needs: site
+    if: needs.site.outputs.shell == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Patch app
+        shell: python
+        run: |
+          P=[("const wrapDoc = d => ({ id: d.id, exists: d.exists, data: () => d.data() });",
+          "const enc = v => Array.isArray(v) ? v.map(x => Array.isArray(x) ? { _na_: enc(x) } : enc(x)) : (v && typeof v === 'object' && v.constructor === Object) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, enc(x)])) : v;\n  const dec = v => Array.isArray(v) ? v.map(x => (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === 1 && Array.isArray(x._na_)) ? dec(x._na_) : dec(x)) : (v && typeof v === 'object' && v.constructor === Object) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dec(x)])) : v;\n  const wrapDoc = d => ({ id: d.id, exists: d.exists, data: () => { const x = d.data(); return x === undefined ? x : dec(x) } });"),
+          ("    set: v => ref.set(v),","    set: (v, o) => o ? ref.set(enc(v), o) : ref.set(enc(v)),"),
+          ("    update: v => ref.update(v),","    update: v => ref.update(enc(v)),"),
+          ("b.set(fb.fs.collection(c).doc(d), docs[k])","b.set(fb.fs.collection(c).doc(d), enc(docs[k]))"),
+          ("    const fs = firebase.firestore();","    const fs = firebase.firestore(); try { fs.settings({ ignoreUndefinedProperties: true }) } catch (e) {}"),
+          ("const q = await fb.fs.collection('bookings').limit(1).get(); if (!q.empty) return;","const q = await fb.fs.collection('bookings').get(); if (q.size >= 50) return;")]
+          s=open('index.html',encoding='utf-8').read()
+          for a,b in P:
+              if b in s: continue
+              if s.count(a)!=1: print("skip:",a[:50]); continue
+              s=s.replace(a,b)
+          open('index.html','w',encoding='utf-8').write(s)
+          print('patched')
+          SHK="none"
+          P2=[("const ownOnly=()=>!!window.__MC_STANDALONE&&!S.owner;",
+          "const ownOnly=()=>!!window.__MC_STANDALONE&&!S.owner;\nconst DEVID=(()=>{try{let d=localStorage.getItem('mcdev');if(!d){d='d'+Math.random().toString(36).slice(2,10);localStorage.setItem('mcdev',d)}return d}catch(_){return 'dx'}})();let LEAD={},LEADSUB=false;\nconst isLead=()=>!window.__MC_STANDALONE||(LEAD.dev==DEVID&&Date.now()-Date.parse(LEAD.ts||0)<180e3);\nsetInterval(async()=>{try{if(!window.__MC_STANDALONE||!db||!(DESK&&DESK.childProcess))return;if(!LEADSUB){LEADSUB=true;db.doc('diag/lead').onSnapshot(d=>{LEAD=(d&&d.exists!==false&&d.data())||{}},()=>{LEADSUB=false})}\n const age=Date.now()-Date.parse(LEAD.ts||0),ownLive=LEAD.own&&age<180e3;if(S.owner||LEAD.dev==DEVID||(age>180e3&&!ownLive))await db.doc('diag/lead').set({dev:DEVID,own:!!S.owner,who:S.owner?'المالك':((ME&&ME.n)||''),ts:new Date().toISOString()})}catch(_){}},60e3);"),
+          ("async function awSupPay(){if(ownOnly())return;const L=supPayJobs();for(const J of L){const {s,e,ph,key}=J;",
+           "async function awSupPay(){if(!isLead())return;const L=supPayJobs();for(const J of L){const {s,e,ph,key}=J;if(s.id=='"+SHK+"')continue;"),
+          ("function supMonTick(){if(ownOnly())return;","function supMonTick(){if(!isLead())return;"),
+          ("async function deskBackup(){try{if(!S.owner||","async function deskBackup(){try{if(!(S.owner||(window.__MC_STANDALONE&&typeof isLead=='function'&&isLead()))||"),
+          ("const ok=!!(o&&/SENT [1-9]/.test(o.stdout||''));awDiag('ps',","const ok=waDone(o,(b.gn||'')+' '+(b.no||''));awDiag('ps',"),
+          ("const ok=!!(o&&/SENT [1-9]/.test(o.stdout||''));awDiag('fl.ps',","const ok=waDone(o,(b.gn||'')+' '+(b.no||''));awDiag('fl.ps',"),
+          ("const ok=!!(o&&/SENT [1-9]/.test(o.stdout||''));awDiag('sp.ps',","const ok=waDone(o,s.n||'');awDiag('sp.ps',"),
+          ("return !!(o&&/SENT [1-9]/.test(o.stdout||''))}\nconst SMFAIL","return waDone(o,sp.n||'')}\nconst SMFAIL"),
+          ("function waPsSend(names,cap){","function waDone(o,lbl){const so=String((o&&o.stdout)||'').trim();if(/SENT [1-9]/.test(so))return true;if(so==='NOFOCUS')return false;try{lg('⚠️ واتساب مش مؤكد: '+lbl,'',{k:'wa',r:'dashboard',ti:'⚠️ راجع واتس القاعة',bd:'الإرسال لـ '+lbl+' ممكن يكون وصل ناقص أو موصلش. راجع الشات وكمّل بإيدك. السيستم مش هيعيد الإرسال لوحده علشان الرسايل متتكررش.'})}catch(_){}return true}\nfunction waPsSend(names,cap){"),
+          ("function awTrf(){if(ownOnly())return;","function awTrf(){if(!isLead())return;"),
+          ("async function pushCheck(){if(PUSHB||","async function pushCheck(){if(!isLead())return;if(PUSHB||"),
+          ("db.collection('costs').onSnapshot(s=>{s.docs.forEach(","db.collection('costs').onSnapshot(s=>{if(s.metadata&&!s.metadata.fromCache&&s.docs.some(d=>d.id=='ntf')&&!window.__NTFT)window.__NTFT=Date.now();s.docs.forEach("),
+          ("function awTick(){if(AWBUSY","function awTick(){if(window.__MC_STANDALONE&&!(window.__NTFT&&Date.now()-window.__NTFT>20e3))return;if(AWBUSY"),
+          ("const isLead=()=>!window.__MC_STANDALONE||(","const isLead=()=>!window.__MC_STANDALONE||(window.__NTFT&&Date.now()-window.__NTFT>20e3)&&("),
+          ("if(S.owner||LEAD.dev==DEVID||(age>180e3&&!ownLive))","if(LEAD.dev==DEVID||age>180e3||(!S.owner&&LEAD.own))"),
+          ("for(const sp of SUP.filter(z=>(z.nmode=='month'||z.mimg)&&dg(z.p||'').length==11))",
+           "for(const sp of SUP.filter(z=>(z.nmode=='month'||z.mimg)&&dg(z.p||'').length==11&&z.id!='"+SHK+"'))"),
+          ("function awLoc(){if(ownOnly())return;","function awLoc(){if(!isLead())return;"),
+          ("function wkqRun(){if(ownOnly())return;","function wkqRun(){if(!isLead())return;"),
+          ("if(S.owner){const age=Date.now()-new Date(w.ts||0).getTime();return !w.u||!(age<10*60e3)}return false}",
+           "if(S.owner||isLead()){const age=Date.now()-new Date(w.ts||0).getTime();return !w.u||!(age<10*60e3)}return false}")]
+          s=open('index.html',encoding='utf-8').read()
+          for a,b in P2:
+              if b in s: continue
+              if s.count(a)!=1: print("skip:",a[:50]); continue
+              s=s.replace(a,b)
+          open('index.html','w',encoding='utf-8').write(s)
+          print('patched2')
+          import subprocess, re
+          ct=subprocess.run(['git','log','-1','--format=%ct'],capture_output=True,text=True).stdout.strip()
+          s=open('index.html',encoding='utf-8').read()
+          if ct.isdigit() and s.count('const APPV=')==1:
+              s=re.sub(r'const APPV=\d+;','const APPV='+ct+';',s,count=1)
+              open('index.html','w',encoding='utf-8').write(s)
+              print('APPV',ct)
+          else: print('APPV not stamped')
+      - name: Make desktop files
+        shell: python
+        run: |
+          import base64, json, os, re, subprocess, sys
+          files = json.loads(base64.b64decode("eyJkZXNrdG9wL21haW4uanMiOiAiLy8gTWFyYXNzaSBDbHViIGRlc2t0b3AgcHJvZ3JhbTogb3BlbnMgdGhlIHN5c3RlbSBmcm9tIGh0dHBzOi8vbWFyYXNzaS1hcHAud2ViLmFwcCAoYWx3YXlzIHRoZSBsYXRlc3QgdmVyc2lvbiwgbm8gUmVsb2FkKSxcbi8vIHdhaXRzIGZvciB0aGUgaW50ZXJuZXQgKG9mZmxpbmUuaHRtbCkgaW5zdGVhZCBvZiBvcGVuaW5nIGEgY29weSB0aGF0IGNhbid0IHNpZ24gaW4sXG4vLyBhbmQgZ2l2ZXMgaXQgdGhlIHNhbWUgZGVza3RvcCBwb3dlcnMgdGhlIHN5c3RlbSB1c2VkIGluc2lkZSBDbGF1ZGUgKFdoYXRzQXBwIHNlbmRpbmcsIGJhY2t1cHMsIHByaW50aW5nKS5cbmNvbnN0IHBhdGggPSByZXF1aXJlKCdwYXRoJyk7XG4vLyBUaGlzIHByb2dyYW0gY2FuIGFsc28gcnVuIGZyb20gYSBzbWFsbCBcInJlc291cmNlc1xcYXBwXCIgZm9sZGVyIGRyb3BwZWQgbmV4dCB0byBhbiBvbGRlciBhcHAuYXNhciAocXVpY2sgdXBkYXRlIG92ZXIgc2xvdyBpbnRlcm5ldCkuXG4vLyBJZiBhIG5ld2VyIGZ1bGwgaW5zdGFsbCBhcnJpdmVzIGxhdGVyIChpdHMgYXBwLmFzYXIgaXMgbmV3ZXIgdGhhbiB0aGlzIGZvbGRlciksIGhhbmQgb3ZlciB0byBpdC5cbnRyeSB7XG4gIGlmICghL2FwcFxcLmFzYXIvaS50ZXN0KF9fZGlybmFtZSkpIHtcbiAgICBjb25zdCBhcCA9IHBhdGguam9pbihwcm9jZXNzLnJlc291cmNlc1BhdGgsICdhcHAuYXNhcicpO1xuICAgIGNvbnN0IG4gPSB2ID0+IFN0cmluZyh2IHx8ICcnKS5zcGxpdCgnLicpLm1hcCh4ID0+IHBhcnNlSW50KHgsIDEwKSB8fCAwKTtcbiAgICBjb25zdCBhID0gbihyZXF1aXJlKHBhdGguam9pbihhcCwgJ3BhY2thZ2UuanNvbicpKS52ZXJzaW9uKSwgbyA9IG4ocmVxdWlyZSgnLi9wYWNrYWdlLmpzb24nKS52ZXJzaW9uKTtcbiAgICBsZXQgbmV3ZXIgPSBmYWxzZTsgZm9yIChsZXQgaSA9IDA7IGkgPCAzOyBpKyspIHsgaWYgKGFbaV0gIT09IG9baV0pIHsgbmV3ZXIgPSBhW2ldID4gb1tpXTsgYnJlYWsgfSB9XG4gICAgaWYgKG5ld2VyKSB7IHJlcXVpcmUocGF0aC5qb2luKGFwLCAnbWFpbi5qcycpKTsgcmV0dXJuIH1cbiAgfVxufSBjYXRjaCAoXykge31cblxuY29uc3QgeyBhcHAsIEJyb3dzZXJXaW5kb3csIGlwY01haW4sIHNoZWxsLCBOb3RpZmljYXRpb24gfSA9IHJlcXVpcmUoJ2VsZWN0cm9uJyk7XG5jb25zdCBvcyA9IHJlcXVpcmUoJ29zJyksIGZzID0gcmVxdWlyZSgnZnMvcHJvbWlzZXMnKSwgeyBleGVjIH0gPSByZXF1aXJlKCdjaGlsZF9wcm9jZXNzJyk7XG5jb25zdCBob21lID0gcCA9PiBTdHJpbmcocCB8fCAnJykucmVwbGFjZSgvXn4oPz0kfFtcXFxcL10pLywgb3MuaG9tZWRpcigpKTtcblxuY29uc3QgUkVNT1RFID0gJ2h0dHBzOi8vbWFyYXNzaS1hcHAud2ViLmFwcC8nO1xuY29uc3QgT0ZGTElORSA9IHBhdGguam9pbihfX2Rpcm5hbWUsICdhcHAnLCAnb2ZmbGluZS5odG1sJyk7XG4vLyBPbmx5IHRoZSBzeXN0ZW0gaXRzZWxmICh0aGUgaG9zdGVkIGNvcHksIG9yIHRoZSBwcm9ncmFtJ3Mgb3duIHBhZ2VzKSBtYXkgdXNlIHRoZSBkZXNrdG9wIHBvd2Vycy5cbmNvbnN0IHRydXN0ZWQgPSB1ID0+IHsgdSA9IFN0cmluZyh1IHx8ICcnKTsgcmV0dXJuIHUuc3RhcnRzV2l0aChSRU1PVEUpIHx8IHUuc3RhcnRzV2l0aCgnZmlsZTovLycpIH07XG5jb25zdCBndWFyZCA9IGYgPT4gKGUsIC4uLmEpID0+IHsgY29uc3QgdSA9IChlLnNlbmRlckZyYW1lICYmIGUuc2VuZGVyRnJhbWUudXJsKSB8fCBlLnNlbmRlci5nZXRVUkwoKTsgaWYgKCF0cnVzdGVkKHUpKSB0aHJvdyBuZXcgRXJyb3IoJ2Jsb2NrZWQnKTsgcmV0dXJuIGYoZSwgLi4uYSkgfTtcblxuLy8gMjAyNi0xMi0xMTogbmV2ZXIgb3BlbiB0aGUgY29weSBpbnNpZGUgdGhlIHByb2dyYW0gYnkgaXRzZWxmIChpdCBoYXMgbm8gc2lnbi1pbiwgc28gc3RhZmYgc2F3IHRoZSBkZXZpY2UtcmVnaXN0cmF0aW9uIHNjcmVlbiBvbiBzbG93IGludGVybmV0KS5cbi8vIFdhaXQgdXAgdG8gNjBzIGZvciB0aGUgc2l0ZTsgaWYgaXQgY2FuJ3QgbG9hZCwgc2hvdyBhIHdhaXRpbmcgcGFnZSB0aGF0IHJldHJpZXMgZXZlcnkgMTVzIGFuZCBvcGVucyB0aGUgc2l0ZSB0aGUgbW9tZW50IGl0IGFuc3dlcnMuXG5mdW5jdGlvbiB3aW4oKSB7XG4gIGNvbnN0IGljb24gPSBwYXRoLmpvaW4oX19kaXJuYW1lLCAnYXBwJywgJ2ljb24ucG5nJyk7XG4gIGNvbnN0IHcgPSBuZXcgQnJvd3NlcldpbmRvdyh7XG4gICAgd2lkdGg6IDE0MDAsIGhlaWdodDogOTAwLCB0aXRsZTogJ01hcmFzc2kgQ2x1YicsIGljb24sIGF1dG9IaWRlTWVudUJhcjogdHJ1ZSxcbiAgICB3ZWJQcmVmZXJlbmNlczogeyBwcmVsb2FkOiBwYXRoLmpvaW4oX19kaXJuYW1lLCAncHJlbG9hZC5qcycpLCBjb250ZXh0SXNvbGF0aW9uOiB0cnVlLCBub2RlSW50ZWdyYXRpb246IGZhbHNlLCBiYWNrZ3JvdW5kVGhyb3R0bGluZzogZmFsc2UgfVxuICB9KTtcbiAgY29uc3Qgd2MgPSB3LndlYkNvbnRlbnRzO1xuICBsZXQgdCA9IG51bGwsIGZyb3plbiA9IG51bGwsIGxhc3RSZWxvYWQgPSAwO1xuICBjb25zdCBhcm0gPSAoKSA9PiB7IGNsZWFyVGltZW91dCh0KTsgdCA9IHNldFRpbWVvdXQob2ZmbGluZSwgNjAwMDApIH07XG4gIGZ1bmN0aW9uIG9mZmxpbmUoKSB7IGNsZWFyVGltZW91dCh0KTsgdCA9IG51bGw7IHRyeSB7IGlmICh3LmlzRGVzdHJveWVkKCkgfHwgd2MuZ2V0VVJMKCkuc3RhcnRzV2l0aCgnZmlsZTovLycpKSByZXR1cm47IHcubG9hZEZpbGUoT0ZGTElORSkuY2F0Y2goKCkgPT4ge30pIH0gY2F0Y2ggKF8pIHt9IH1cbiAgY29uc3QgZ29SZW1vdGUgPSAoKSA9PiB7IGFybSgpOyB3LmxvYWRVUkwoUkVNT1RFLCB7IGV4dHJhSGVhZGVyczogJ0NhY2hlLUNvbnRyb2w6IG5vLWNhY2hlXFxuJyB9KS5jYXRjaCgoKSA9PiB7fSkgfTtcbiAgLy8gZXZlcnkgKHJlKWxvYWQgb2YgdGhlIHNpdGUsIGZyb20gYW55IGNhdXNlLCBnZXRzIHRoZSBzYW1lIDYwcyBsaW1pdDsgaXQgZW5kcyB0aGUgbW9tZW50IHRoZSBwYWdlIHN0YXJ0cyBhcnJpdmluZ1xuICB3Yy5vbignZGlkLXN0YXJ0LW5hdmlnYXRpb24nLCAoZCwgLi4ucikgPT4ge1xuICAgIGNvbnN0IHVybCA9IChkICYmIGQudXJsKSB8fCByWzBdIHx8ICcnLCBzYW1lID0gZCAmJiAnaXNTYW1lRG9jdW1lbnQnIGluIGQgPyBkLmlzU2FtZURvY3VtZW50IDogclsxXSwgbWFpbiA9IGQgJiYgJ2lzTWFpbkZyYW1lJyBpbiBkID8gZC5pc01haW5GcmFtZSA6IHJbMl07XG4gICAgaWYgKG1haW4gJiYgIXNhbWUgJiYgU3RyaW5nKHVybCkuc3RhcnRzV2l0aChSRU1PVEUpKSBhcm0oKTtcbiAgfSk7XG4gIHdjLm9uKCdkaWQtbmF2aWdhdGUnLCAoX2UsIHVybCkgPT4geyBpZiAoU3RyaW5nKHVybCB8fCAnJykuc3RhcnRzV2l0aChSRU1PVEUpIHx8IFN0cmluZyh1cmwgfHwgJycpLnN0YXJ0c1dpdGgoJ2ZpbGU6Ly8nKSkgeyBjbGVhclRpbWVvdXQodCk7IHQgPSBudWxsIH0gfSk7XG4gIHdjLm9uKCdkaWQtZmFpbC1sb2FkJywgKF9lLCBjb2RlLCBfZCwgdXJsLCBpc01haW4pID0+IHsgaWYgKGlzTWFpbiAmJiBjb2RlICE9PSAtMyAmJiBTdHJpbmcodXJsIHx8ICcnKS5zdGFydHNXaXRoKFJFTU9URSkpIG9mZmxpbmUoKSB9KTtcbiAgLy8gdGhlIHBhZ2UgY3Jhc2hlZCBvciBmcm96ZTogb3BlbiBpdCBhZ2FpbiBieSBpdHNlbGYgKGF0IG1vc3Qgb25jZSBldmVyeSAyMHMpXG4gIGNvbnN0IHJldml2ZSA9IHdoeSA9PiB7IGNvbnN0IG5vdyA9IERhdGUubm93KCk7IGlmIChub3cgLSBsYXN0UmVsb2FkIDwgMjAwMDApIHJldHVybjsgbGFzdFJlbG9hZCA9IG5vdzsgdHJ5IHsgY29uc29sZS5sb2coJ3Jldml2ZScsIHdoeSkgfSBjYXRjaCAoXykge30gc2V0VGltZW91dCgoKSA9PiB7IHRyeSB7IGlmICh3LmlzRGVzdHJveWVkKCkpIHJldHVybjsgaWYgKHdjLmdldFVSTCgpLnN0YXJ0c1dpdGgoUkVNT1RFKSkgeyBhcm0oKTsgd2MucmVsb2FkSWdub3JpbmdDYWNoZSgpIH0gZWxzZSBnb1JlbW90ZSgpIH0gY2F0Y2ggKF8pIHt9IH0sIDE1MDApIH07XG4gIHdjLm9uKCdyZW5kZXItcHJvY2Vzcy1nb25lJywgKF9lLCBkKSA9PiB7IGlmIChkICYmIGQucmVhc29uID09PSAnY2xlYW4tZXhpdCcpIHJldHVybjsgcmV2aXZlKCdnb25lICcgKyAoZCAmJiBkLnJlYXNvbikpIH0pO1xuICB3Lm9uKCd1bnJlc3BvbnNpdmUnLCAoKSA9PiB7IGNsZWFyVGltZW91dChmcm96ZW4pOyBmcm96ZW4gPSBzZXRUaW1lb3V0KCgpID0+IHsgdHJ5IHsgaWYgKCF3LmlzRGVzdHJveWVkKCkpIHsgd2MuZm9yY2VmdWxseUNyYXNoUmVuZGVyZXIoKTsgcmV2aXZlKCdmcm96ZW4nKSB9IH0gY2F0Y2ggKF8pIHt9IH0sIDMwMDAwKSB9KTtcbiAgdy5vbigncmVzcG9uc2l2ZScsICgpID0+IHsgY2xlYXJUaW1lb3V0KGZyb3plbik7IGZyb3plbiA9IG51bGwgfSk7XG4gIC8vIFdpbmRvd3Mgb25seSByZXBvcnRzIGEgZnJvemVuIHBhZ2Ugd2hlbiBzb21lb25lIGNsaWNrcyBpdDsgYWxzbyBhc2sgdGhlIHBhZ2UgZXZlcnkgMTVzLCBhbmQgaWYgaXQgZG9lc24ndCBhbnN3ZXIgMyB0aW1lcyBpbiBhIHJvdyAoNDVzKykgcmVvcGVuIGl0XG4gIGxldCBwZW5kID0gZmFsc2UsIG1pc3MgPSAwO1xuICBjb25zdCBoYiA9IHNldEludGVydmFsKCgpID0+IHtcbiAgICB0cnkge1xuICAgICAgaWYgKHcuaXNEZXN0cm95ZWQoKSkgcmV0dXJuIGNsZWFySW50ZXJ2YWwoaGIpO1xuICAgICAgaWYgKHdjLmlzTG9hZGluZygpKSB7IHBlbmQgPSBmYWxzZTsgbWlzcyA9IDA7IHJldHVybiB9XG4gICAgICBpZiAocGVuZCkgeyBpZiAoKyttaXNzID49IDMpIHsgcGVuZCA9IGZhbHNlOyBtaXNzID0gMDsgdHJ5IHsgd2MuZm9yY2VmdWxseUNyYXNoUmVuZGVyZXIoKSB9IGNhdGNoIChfKSB7fSByZXZpdmUoJ25vIGFuc3dlcicpIH0gcmV0dXJuIH1cbiAgICAgIHBlbmQgPSB0cnVlOyB3Yy5leGVjdXRlSmF2YVNjcmlwdCgnMScsIHRydWUpLnRoZW4oKCkgPT4geyBwZW5kID0gZmFsc2U7IG1pc3MgPSAwIH0sICgpID0+IHsgcGVuZCA9IGZhbHNlIH0pO1xuICAgIH0gY2F0Y2ggKF8pIHt9XG4gIH0sIDE1MDAwKTtcbiAgZ29SZW1vdGUoKTtcbiAgd2Mub24oJ3dpbGwtbmF2aWdhdGUnLCAoZSwgdXJsKSA9PiB7IGlmICghdHJ1c3RlZCh1cmwpKSB7IGUucHJldmVudERlZmF1bHQoKTsgc2hlbGwub3BlbkV4dGVybmFsKHVybCkgfSB9KTtcbiAgd2Muc2V0V2luZG93T3BlbkhhbmRsZXIoKHsgdXJsIH0pID0+IHtcbiAgICBpZiAoL15odHRwczpcXC9cXC8obWFyYXNzaS1jbHViXFwuZmlyZWJhc2VhcHBcXC5jb218bWFyYXNzaS1hcHBcXC5maXJlYmFzZWFwcFxcLmNvbXxhY2NvdW50c1xcLmdvb2dsZVxcLmNvbSkvLnRlc3QodXJsKSkgcmV0dXJuIHsgYWN0aW9uOiAnYWxsb3cnIH07XG4gICAgc2hlbGwub3BlbkV4dGVybmFsKHVybCk7IHJldHVybiB7IGFjdGlvbjogJ2RlbnknIH07XG4gIH0pO1xufVxuXG4vLyBSdW4gYSBjb21tYW5kLiBPbiB0aW1lb3V0IGtpbGwgdGhlIHdob2xlIHRyZWUgKGNtZC5leGUgKyBQb3dlclNoZWxsICsgYW55dGhpbmcgaXQgc3RhcnRlZCksIG5vdCBvbmx5IGNtZC5leGUsXG4vLyBzbyBzbG93IGhlbHBlcnMgY2FuIG5ldmVyIHBpbGUgdXAgYW5kIHNsb3cgdGhlIFBDIGRvd24uXG5pcGNNYWluLmhhbmRsZSgnZXhlYycsIGd1YXJkKChfZSwgY21kLCBvcHQpID0+IG5ldyBQcm9taXNlKHJlcyA9PiB7XG4gIGNvbnN0IG1zID0gKG9wdCAmJiBvcHQudGltZW91dCkgfHwgMTIwMDAwOyBsZXQgZG9uZSA9IGZhbHNlLCBrID0gbnVsbDtcbiAgY29uc3QgZmluID0gciA9PiB7IGlmIChkb25lKSByZXR1cm47IGRvbmUgPSB0cnVlOyBjbGVhclRpbWVvdXQoayk7IHJlcyhyKSB9O1xuICBsZXQgY3AgPSBudWxsO1xuICB0cnkge1xuICAgIGNwID0gZXhlYyhjbWQsIHsgd2luZG93c0hpZGU6IHRydWUsIG1heEJ1ZmZlcjogNjQgKiAxMDI0ICogMTAyNCB9LCAoZXJyLCBzdGRvdXQsIHN0ZGVycikgPT4gZmluKHsgc3Rkb3V0OiBTdHJpbmcoc3Rkb3V0IHx8ICcnKSwgc3RkZXJyOiBTdHJpbmcoc3RkZXJyIHx8ICcnKSwgY29kZTogZXJyID8gKGVyci5jb2RlIHx8IDEpIDogMCB9KSk7XG4gIH0gY2F0Y2ggKGUpIHsgcmV0dXJuIGZpbih7IHN0ZG91dDogJycsIHN0ZGVycjogU3RyaW5nKGUgJiYgZS5tZXNzYWdlIHx8IGUpLCBjb2RlOiAxIH0pIH1cbiAgayA9IHNldFRpbWVvdXQoKCkgPT4ge1xuICAgIHRyeSB7IGlmIChwcm9jZXNzLnBsYXRmb3JtID09PSAnd2luMzInICYmIGNwICYmIGNwLnBpZCkgZXhlYygndGFza2tpbGwgL1BJRCAnICsgY3AucGlkICsgJyAvVCAvRicsIHsgd2luZG93c0hpZGU6IHRydWUsIHRpbWVvdXQ6IDE1MDAwIH0sICgpID0+IHt9KTsgZWxzZSBjcC5raWxsKCkgfSBjYXRjaCAoXykge31cbiAgICBzZXRUaW1lb3V0KCgpID0+IGZpbih7IHN0ZG91dDogJycsIHN0ZGVycjogJ3RpbWVvdXQnLCBjb2RlOiAxIH0pLCA1MDAwKTtcbiAgfSwgbXMpO1xufSkpKTtcbmlwY01haW4uaGFuZGxlKCdta2RpcicsIGd1YXJkKChfZSwgcCwgbykgPT4gZnMubWtkaXIoaG9tZShwKSwgbyB8fCB7IHJlY3Vyc2l2ZTogdHJ1ZSB9KS50aGVuKCgpID0+IHRydWUpKSk7XG5pcGNNYWluLmhhbmRsZSgnd3JpdGVGaWxlJywgZ3VhcmQoKF9lLCBwLCBkLCBlbmMpID0+IGZzLndyaXRlRmlsZShob21lKHApLCBkLCBlbmMgfHwgJ3V0ZjgnKS50aGVuKCgpID0+IHRydWUpKSk7XG5pcGNNYWluLmhhbmRsZSgncmVhZEZpbGUnLCBndWFyZCgoX2UsIHAsIGVuYykgPT4gZnMucmVhZEZpbGUoaG9tZShwKSwgZW5jIHx8ICd1dGY4JykpKTtcbmlwY01haW4uaGFuZGxlKCdvcGVuUGF0aCcsIGd1YXJkKChfZSwgcCkgPT4gc2hlbGwub3BlblBhdGgoaG9tZShwKSkpKTtcbmlwY01haW4uaGFuZGxlKCdzaG93SXRlbScsIGd1YXJkKChfZSwgcCkgPT4geyBzaGVsbC5zaG93SXRlbUluRm9sZGVyKGhvbWUocCkpOyByZXR1cm4gdHJ1ZSB9KSk7XG5pcGNNYWluLmhhbmRsZSgnbm90aWZ5JywgZ3VhcmQoKF9lLCBvKSA9PiB7IHRyeSB7IG5ldyBOb3RpZmljYXRpb24oeyB0aXRsZTogKG8gJiYgby50aXRsZSkgfHwgJ01hcmFzc2kgQ2x1YicsIGJvZHk6IChvICYmIG8uYm9keSkgfHwgJycgfSkuc2hvdygpIH0gY2F0Y2ggKF8pIHt9IHJldHVybiB0cnVlIH0pKTtcbi8vIFByaW50IHN0cmFpZ2h0IHRvIHRoZSBkZWZhdWx0IHByaW50ZXIsIG5vIGRpYWxvZy4gQSBwcmludGVyIHRoYXQgZG9lc24ndCBhbnN3ZXIgZ2l2ZXMgJ3RpbWVvdXQnIGFmdGVyIDQ1cyBpbnN0ZWFkIG9mIGhhbmdpbmcuXG5pcGNNYWluLmhhbmRsZSgncHJpbnQnLCBndWFyZChlID0+IG5ldyBQcm9taXNlKGFzeW5jIHJlcyA9PiB7XG4gIGxldCBkb25lID0gZmFsc2U7IGNvbnN0IGZpbiA9IHIgPT4geyBpZiAoIWRvbmUpIHsgZG9uZSA9IHRydWU7IHJlcyhyKSB9IH07XG4gIHRyeSB7XG4gICAgY29uc3Qgd2MgPSBCcm93c2VyV2luZG93LmZyb21XZWJDb250ZW50cyhlLnNlbmRlcikud2ViQ29udGVudHM7XG4gICAgdHJ5IHsgY29uc3QgcHMgPSBhd2FpdCB3Yy5nZXRQcmludGVyc0FzeW5jKCk7IGlmIChBcnJheS5pc0FycmF5KHBzKSAmJiAhcHMubGVuZ3RoKSByZXR1cm4gZmluKCdubyBwcmludGVyJykgfSBjYXRjaCAoXykge31cbiAgICBzZXRUaW1lb3V0KCgpID0+IGZpbigndGltZW91dCcpLCA0NTAwMCk7XG4gICAgd2MucHJpbnQoeyBzaWxlbnQ6IHRydWUsIHByaW50QmFja2dyb3VuZDogdHJ1ZSB9LCAob2ssIHdoeSkgPT4gZmluKG9rID8gdHJ1ZSA6IFN0cmluZyh3aHkgfHwgJ2ZhaWxlZCcpKSk7XG4gIH0gY2F0Y2ggKHgpIHsgZmluKFN0cmluZyh4ICYmIHgubWVzc2FnZSB8fCB4IHx8ICdmYWlsZWQnKSkgfVxufSkpKTtcblxuYXBwLnNldEFwcFVzZXJNb2RlbElkKCdjb20ubWFyYXNzaWNsdWIuYXBwJyk7XG5pZiAoIWFwcC5yZXF1ZXN0U2luZ2xlSW5zdGFuY2VMb2NrKCkpIGFwcC5xdWl0KCk7XG5lbHNlIHtcbiAgYXBwLndoZW5SZWFkeSgpLnRoZW4oKCkgPT4ge1xuICAgIHdpbigpO1xuICAgIC8vIGxldHMgYSByZW1vdGUgY2hlY2sgc2VlIHdoaWNoIGRlc2t0b3AgdmVyc2lvbiBpcyBydW5uaW5nXG4gICAgdHJ5IHsgZnMud3JpdGVGaWxlKHBhdGguam9pbihhcHAuZ2V0UGF0aCgndXNlckRhdGEnKSwgJ3NoZWxsLXZlcnNpb24udHh0JyksIGFwcC5nZXRWZXJzaW9uKCkgKyAnICcgKyBfX2Rpcm5hbWUgKyAnICcgKyBuZXcgRGF0ZSgpLnRvSVNPU3RyaW5nKCkpLmNhdGNoKCgpID0+IHt9KSB9IGNhdGNoIChfKSB7fVxuICB9KTtcbiAgYXBwLm9uKCdzZWNvbmQtaW5zdGFuY2UnLCAoKSA9PiB7IGNvbnN0IHcgPSBCcm93c2VyV2luZG93LmdldEFsbFdpbmRvd3MoKVswXTsgaWYgKHcpIHsgaWYgKHcuaXNNaW5pbWl6ZWQoKSkgdy5yZXN0b3JlKCk7IHcuc2hvdygpOyB3LmZvY3VzKCkgfSB9KTtcbiAgYXBwLm9uKCd3aW5kb3ctYWxsLWNsb3NlZCcsICgpID0+IGFwcC5xdWl0KCkpO1xufVxuIiwgImRlc2t0b3AvcHJlbG9hZC5qcyI6ICIvLyBTYW1lIHNoYXBlIGFzIHRoZSBkZXNrdG9wIGNhcGFiaWxpdHkgdGhlIHN5c3RlbSB1c2VkIGluc2lkZSBDbGF1ZGUgKERFU0spLlxuY29uc3QgeyBjb250ZXh0QnJpZGdlLCBpcGNSZW5kZXJlciB9ID0gcmVxdWlyZSgnZWxlY3Ryb24nKTtcbmNvbnN0IGNhbGwgPSAoaywgLi4uYSkgPT4gaXBjUmVuZGVyZXIuaW52b2tlKGssIC4uLmEpO1xuY29udGV4dEJyaWRnZS5leHBvc2VJbk1haW5Xb3JsZCgnX19tY0Rlc2snLCB7XG4gIGNoaWxkUHJvY2VzczogeyBleGVjOiAoY21kLCBvcHQpID0+IGNhbGwoJ2V4ZWMnLCBjbWQsIG9wdCkgfSxcbiAgZnM6IHsgbWtkaXI6IChwLCBvKSA9PiBjYWxsKCdta2RpcicsIHAsIG8pLCB3cml0ZUZpbGU6IChwLCBkLCBlKSA9PiBjYWxsKCd3cml0ZUZpbGUnLCBwLCBkLCBlKSwgcmVhZEZpbGU6IChwLCBlKSA9PiBjYWxsKCdyZWFkRmlsZScsIHAsIGUpIH0sXG4gIHNoZWxsOiB7IG9wZW5QYXRoOiBwID0+IGNhbGwoJ29wZW5QYXRoJywgcCksIHNob3dJdGVtSW5Gb2xkZXI6IHAgPT4gY2FsbCgnc2hvd0l0ZW0nLCBwKSB9LFxuICBwZXJtaXNzaW9uczogeyBzdGF0ZTogYXN5bmMgKCkgPT4gJ2dyYW50ZWQnLCByZXF1ZXN0OiBhc3luYyAoKSA9PiAnZ3JhbnRlZCcsIG1hbmFnZTogYXN5bmMgKCkgPT4gJ2dyYW50ZWQnIH0sXG4gIG5vdGlmaWNhdGlvbjogeyBzaG93OiBvID0+IGNhbGwoJ25vdGlmeScsIG8pIH0sXG4gIG9zOiB7IHBsYXRmb3JtOiBhc3luYyAoKSA9PiBwcm9jZXNzLnBsYXRmb3JtIH0sXG4gIGluc3RhbGw6IHsgc3RhdGU6IGFzeW5jICgpID0+ICdpbnN0YWxsZWQnIH0sXG4gIHdpbmRvdzogeyBwcmludDogKCkgPT4gY2FsbCgncHJpbnQnKSB9LFxuICBhcHA6IHt9XG59KTtcbiIsICJkZXNrdG9wL3BhY2thZ2UuanNvbiI6ICJ7XG4gXCJuYW1lXCI6IFwibWFyYXNzaS1jbHViXCIsXG4gXCJwcm9kdWN0TmFtZVwiOiBcIk1hcmFzc2kgQ2x1YlwiLFxuIFwidmVyc2lvblwiOiBcIjEuMC4wXCIsXG4gXCJkZXNjcmlwdGlvblwiOiBcIk1hcmFzc2kgQ2x1YiAmIExhbW91clwiLFxuIFwibWFpblwiOiBcIm1haW4uanNcIixcbiBcImF1dGhvclwiOiBcIk1hcmFzc2kgQ2x1YlwiLFxuIFwic2NyaXB0c1wiOiB7XG4gIFwiZGlzdFwiOiBcImVsZWN0cm9uLWJ1aWxkZXIgLS13aW4gbnNpcyAtLXB1Ymxpc2ggbmV2ZXJcIlxuIH0sXG4gXCJkZXZEZXBlbmRlbmNpZXNcIjoge1xuICBcImVsZWN0cm9uXCI6IFwiXjMzLjIuMFwiLFxuICBcImVsZWN0cm9uLWJ1aWxkZXJcIjogXCJeMjUuMS44XCJcbiB9LFxuIFwiYnVpbGRcIjoge1xuICBcImFwcElkXCI6IFwiY29tLm1hcmFzc2ljbHViLmFwcFwiLFxuICBcInByb2R1Y3ROYW1lXCI6IFwiTWFyYXNzaSBDbHViXCIsXG4gIFwiZmlsZXNcIjogW1xuICAgXCJtYWluLmpzXCIsXG4gICBcInByZWxvYWQuanNcIixcbiAgIFwiYXBwLyoqXCJcbiAgXSxcbiAgXCJ3aW5cIjoge1xuICAgXCJ0YXJnZXRcIjogXCJuc2lzXCIsXG4gICBcImljb25cIjogXCJhcHAvaWNvbi5wbmdcIlxuICB9LFxuICBcIm5zaXNcIjoge1xuICAgXCJvbmVDbGlja1wiOiBmYWxzZSxcbiAgIFwicGVyTWFjaGluZVwiOiBmYWxzZSxcbiAgIFwiYWxsb3dUb0NoYW5nZUluc3RhbGxhdGlvbkRpcmVjdG9yeVwiOiBmYWxzZSxcbiAgIFwiY3JlYXRlRGVza3RvcFNob3J0Y3V0XCI6IHRydWUsXG4gICBcInNob3J0Y3V0TmFtZVwiOiBcIk1hcmFzc2kgQ2x1YlwiXG4gIH1cbiB9XG59IiwgImRlc2t0b3AvYXBwL29mZmxpbmUuaHRtbCI6ICI8IURPQ1RZUEUgaHRtbD48aHRtbCBsYW5nPVwiYXJcIiBkaXI9XCJydGxcIj48aGVhZD48bWV0YSBjaGFyc2V0PVwidXRmLThcIj48dGl0bGU+TWFyYXNzaSBDbHViPC90aXRsZT5cbjxzdHlsZT5ib2R5e21hcmdpbjowO2hlaWdodDoxMDB2aDtkaXNwbGF5OmZsZXg7YWxpZ24taXRlbXM6Y2VudGVyO2p1c3RpZnktY29udGVudDpjZW50ZXI7YmFja2dyb3VuZDojMGYwZDA5O2NvbG9yOiNmM2U3Yzk7Zm9udC1mYW1pbHk6U2Vnb2UgVUksVGFob21hLHNhbnMtc2VyaWY7dGV4dC1hbGlnbjpjZW50ZXJ9XG4uYnttYXgtd2lkdGg6NTIwcHg7cGFkZGluZzozMHB4fWgxe2ZvbnQtc2l6ZToyNnB4O21hcmdpbjowIDAgMTJweH1we2ZvbnQtc2l6ZToxN3B4O2xpbmUtaGVpZ2h0OjEuODtvcGFjaXR5Oi45fVxuLnN7ZGlzcGxheTppbmxpbmUtYmxvY2s7d2lkdGg6MzRweDtoZWlnaHQ6MzRweDtib3JkZXI6NHB4IHNvbGlkICM2YjVhMzM7Ym9yZGVyLXRvcC1jb2xvcjojZDhiNTZhO2JvcmRlci1yYWRpdXM6NTAlO2FuaW1hdGlvbjpyIDFzIGxpbmVhciBpbmZpbml0ZTttYXJnaW46MTBweH1cbkBrZXlmcmFtZXMgcnt0b3t0cmFuc2Zvcm06cm90YXRlKDM2MGRlZyl9fWEsYnV0dG9ue2ZvbnQtc2l6ZToxNXB4O21hcmdpbjo4cHg7cGFkZGluZzoxMHB4IDE4cHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JvcmRlcjoxcHggc29saWQgI2Q4YjU2YTtiYWNrZ3JvdW5kOiMxZDE5MTA7Y29sb3I6I2YzZTdjOTtjdXJzb3I6cG9pbnRlcjt0ZXh0LWRlY29yYXRpb246bm9uZTtkaXNwbGF5OmlubGluZS1ibG9ja308L3N0eWxlPjwvaGVhZD5cbjxib2R5PjxkaXYgY2xhc3M9XCJiXCI+PGRpdiBjbGFzcz1cInNcIj48L2Rpdj48aDE+2KfZhNmG2Kog2LbYudmK2YE8L2gxPjxwPtin2YTYqNix2YbYp9mF2Kwg2KjZitit2KfZiNmEINmK2YHYqtitINin2YTYs9mK2LPYqtmFINmE2YjYrdiv2Ycg2YPZhCAxNSDYq9in2YbZitip2Iwg2YjYo9mI2YQg2YXYpyDYp9mE2YbYqiDZitix2KzYuSDZh9mK2YHYqtitINi52YTZiSDYt9mI2YQuPGJyPtmF2YHZiti0INiv2KfYudmKINiq2YLZgdmEINin2YTYqNix2YbYp9mF2KwuPC9wPlxuPHAgaWQ9XCJzdFwiIHN0eWxlPVwiZm9udC1zaXplOjE0cHg7b3BhY2l0eTouN1wiPjwvcD5cbjxidXR0b24gaWQ9XCJub3dcIj7YrNix2ZHYqCDYr9mE2YjZgtiq2Yo8L2J1dHRvbj48L2Rpdj5cbjxzY3JpcHQ+Y29uc3QgVT0naHR0cHM6Ly9tYXJhc3NpLWFwcC53ZWIuYXBwLyc7bGV0IG49MCxidXN5PWZhbHNlO2NvbnN0IHN0PWRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdzdCcpO1xuYXN5bmMgZnVuY3Rpb24gcGluZygpe2lmKGJ1c3kpcmV0dXJuO2J1c3k9dHJ1ZTtuKys7c3QudGV4dENvbnRlbnQ9J9mF2K3Yp9mI2YTYqSDYsdmC2YUgJytuKyfigKYnO3RyeXtjb25zdCBjPW5ldyBBYm9ydENvbnRyb2xsZXIoKTtjb25zdCB0PXNldFRpbWVvdXQoKCk9PmMuYWJvcnQoKSwxMjAwMCk7YXdhaXQgZmV0Y2goVSsnP3Bpbmc9JytEYXRlLm5vdygpLHttb2RlOiduby1jb3JzJyxjYWNoZTonbm8tc3RvcmUnLHNpZ25hbDpjLnNpZ25hbH0pO2NsZWFyVGltZW91dCh0KTtsb2NhdGlvbi5ocmVmPVV9Y2F0Y2goZSl7c3QudGV4dENvbnRlbnQ9J9mE2LPZhyDZhdmB2YrYtCDZhtiqICgnK24rJykg4oCUINmH2YrYrdin2YjZhCDYqtin2YbZiiDYqNi52K8gMTUg2KvYp9mG2YrYqSd9ZmluYWxseXtidXN5PWZhbHNlfX1cbmRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdub3cnKS5vbmNsaWNrPXBpbmc7c2V0SW50ZXJ2YWwocGluZywxNTAwMCk7c2V0VGltZW91dChwaW5nLDMwMDApO3dpbmRvdy5hZGRFdmVudExpc3RlbmVyKCdvbmxpbmUnLHBpbmcpOzwvc2NyaXB0PjwvYm9keT48L2h0bWw+XG4ifQ=="))
+          for p, c in files.items():
+              os.makedirs(os.path.dirname(p), exist_ok=True)
+              open(p, 'w', encoding='utf-8').write(c)
+          subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'pillow'], check=True)
+          os.makedirs('desktop/app', exist_ok=True)
+          from PIL import Image
+          import io
+          s = open('index.html', encoding='utf-8').read()
+          m = re.search(r"const LOGO\s*=\s*['\"`]data:image/[a-z+]+;base64,([A-Za-z0-9+/=]+)", s)
+          im = Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert('RGBA')
+          w, h = im.size; n = max(w, h)
+          bg = Image.new('RGBA', (n, n), (15, 13, 9, 255)); bg.paste(im, ((n - w) // 2, (n - h) // 2))
+          bg.resize((256, 256)).save('desktop/app/icon.png')
+          import shutil; shutil.copy('index.html', 'desktop/app/index.html')
+      - run: npm install
+        working-directory: desktop
+      - name: Set installer version
+        # new public repo (2026-12-13) restarted run numbers; +200 keeps versions above the old repo's 1.0.1xx
+        run: npm pkg set version="1.0.$(200+${{ github.run_number }})"
+        working-directory: desktop
+      - run: npx electron-builder --win nsis --publish never
+        working-directory: desktop
+      - name: Quick-update zip (small, for slow internet; unzipped into resources\app next to an older app.asar)
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          New-Item -ItemType Directory -Force q/app | Out-Null
+          Copy-Item main.js,preload.js,package.json q/
+          Copy-Item app/offline.html,app/icon.png q/app/
+          Compress-Archive -Path q/* -DestinationPath dist/marassi-shell.zip -Force
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.2${{ github.run_number }}${{ github.ref != 'refs/heads/main' && format('-{0}', github.run_attempt) || '' }}
+          name: Marassi Club ${{ github.run_number }}${{ github.ref != 'refs/heads/main' && format(' (تجريبي - {0})', github.ref_name) || '' }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          files: |
+            desktop/dist/*.exe
+            desktop/dist/marassi-shell.zip
+  web:
+    needs: site
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: webapp
+          path: src
+      - name: Build mobile site
+        shell: python
+        run: |
+          import base64, io, json, os, re, subprocess, sys
+          subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--break-system-packages', 'pillow'], check=True)
+          import site, importlib; sys.path.append(site.getusersitepackages()); importlib.invalidate_caches()
+          from PIL import Image
+          os.makedirs('site/public', exist_ok=True)
+          s = open('src/index.html', encoding='utf-8').read()
+          m = re.search(r"const LOGO\s*=\s*['\"`]data:image/[a-z+]+;base64,([A-Za-z0-9+/=]+)", s)
+          im = Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert('RGB')
+          w, h = im.size; n = max(w, h)
+          bg = Image.new('RGB', (n, n), (15, 13, 9)); bg.paste(im, ((n - w) // 2, (n - h) // 2))
+          bg.resize((180, 180)).save('site/public/icon-180.png'); bg.resize((512, 512)).save('site/public/icon-512.png')
+          json.dump({'name': 'Marassi Club', 'short_name': 'Marassi', 'start_url': '/', 'display': 'standalone', 'background_color': '#0f0d09', 'theme_color': '#0f0d09', 'icons': [{'src': '/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': '/icon-180.png', 'sizes': '180x180', 'type': 'image/png'}]}, open('site/public/manifest.json', 'w'))
+          tags = '<link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Marassi"><meta name="apple-mobile-web-app-status-bar-style" content="black">'
+          s = s.replace('<head>', '<head>' + tags, 1)
+          open('site/public/index.html', 'w', encoding='utf-8').write(s)
+          import shutil; os.path.exists('src/print-setup.cmd') and shutil.copy('src/print-setup.cmd','site/public/print-setup.cmd')
+          os.path.exists('src/sw.js') and shutil.copy('src/sw.js','site/public/sw.js')
+          json.dump({'hosting': {'public': 'public', 'headers': [{'source': '**', 'headers': [{'key': 'Cache-Control', 'value': 'no-cache'}]}]}}, open('site/firebase.json', 'w'))
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Deploy to Firebase Hosting
+        working-directory: site
+        run: |
+          P="${GOOGLE_CLOUD_PROJECT:-marassi-club}"
+          echo "project=$P"
+          npm i -g firebase-tools@13 >/dev/null 2>&1
+          SITE="$P"
+          firebase hosting:sites:get "$SITE" --project "$P" --non-interactive >/dev/null 2>&1 || firebase hosting:sites:create "$SITE" --project "$P" --non-interactive || true
+          python3 -c "import json;c=json.load(open('firebase.json'));c['hosting']['site']='$SITE';json.dump(c,open('firebase.json','w'))"
+          firebase deploy --only hosting --project "$P" --non-interactive
+      - name: Firebase setup (web app config + security rules)
+        working-directory: site
+        continue-on-error: true
+        run: |
+          P="${GOOGLE_CLOUD_PROJECT}"
+          N=$(firebase apps:list WEB --project "$P" --json | python3 -c "import json,sys;print(len(json.load(sys.stdin).get('result',[])))")
+          if [ "$N" = "0" ]; then firebase apps:create WEB "Marassi Web" --project "$P" --non-interactive; fi
+          ID=$(firebase apps:list WEB --project "$P" --json | python3 -c "import json,sys;print(json.load(sys.stdin)['result'][0]['appId'])")
+          echo "WEBCONFIG_BEGIN"; firebase apps:sdkconfig WEB "$ID" --project "$P" --json | python3 -c "import json,sys;print(json.dumps(json.load(sys.stdin)['result']['sdkConfig']))"; echo "WEBCONFIG_END"
+          cat > firestore.rules <<'RULES'
+          rules_version = '2';
+          // Same as the live rules published in the console on 2026-12-09: only the hall account.
+          // Change these only with the owner's OK: a deploy replaces the live rules with exactly this text.
+          service cloud.firestore {
+            match /databases/{database}/documents {
+              match /{document=**} {
+                allow read, write: if request.auth.token.email == 'clubmarassi@gmail.com'
+              }
+            }
+          }
+          RULES
+          sed -i 's/^          //' firestore.rules
+          python3 -c "import json;c=json.load(open('firebase.json'));c['firestore']={'rules':'firestore.rules'};json.dump(c,open('firebase.json','w'))"
+          firebase deploy --only firestore:rules --project "$P" --non-interactive

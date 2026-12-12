@@ -1,0 +1,20 @@
+// Helpers that pull real code out of index.html so the tests run the same
+// lines the app runs.
+import { readFileSync } from 'node:fs';
+export const HTML = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+export function between(a, b) {
+  const i = HTML.indexOf(a), j = HTML.indexOf(b, i);
+  if (i < 0 || j < 0) throw new Error('marker not found: ' + a);
+  return HTML.slice(i, j + b.length);
+}
+export function line(startsWith) {
+  const l = HTML.split('\n').filter(x => x.trimStart().startsWith(startsWith));
+  if (l.length !== 1) throw new Error('expected one line starting ' + startsWith + ', got ' + l.length);
+  return l[0].trim();
+}
+// every plain inline <script> body (no src, no type), for a syntax check
+export function scripts() {
+  const out = []; const re = /<script>([\s\S]*?)<\/script>/g; let m;
+  while ((m = re.exec(HTML))) if (m[1].trim()) out.push(m[1]);
+  return out;
+}
