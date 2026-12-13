@@ -1722,6 +1722,33 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
     if (IOS0 && bk && localStorage.getItem('mcauthls') !== '0') { if (!localStorage.getItem(AKEY)) localStorage.setItem(AKEY, bk); Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true }); authLS = true } } catch (_) {}
   window.__mcAuthLS = authLS;
   const keepAuth = u => { try { if (u) localStorage.setItem('mcauthbk', JSON.stringify(u.toJSON())); else localStorage.removeItem('mcauthbk') } catch (_) {} };
+  /* 2026-12-13 night (owner's office PC after a restart, on a phone hotspot): the device-registration screen came up with auth/too-many-requests
+     although no wrong password was typed. Cause, in the Firebase sign-in library itself (reloadAndSetCurrentUserOrClear): on every start it re-checks
+     the saved sign-in with Google, and if Google answers with ANY error other than "no internet" — e.g. its temporary limit for a busy shared mobile
+     IP (TOO_MANY_ATTEMPTS_TRY_LATER) or a server error — the library DELETES the saved sign-in, and the app then also dropped its own copy (mcauthbk).
+     Now: (1) temporary answers on that check are handed to Firebase as "no internet", so the sign-in is kept and simply re-checked later;
+     answers that really mean "this sign-in is no longer valid" (disabled/deleted user, revoked or expired token) pass through unchanged and still sign out.
+     (2) if the saved sign-in is lost anyway without such an answer, the app puts back its own copy once (at most every 2 minutes) instead of
+     asking for the password. Nothing about who may sign in or what each account can see changes. */
+  const AUTHHARD = /^(USER_DISABLED|USER_NOT_FOUND|USER_DELETED|TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|INVALID_ID_TOKEN|CREDENTIAL_TOO_OLD|INVALID_GRANT|MISSING_REFRESH_TOKEN|PROJECT_NUMBER_MISMATCH|INVALID_API_KEY)/;
+  const AUTHSOFT = /^(TOO_MANY_ATTEMPTS_TRY_LATER|QUOTA_EXCEEDED|INTERNAL_ERROR|BACKEND_ERROR|UNAVAILABLE|RESOURCE_EXHAUSTED|DEADLINE_EXCEEDED|HTTP_)/;
+  try { const F0 = window.fetch;
+    if (F0) window.fetch = async function (input, init) {
+      const url = String((input && input.url) || input || '');
+      if (!/identitytoolkit\.googleapis\.com\/v1\/accounts:lookup|securetoken\.googleapis\.com\/v1\/token/.test(url)) return F0.call(window, input, init);
+      const r = await F0.call(window, input, init);
+      if (r.ok) return r;
+      let code = 'HTTP_' + r.status; try { const j = await r.clone().json(); if (j && j.error && j.error.message) code = String(j.error.message) } catch (_) {}
+      if (AUTHHARD.test(code)) { window.__mcAuthHard = code; return r }
+      if (r.status >= 500 || r.status == 429 || AUTHSOFT.test(code)) { try { localStorage.setItem('mcauthsoft', new Date().toISOString() + ' ' + code) } catch (_) {} throw new TypeError('mc-auth-soft ' + code) }
+      return r;
+    };
+  } catch (_) {}
+  const authRestore = () => { try {
+      if (window.__mcAuthHard) { keepAuth(null); return false }
+      const bk = localStorage.getItem('mcauthbk'); if (!bk || !navigator.onLine) return false;
+      if (Date.now() - (+localStorage.getItem('mcauthrst') || 0) < 120000) return false;
+      localStorage.setItem('mcauthrst', String(Date.now())); localStorage.setItem(AKEY, bk); location.reload(); return true } catch (_) { return false } };
   const ready = (async () => {
     await load(base + 'firebase-app-compat.js');
     await Promise.all([load(base + 'firebase-auth-compat.js'), load(base + 'firebase-firestore-compat.js')]);
@@ -1807,7 +1834,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
     userP = new Promise(res => {
       let done = false; const fin = u => { if (!done) { done = true; res(u) } };
       ready.then(({ auth }) => {
-        const un = auth.onAuthStateChanged(u => { authFired = true; window.__mcStage = 'signed'; keepAuth(u); try { sessionStorage.removeItem('mchangn') } catch (_) {} if (u) { un(); hideGate(); fin(u) } else showGate() });
+        const un = auth.onAuthStateChanged(u => { authFired = true; window.__mcStage = 'signed'; try { sessionStorage.removeItem('mchangn') } catch (_) {} if (u) { keepAuth(u); un(); hideGate(); fin(u) } else if (!authRestore()) showGate() });
       });
       setTimeout(() => { if (done || authFired) return; try { const j = JSON.parse(localStorage.getItem('mcauthbk') || 'null'); if (j && j.uid && j.email) { authEarly = true; window.__mcStage = 'early'; fin({ uid: j.uid, email: j.email }) } } catch (_) {} }, 1500);
     });
@@ -1829,7 +1856,12 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
     const f = g.querySelector('form'), err = g.querySelector('[data-err]');
     f.addEventListener('submit', async e => {
       e.preventDefault(); err.style.color = ''; err.textContent = 'جاري الدخول…';
-      try { await fb.auth.signInWithEmailAndPassword(f.e.value.trim(), f.p.value) } catch (x) { err.textContent = 'الإيميل أو كلمة السر غلط (' + String(x && x.code || x).replace('auth/','') + ' – ' + CFG.projectId + ')' }
+      try { await fb.auth.signInWithEmailAndPassword(f.e.value.trim(), f.p.value) } catch (x) { const c = String(x && x.code || x).replace('auth/','');
+        /* too-many-requests = Google paused sign-in attempts for a while (often a shared mobile-internet IP), NOT a wrong password: say so and point to Google sign-in */
+        if (c == 'too-many-requests') { const gb = g.querySelector('[data-g]'); gb.style.background = '#c9a227'; gb.style.color = '#111'; gb.style.fontWeight = '800'; gb.style.border = '0';
+          err.textContent = 'كلمة السر مش غلط — جوجل موقّف المحاولات بالإيميل شوية من النت ده. ادخل دلوقتي من الزرار الدهبي «دخول المالك بحساب جوجل»، أو استنى ربع ساعة وجرّب تاني.' }
+        else if (c == 'network-request-failed') err.textContent = 'النت ضعيف ومفيش رد من جوجل — جرّب تاني كمان شوية (كلمة السر مش غلط).';
+        else err.textContent = 'الإيميل أو كلمة السر غلط (' + c + ' – ' + CFG.projectId + ')' }
     });
     g.querySelector('[data-g]').addEventListener('click', async () => {
       err.textContent = '';
@@ -1937,7 +1969,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
   }
   ready.then(() => signedIn()).then(() => setTimeout(importBar, 2500)).catch(() => {});
   ready.catch(() => { try { weakNet() } catch (_) {} });   // Firebase couldn't even load (no internet): say so and retry
-  window.__mcSignOut = async () => { await ready; await fb.auth.signOut(); keepAuth(null); location.reload() };
+  window.__mcSignOut = async () => { await ready; keepAuth(null); window.__mcAuthHard = 'signout'; await fb.auth.signOut(); keepAuth(null); location.reload() };
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
@@ -5120,7 +5152,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797188846;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797188847;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
