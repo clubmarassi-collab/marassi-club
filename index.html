@@ -1667,9 +1667,15 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
      (a library download or the sign-in check on the phone's storage that never answers). If the sign-in check hasn't answered in 25s, note where it stopped
      (sent with the next phone report) and reopen the page, at most 3 times; after that show «النت ضعيف», which retries by itself. */
   let authFired = false; window.__mcStage = 'scripts';
-  setTimeout(() => { if (authFired) return; const st = window.__mcStage; try { localStorage.setItem('mcphhang', new Date().toISOString().slice(5, 19) + ' ' + st + ' ' + (navigator.onLine ? 'on' : 'off')) } catch (_) {}
+  /* 2026-12-13: the owner's iPhone reopened (and then showed «النت ضعيف») while they were typing the password in «دخول الموظفين»: the 25s check below
+     reloaded under their hands. It now waits while a window (login, payment, booking) is open, a field is in use, or a booking is half-entered,
+     and does the reload / «النت ضعيف» only once the screen has been left alone for 5s. */
+  window.__mcBusy = () => { try { const m = document.getElementById('modal'); if (m && m.classList.contains('on')) return true; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true; if (typeof wizBusy == 'function' && wizBusy()) return true; if (Date.now() - (window.__lastAct || 0) < 5000) return true } catch (_) {} return false };
+  const hangChk = () => { if (authFired) return; if (window.__mcBusy()) { setTimeout(hangChk, 3000); return } const st = window.__mcStage;
+    try { const h = new Date().toISOString().slice(5, 19) + ' ' + st + ' ' + (navigator.onLine ? 'on' : 'off'); localStorage.setItem('mcphhang', h); const L = JSON.parse(localStorage.getItem('mcphhangs') || '[]'); L.push(h); localStorage.setItem('mcphhangs', JSON.stringify(L.slice(-8))) } catch (_) {}
     let n = 0; try { n = +sessionStorage.getItem('mchangn') || 0; sessionStorage.setItem('mchangn', String(n + 1)) } catch (_) { n = 9 }
-    if (n < 3) location.reload(); else { try { weakNet() } catch (_) {} } }, 25000);
+    if (n < 3) location.reload(); else { try { weakNet() } catch (_) {} } };
+  setTimeout(hangChk, 25000);
   const ready = (async () => {
     await load(base + 'firebase-app-compat.js');
     await Promise.all([load(base + 'firebase-auth-compat.js'), load(base + 'firebase-firestore-compat.js')]);
@@ -1730,7 +1736,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
         let id = ''; try { id = localStorage.getItem('mcphid') || ('p' + Math.random().toString(36).slice(2, 9)); localStorage.setItem('mcphid', id) } catch (_) { id = 'px' }
         const T0 = Date.now();
         const rep = async () => { try { const u = firebase.auth().currentUser; if (!u || !navigator.onLine) return; const tk = await u.getIdToken();
-          const j = JSON.stringify({ at: new Date().toISOString(), up: Math.round((Date.now() - T0) / 1000), ua: navigator.userAgent.slice(0, 140), fix: localStorage.getItem('mcfsfix'), mode: fsfix, stuck: localStorage.getItem('mcfsstuck'), hang: localStorage.getItem('mcphhang'),
+          const j = JSON.stringify({ at: new Date().toISOString(), up: Math.round((Date.now() - T0) / 1000), ua: navigator.userAgent.slice(0, 140), fix: localStorage.getItem('mcfsfix'), mode: fsfix, stuck: localStorage.getItem('mcfsstuck'), hang: localStorage.getItem('mcphhang'), hangs: localStorage.getItem('mcphhangs'),
             srv: window.__mcSrv ? Math.round((Date.now() - window.__mcSrv) / 1000) : null, live: !!window.__MCLIVE, kick: window.__mcKick || null, vis: document.visibilityState,
             st: window.__mcState ? window.__mcState() : 'nomain', stage: window.__mcStage, rs: document.readyState, standalone: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches), mlite: !!window.__mlite, appv: typeof APPV != 'undefined' ? APPV : null, errs: E });
           await fetch('https://firestore.googleapis.com/v1/projects/' + CFG.projectId + '/databases/(default)/documents/diag/ph_' + id + '?updateMask.fieldPaths=j', { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { j: { stringValue: j } } }) })
@@ -1787,8 +1793,8 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
       w.innerHTML = '<div style="max-width:420px;padding:26px"><div style="font-size:24px;font-weight:800;color:#c9a227;margin-bottom:10px">النت ضعيف</div><div style="font-size:15px;line-height:1.9;opacity:.9">البرنامج هيحاول تاني لوحده كل 15 ثانية، وأول ما النت يرجع هيفتح على طول. مفيش داعي تكتب إيميل أو كلمة سر.</div><button type="button" style="margin-top:16px;padding:10px 20px;border-radius:10px;border:1px solid #c9a227;background:#1a1610;color:#f3e7c9;cursor:pointer;font-size:15px">جرّب دلوقتي</button></div>';
       const go = () => { if (location.protocol === 'file:') location.href = 'https://marassi-app.web.app/'; else location.reload() };
       w.querySelector('button').onclick = go;
-      setInterval(() => { if (location.protocol === 'file:') { fetch('https://marassi-app.web.app/?ping=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(go, () => {}) } else if (navigator.onLine) go() }, 15000);
-      window.addEventListener('online', () => setTimeout(go, 1500));
+      setInterval(() => { if (w.style.display === 'none') return; if (location.protocol === 'file:') { fetch('https://marassi-app.web.app/?ping=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(go, () => {}) } else if (navigator.onLine) go() }, 15000);
+      window.addEventListener('online', () => setTimeout(() => { if (w.style.display !== 'none') go() }, 1500));
       document.body.appendChild(w);
     }
     w.style.display = 'flex';
@@ -5028,7 +5034,7 @@ setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_
 setInterval(async()=>{try{if(!db||!navigator.onLine||!/^https:/.test(location.protocol))return;const r=await tmo(fetch(location.origin+'/?v='+Date.now(),{cache:'no-store'}),15000);if(!r||!r.ok)return;const m=(await r.text()).match(new RegExp('const '+'APPV'+'=(\\d+);'));const lv=m?+m[1]:0;if(!(lv>APPV))return;const g=await tmo(db.doc('diag/appver').get(),6000);const x=g&&g.exists!==false?g.data():null;if(x&&+x.v>=lv)return;await db.doc('diag/appver').set({v:lv,at:new Date().toISOString(),dv:devId(),by:'live-check'})}catch(_){}},180000);
 setInterval(async()=>{try{if(!db||!navigator.onLine)return;const g=await tmo(db.doc('diag/appver').get(),6000);const x=g&&g.exists!==false?g.data():null;if(!x||!(+x.v>APPV))return;
  if(Date.now()-(+localStorage.getItem('appvRl')||0)<300000)return;if(Date.now()-(window.__lastAct||0)<45000)return;
- const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
+ const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;if(window.__mcBusy&&window.__mcBusy())return;
  localStorage.setItem('appvRl',String(Date.now()));appReload()}catch(_){}},20000);
 async function prnTest(){if(!DESK||!DESK.childProcess||!DESK.fs)return 'nodesk';
  const ps=PRN_WAKE+"Add-Type -AssemblyName System.Drawing\n$script:f=@(1)\n$pd=New-Object System.Drawing.Printing.PrintDocument\ntry{$all=@(Get-CimInstance Win32_Printer | Where-Object { $_.Name -match 'RICOH|C307' -and $_.Name -notmatch 'Fax' });$rp=($all | Where-Object { $_.Default } | Select-Object -First 1);if(-not $rp){$rp=($all | Where-Object { $_.PrinterStatus -ne 1 -and $_.DetectedErrorState -le 2 } | Select-Object -First 1)};if(-not $rp){$rp=Get-CimInstance Win32_Printer | Where-Object { $_.Name -match 'RICOH' -and $_.Name -notmatch 'Fax' } | Select-Object -First 1};if($rp){$pd.PrinterSettings.PrinterName=$rp.Name;if(-not $rp.Default){Invoke-CimMethod -InputObject $rp -MethodName SetDefaultPrinter | Out-Null}}}catch{}\n$pd.PrintController=New-Object System.Drawing.Printing.StandardPrintController\n$pd.DocumentName='Marassi test'\nforeach($x in @(Get-PrintJob -PrinterName $pd.PrinterSettings.PrinterName)){Remove-PrintJob -InputObject $x;$w+='del-old '}\n$pd.add_PrintPage({param($s,$e) $fn=New-Object System.Drawing.Font('Arial',28);$e.Graphics.DrawString('Marassi Club - TEST PRINT',$fn,[System.Drawing.Brushes]::Black,60,80);$e.Graphics.DrawString((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')+'  '+$env:COMPUTERNAME,$fn,[System.Drawing.Brushes]::Black,60,160);$e.HasMorePages=$false})\n"+PRN_POST;
