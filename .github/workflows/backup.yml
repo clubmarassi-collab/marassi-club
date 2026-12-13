@@ -1,7 +1,7 @@
 name: Backup
 # Full read-only copy of the Firestore database. It never writes to the database.
 # This repository is PUBLIC, so the copy is NOT kept on GitHub (artifacts of a public repo can be downloaded by anyone):
-# it goes to the project's private Google Cloud Storage bucket, folder backups/, and copies older than 90 days are removed there.
+# it goes to the project's private Google Cloud Storage bucket gs://marassi-app-backups, folder backups/, and copies older than 90 days are removed there.
 # Runs every night at 03:00 Cairo time, and any time from
 # Actions > Backup > Run workflow.
 on:
@@ -43,7 +43,14 @@ jobs:
       - name: Save to private Cloud Storage (never to GitHub)
         working-directory: tools/backup
         run: |
-          BKT="gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}.firebasestorage.app/backups"
+          # Firebase Storage was never switched on in this project, so the copies get their own private bucket.
+          # us-central1 Standard = inside Google's Always Free 5 GB; ~90 small .json.gz files stay far below it.
+          P="${GOOGLE_CLOUD_PROJECT:-marassi-app}"
+          B="gs://$P-backups"
+          if ! gcloud storage buckets describe "$B" --format='value(name)' >/dev/null 2>&1; then
+            gcloud storage buckets create "$B" --project "$P" --location=us-central1 --default-storage-class=STANDARD --uniform-bucket-level-access --public-access-prevention
+          fi
+          BKT="$B/backups"
           gcloud storage cp out/*.json.gz "$BKT/" --quiet
           echo "- اتحفظت في: $BKT" >> "$GITHUB_STEP_SUMMARY"
           OLD=$(TZ=Africa/Cairo date -d '90 days ago' +%Y-%m-%d)
