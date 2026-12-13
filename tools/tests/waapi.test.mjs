@@ -7,15 +7,15 @@ import { between } from './lib.mjs';
 
 const code = between("/* the PC that saved: render once, post every page in one /enqueue", "const APIR={};let AWAPIBUSY=false;").replace(/const APIR=\{\};let AWAPIBUSY=false;$/, '');
 
-function load({ answer } = {}) {
+function load({ answer, pr } = {}) {
   const calls = [], giveUps = [], diag = [], APIR = {}, saved = [];
   let clock = 1_000_000_000_000;
   const Date2 = class extends Date { static now() { return clock; } };
   const waApiCall = async (path, body) => { calls.push({ path, body }); return answer(path, body, calls); };
   const put = async (b) => { saved.push(b.id); return b; }, sv = async () => {};
-  const f = new Function('waApiCall', 'awDiag', 'waJpeg', 'put', 'sv', 'apiGiveUp', 'APIR', 'Date',
+  const f = new Function('waApiCall', 'awDiag', 'waJpeg', 'put', 'sv', 'apiGiveUp', 'APIR', 'Date', '$',
     code + '\nreturn {waApiPost, waApiState, awApiJob, apiMine, SAVEDB, put:(b)=>put(b), sv:(k,v)=>sv(k,v), getS:()=>SAVEDS};');
-  const api = f(waApiCall, (...a) => diag.push(a.join(' ')), async (x) => 'B64' + x, put, sv, async (k, w) => { giveUps.push([k, w]); }, APIR, Date2);
+  const api = f(waApiCall, (...a) => diag.push(a.join(' ')), async (x) => 'B64' + x, put, sv, async (k, w) => { giveUps.push([k, w]); }, APIR, Date2, (q) => (q == '#pr' ? (pr || null) : null));
   return { ...api, calls, giveUps, APIR, saved, tick: (ms) => { clock += ms; }, now: () => clock };
 }
 const ok = (items) => ({ ok: true, http: 200, items: items.map((x) => ({ idem: x.idem, ok: true, status: 'queued' })) });
@@ -88,4 +88,14 @@ test('server says failed → handed back to the desktop sender at once (with the
   assert.equal(posts, 5); assert.equal(R.giveUps.length, 1);
   const F = load({ answer: () => ({ ok: true, messages: [] }) });
   await F.awApiJob('aw|b8|h', 'aw|b8|h', F.now(), async () => 'fail', async () => {}); assert.equal(F.giveUps.length, 1, 'refused → at once');
+});
+
+test('print page open on the saving PC: waits (no Worker call, no retry count, no hand-back), then posts on the next tick once it closes', async () => {
+  const pr = { className: 'show' }; let posts = 0;
+  const L = load({ answer: () => ({ ok: true, messages: [] }), pr });
+  for (let i = 0; i < 12; i++) { assert.equal(await L.awApiJob('aw|b7|h', 'aw|b7|h', L.now(), async () => { posts++; return 'queued'; }, async () => {}), false); L.tick(60e3); }
+  assert.deepEqual([posts, L.calls.length, L.giveUps.length, 'aw|b7|h' in L.APIR], [0, 0, 0, false]);
+  pr.className = ''; L.tick(20e3);
+  assert.equal(await L.awApiJob('aw|b7|h', 'aw|b7|h', L.now() - 13 * 60e3, async () => { posts++; return 'queued'; }, async () => {}), true);
+  assert.equal(posts, 1);
 });

@@ -1,0 +1,3 @@
+{
+  "ALLOWED_KINDS": "contract,receipt,sup_pay,sup_new,sup_upd,sup_cancel,sup_month,sup_stmt,cancel,remind,flash,loc,report"
+}
