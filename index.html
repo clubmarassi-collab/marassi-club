@@ -5052,7 +5052,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797175919;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797176328;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
