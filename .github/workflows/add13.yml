@@ -1,0 +1,32 @@
+name: Add 13 Dec owner expenses
+# One-off: owner-paid expenses V-00138/V-00139 + 13/12 handover. Backs up costs/exg, seq, cus to the private bucket first; prints flags only.
+on:
+  push:
+    branches: [claude/project-thread-4he2l9]
+    paths: ['tools/add13/**', '.github/workflows/add13.yml']
+permissions:
+  contents: read
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup, then add
+        working-directory: tools/add13
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="exg-seq-cus-before-add13-$STAMP.json"
+          node add13.mjs "$F" > res.json || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet 2>/dev/null; exit 1; }
+          gzip -9 "$F"
+          gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f exg-seq-cus-before-add13-*.json.gz
+          cat res.json
+          echo "::notice title=res::$(cat res.json)"
