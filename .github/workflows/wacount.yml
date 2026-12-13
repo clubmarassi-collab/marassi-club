@@ -1,0 +1,27 @@
+name: WhatsApp official count
+# READ-ONLY: how many messages the official number sent (clients vs suppliers, status). Counts + booking codes only.
+on:
+  push:
+    branches: [claude/project-thread-dukao8]
+    paths: ['tools/wacount/**', '.github/workflows/wacount.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Count
+        working-directory: tools/wacount
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node wacount.mjs > res.json
+          { echo "### WhatsApp official count"; echo; echo '```'; cat res.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python3 -c "import json;d=json.load(open('res.json'));print('::notice title=wacount::'+json.dumps(d,ensure_ascii=False).replace('%','%25').replace('\n','%0A'))"
