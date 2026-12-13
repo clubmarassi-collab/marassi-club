@@ -20,6 +20,22 @@ const ct = await getAuth().createCustomToken(u.uid);
 const sr = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=AIzaSyDrLgodZdSEDSpzzuKdRlnzWOA8bBqoeqM', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: ct, returnSecureToken: true }) });
 const tk = (await sr.json()).idToken;
 let WM = []; try { const r = await fetch('https://marassi-whatsapp.clubmarassi.workers.dev/messages?limit=500', { headers: { authorization: 'Bearer ' + tk } }); const j = await r.json(); WM = (j.messages || []).filter((m) => /^sup_/.test(m.kind)).map((m) => ({ idem: m.idem, kind: m.kind, to: m.to_num, st: m.status, at: m.created_at, err: m.err_code || m.err_text || '' })); } catch (e) { WM = [{ err: String(e) }]; }
+const today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+const CFG = (await J('cfg')) || {}, ADS = (await J('ads')) || [], BSV = (await J('bsv')) || [];
+const L = new Function('B', 'ADS', 'BSV', 'CFG', 'SUP', readFileSync('monlogic.js', 'utf8') + ';return {monRows,monDiff,smTxt,supHash};')(B, ADS, BSV, CFG, SUP);
+const fu = (z) => String(z.d || '') >= today;
+const orders = SUP.filter((sp) => (sp.nmode == 'month' || sp.mimg) && sp.kind != 'goods').map((sp) => {
+  const cur = today.slice(0, 7), nx = (() => { const d = new Date(cur + '-15T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 7); })();
+  const yms = new Set(Object.keys(NTF).filter((k) => k.startsWith('mon|' + sp.id + '|')).map((k) => k.split('|')[2]).filter((m) => m.slice(0, 7) >= cur));
+  (sp.mhalf ? [cur + 'a', cur + 'b', nx + 'a', nx + 'b'] : [cur, nx]).forEach((m) => yms.add(m));
+  const months = [...yms].sort().map((ym) => {
+    let rows; try { rows = L.monRows(sp, ym); } catch (e) { return { ym, err: String(e) }; }
+    const prev = NTF['mon|' + sp.id + '|' + ym] || null;
+    const df = prev && prev.rows ? L.monDiff({ rows: prev.rows.filter(fu) }, rows.filter(fu)).map(([k, z, o]) => ({ k, d: z.d, h: z.h, now: L.smTxt(z), was: o ? L.smTxt(o) : undefined })) : null;
+    return { ym, sentAt: prev && prev.ts, by: prev && prev.u, api: prev && prev.api, sameHash: prev ? (prev.h || (prev.rows && L.supHash(prev.rows, today))) === L.supHash(rows, today) : null, rowsNow: rows.filter(fu).length, neverSent: !prev, diff: df, comingRows: !prev ? rows.filter(fu).map((z) => z.d + ' ' + z.h + ': ' + L.smTxt(z)) : undefined };
+  });
+  return { n: sp.n, nmode: sp.nmode, mhalf: sp.mhalf, ph: wakNum(sp.p), months };
+});
 const sups = SUP.map((s) => {
   const ph = wakNum(s.p), w = ph ? WAKS(ph) : null;
   const pend = [], recent = [];
@@ -37,8 +53,7 @@ const sups = SUP.map((s) => {
   return { id: s.id, n: s.n, cn: s.cn, kind: s.kind, nmode: s.nmode, mimg: s.mimg, mhalf: s.mhalf, ph, hasPh: !!ph, client: isClient(s), wak: w || null, supuv: NTF['supuv|' + s.id] || null, pend, recent, mon };
 });
 const keyFlags = Object.fromEntries(Object.entries(NTF).filter(([k]) => /^(sendOff|waApi|api)/.test(k)).map(([k, v]) => [k, v]));
-const today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
-const det = { today, sendOff: NTF.sendOff, keyFlags, sups, worker: WM };
+const det = { today, orders, sendOff: NTF.sendOff, keyFlags, sups, worker: WM };
 const ak = cr.randomBytes(32), iv = cr.randomBytes(12), c = cr.createCipheriv('aes-256-gcm', ak, iv); const ct2 = Buffer.concat([c.update(JSON.stringify(det)), c.final()]);
 const enc = [cr.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, ak), iv, c.getAuthTag(), ct2].map((b) => b.toString('base64')).join('.');
 console.log(JSON.stringify({ n_sup: SUP.length, n_pend: sups.reduce((t, s) => t + s.pend.length, 0), n_worker_sup: WM.length, enc }));
