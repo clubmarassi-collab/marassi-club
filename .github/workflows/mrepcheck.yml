@@ -1,0 +1,23 @@
+name: Mahmoud report check
+# READ-ONLY (manual run): was the daily report to Mahmoud sent? Prints flags/dates only.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Check
+        working-directory: tools/mrepcheck
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node mrepcheck.mjs | tee res.json
+          { echo '```'; cat res.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
