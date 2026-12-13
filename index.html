@@ -5176,7 +5176,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797204415;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797205395;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -5755,26 +5755,47 @@ async function awTick(){if(AWBUSY||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(type
 const MREP_TPL='marassi_daily_report';
 const mrepOn=()=>!!(NTF&&NTF.mrep&&NTF.mrep.on);
 const mrepTo=()=>dg((NTF&&NTF.mrep&&NTF.mrep.to)||CFG.tel||'');
-function mrepHtml(D){const sum=L=>L.reduce((t,x)=>t+(+x.a||0),0),I0=insAll().filter(x=>x.d==D),O0=outsAll().filter(x=>x.d==D),pays=I0.filter(x=>x.cat=='دفعة حجز'),oth=I0.filter(x=>x.cat!='دفعة حجز');
- const R=(t,a,st)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 14px;font-size:19px;border-top:1px solid #eee;'+(st||'')+'"><span>'+t+'</span><b dir="ltr" style="white-space:nowrap">'+money(a)+'</b></div>',
-  T=(t,a)=>R(t,a,'font-weight:bold;background:#fafafa'),
-  Sec=(h,body)=>'<div style="border:2px solid #b69a6a;border-radius:10px;margin:0 0 14px;overflow:hidden"><div style="padding:8px 14px;background:#f5efe3;font-size:20px;font-weight:bold">'+h+'</div>'+body+'</div>',
-  E=t=>'<div style="padding:7px 14px;font-size:17px;color:#777;border-top:1px solid #eee">'+t+'</div>',
-  wd=x=>{try{return new Date(x+'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'numeric'})}catch(_){return x||''}};
- const byCat={};O0.forEach(x=>{byCat[x.cat]=(byCat[x.cat]||0)+(+x.a||0)});
- const byMt=L=>{const m={};L.forEach(x=>{m[x.mt]=(m[x.mt]||0)+(+x.a||0)});return Object.keys(m).map(k=>esc(PAYM[k]||k)+' '+money(m[k])).join(' · ')};
- const s0=drawerCash(addD(D,-1)),s1=drawerCash(D),cu=cusBal(D),cl=CLS.find(x=>x.d==D),cnt=cl&&cl.c&&cl.c.cash!==undefined&&cl.c.cash!==''?+cl.c.cash:null,cb=chBal('cash',D);
- let h='<div style="width:720px;padding:28px 32px;box-sizing:border-box;background:#fff;color:#111;font-family:Tahoma,Arial,sans-serif" dir="rtl">';
- h+='<div style="text-align:center;font-size:30px;font-weight:bold">تقرير حسابات اليوم</div><div style="text-align:center;font-size:20px;color:#555;margin:4px 0 18px">'+esc(nD(D))+' '+esc(String(D).slice(0,4))+' · مراسي كلوب ولامور</div>';
- h+=Sec('دفعات العرسان',(pays.length?pays.map(x=>R(esc((x.ref||'')+' — '+(x.who||'')+' · '+({m:'مراسي',l:'لامور'}[x.hall]||'')+' '+wd(x.wd)+' ('+(PAYM[x.mt]||x.mt)+')'),x.a)).join(''):E('مفيش دفعات النهارده'))+T('الإجمالي',sum(pays)));
- if(oth.length)h+=Sec('إيرادات تانية',oth.map(x=>R(esc((x.who||x.cat)+(x.ref?' — '+x.ref:'')+' ('+(PAYM[x.mt]||x.mt)+')'),x.a)).join('')+T('الإجمالي',sum(oth)));
- h+=Sec('المصروفات والفلوس اللي خرجت',(O0.length?Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]).map(k=>R(esc(k),byCat[k])).join(''):E('مفيش مصروفات النهارده'))+T('إجمالي الخارج',sum(O0)));
- h+=Sec('الداخل والخارج',R('إجمالي الداخل',sum(I0))+(I0.length?E(byMt(I0)):'')+R('إجمالي الخارج',sum(O0))+(O0.length?E(byMt(O0)):'')+T('الصافي',sum(I0)-sum(O0)));
- h+=Sec('خزنة المكتب',R('أول اليوم',s0)+R('آخر اليوم',s1,'font-weight:bold;font-size:24px;background:#fafafa')+(Math.abs(cu)>0.5?R('كاش لسه مع المحاسبة',cu):'')+(cnt!==null?R('الكاش اللي اتعدّ في الإقفال'+(Math.abs(cnt-cb)>0.5?' — فرق <span dir="ltr">'+(cnt-cb>0?'+':'')+money(cnt-cb)+'</span>':' ✓ مطابق'),cnt):''));
+function mrepHtml(D){/* owner 2026-12-13 «ليه مش مفصّل»: every movement of the day, like «💰 الوارد والمنصرف» in تقرير يوم (drMoney). Display only — same insAll/outsAll/CUS/HOME/TRF/drawerCash/cusBal/chBal figures. */
+ const sum=L=>L.reduce((t,x)=>t+(+x.a||0),0),P0=addD(D,-1);
+ const I0=mergeSp(insAll().filter(x=>x.d==D)).sort((a,c)=>String(a.ts||'').localeCompare(c.ts||'')),O0=outsAll().filter(x=>x.d==D).sort((a,c)=>String(a.ts||'').localeCompare(c.ts||''));
+ const F='font-family:Tahoma,Arial,sans-serif',TD='padding:6px 6px;border-top:1px solid #e5e0d6;vertical-align:top',AM='white-space:nowrap;font-weight:bold;direction:ltr;text-align:left',
+  Sec=(h,body,c)=>'<div style="border:2px solid '+(c||'#b69a6a')+';border-radius:10px;margin:0 0 14px;overflow:hidden"><div style="padding:8px 12px;background:#f5efe3;font-size:20px;font-weight:bold">'+h+'</div>'+body+'</div>',
+  R=(t,a,st)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 12px;font-size:18px;border-top:1px solid #eee;'+(st||'')+'"><span>'+t+'</span><b dir="ltr" style="white-space:nowrap">'+money(a)+'</b></div>',
+  T=(t,a)=>R(t,a,'font-weight:bold;background:#fafafa'),E=t=>'<div style="padding:7px 12px;font-size:16px;color:#777;border-top:1px solid #eee">'+t+'</div>',
+  whr=(x,o)=>(x.mt||'cash')!='cash'?(PAYM[x.mt]||x.mt):(o&&x.fs?'كاش — خزنة المكتب':'كاش — المحاسبة'),
+  bk=x=>{const b=x.ref&&B.find(z=>z.no==x.ref);return b?drBkT(b)+(x.both&&x.ref2?' + '+x.ref2:''):((x.who||'')+(x.ref?' — '+refW(x.ref):''))};
+ const kind=x=>String(x.i||'').split(' ·')[0].split(' عن شهر')[0];
+ /* owner 2026-12-14 «يتكتب تفاصيل حتى الأسامي، التاريخ، البيان، النوع، الساعة»: one column each */
+ const hn=h=>h=='l'?'لامور':h=='m'?'مراسي':'',dd=d=>String(d||'').split('-').reverse().slice(0,2).join('/');
+ const typ=(x,o)=>{if(!o){if(x.cat=='دفعة حجز')return 'دفعة عريس';if(x.cat=='لوكيشن تصوير')return 'دفعة لوكيشن';return 'إيراد'+(x.who?'':'')}
+  if(x.cat=='مرتب شهري'||x.cat=='يومية'){const k=kind(x)||x.cat;return k=='زيادة / مكافأة'?'مكافأة':k}
+  if(x.cat=='دفعة لمورد')return 'دفعة مورد';if(x.cat=='رد مبلغ حجز ملغي')return 'رد فلوس حجز ملغي';if(x.cat=='شحن عداد كهرباء')return 'كهرباء';return 'مصروف — '+(x.cat||'')};
+ const nam=(x,o)=>{if(!o&&x.cat=='دفعة حجز'){const b=x.ref&&B.find(z=>z.no==x.ref);return 'العريس '+(b&&b.gn||x.who||'')}if(!o&&x.cat=='لوكيشن تصوير')return String(x.who||'').replace(' (لوكيشن)','');
+  if(!o)return x.who||'';if(x.cat=='دفعة لمورد'||x.cat=='خصم سلفة')return 'المورد '+(x.who||'');if(x.cat=='مرتب شهري'||x.cat=='يومية')return x.who||'';if(x.cat=='رد مبلغ حجز ملغي')return 'العريس '+(x.who||'');return x.who&&x.who!=x.cat?x.who:''};
+ const bay=(x,o)=>{const L=[];if(!o&&x.cat=='دفعة حجز'){const b=x.ref&&B.find(z=>z.no==x.ref);if(b)L.push('حجز '+b.no+' — '+hn(b.hall)+' — فرح '+String(b.date||'').split('-').reverse().join('/'));if(x.both&&x.ref2)L.push('+ '+x.ref2)}
+  else if(!o&&x.ref)L.push(refW(x.ref));if(o&&x.i){let t=refW(x.i).replace(/Marassi Club/g,'مراسي').replace(/Lamour/g,'لامور');if(x.cat=='مرتب شهري'||x.cat=='يومية')t=t.replace(/^[^·]*?(?= عن شهر| ·|$)/,'').replace(/^ · /,'');if(t.trim())L.push(t.trim())}
+  if(x.no)L.push('إيصال '+x.no+(x.no2?' + '+x.no2:''));if(x.u)L.push('سجّلها '+x.u);return L.join(' · ')};
+ const TH='padding:4px 5px;color:#777;font-size:14px;white-space:nowrap';
+ const tbl=(L,o)=>'<table style="width:100%;border-collapse:collapse;font-size:16px"><tr><td style="'+TH+'">التاريخ</td><td style="'+TH+'">الساعة</td><td style="'+TH+'">النوع</td><td style="'+TH+'">الاسم</td><td style="'+TH+'">البيان</td><td style="'+TH+'">من فين / راح فين</td><td style="'+TH+';text-align:left">المبلغ</td></tr>'+L.map(x=>'<tr><td style="'+TD+';white-space:nowrap">'+esc(dd(x.d))+'</td><td style="'+TD+';white-space:nowrap">'+esc(x.ts?drHM(x.ts):'—')+'</td><td style="'+TD+';font-weight:bold">'+esc(typ(x,o))+'</td><td style="'+TD+';font-weight:bold">'+esc(nam(x,o))+'</td><td style="'+TD+';font-size:14px;color:#444">'+esc(bay(x,o))+'</td><td style="'+TD+';font-size:14px">'+esc(whr(x,o))+'</td><td style="'+TD+';'+AM+';color:'+(o?'#b3261e':'#1e7b34')+'">'+(o?'−':'+')+esc(money(x.a))+'</td></tr>').join('')+'</table>';
+ const grp=L=>{const g={};L.forEach(x=>{const k=(x.cat=='مرتب شهري'||x.cat=='يومية')?(kind(x)||x.cat):(x.cat||'—');g[k]=(g[k]||0)+(+x.a||0)});return Object.entries(g).sort((a,c)=>c[1]-a[1]).map(([k,v])=>R(esc(k),v)).join('')};
+ const byMt=(L,o)=>{const m={};L.forEach(x=>{const k=whr(x,o);m[k]=(m[k]||0)+(+x.a||0)});return Object.keys(m).map(k=>esc(k)+' '+money(m[k])).join(' · ')};
+ const mv=[];CUS.filter(x=>x.d==D&&!x.pend).forEach(x=>mv.push(x.k=='out'?['المحاسبة ورّدت كاش لخزنة المكتب',x.a,(x.u?'سجّلها '+x.u:'')+(x.ts?' · الساعة '+drHM(x.ts):'')]:['خزنة المكتب سلّمت كاش للمحاسبة',x.a,(x.u?'سجّلها '+x.u:'')+(x.ts?' · الساعة '+drHM(x.ts):'')]));
+ HOME.filter(x=>x.d==D).forEach(x=>mv.push(x.k=='out'?['اتسحب من خزنة البيت للقاعة ('+(PAYM[x.mt||'cash'])+')',x.a,x.i]:['اتحوّل لخزنة البيت ('+(PAYM[x.mt||'cash'])+')',x.a,x.i]));
+ TRF.filter(x=>x.d==D).forEach(x=>mv.push(['تحويل: '+PAYM[x.from]+' ← '+PAYM[x.to],x.a,x.i]));
+ CUS.filter(x=>x.d==D&&x.pend).forEach(x=>mv.push(['توريد من المحاسبة مستني تأكيد المالك (لسه مش محسوب)',x.a,x.u]));
+ const s0=drawerCash(P0),s1=drawerCash(D),c0=cusBal(P0),c1=cusBal(D),cl=CLS.find(x=>x.d==D),cnt=cl&&cl.c&&cl.c.cash!==undefined&&cl.c.cash!==''?+cl.c.cash:null,cb=chBal('cash',D);
+ let h='<div style="width:1100px;padding:26px 28px;box-sizing:border-box;background:#fff;color:#111;'+F+'" dir="rtl">';
+ h+='<div style="text-align:center;font-size:30px;font-weight:bold">تقرير حسابات اليوم</div><div style="text-align:center;font-size:20px;color:#555;margin:4px 0 16px">'+esc(nD(D))+' '+esc(String(D).slice(0,4))+' · مراسي كلوب ولامور</div>';
+ h+=Sec('الخلاصة',R('⬇️ الوارد ('+I0.length+')',sum(I0),'color:#1e7b34')+(I0.length?E(byMt(I0,0)):'')+R('⬆️ المنصرف ('+O0.length+')',sum(O0),'color:#b3261e')+(O0.length?E(byMt(O0,1)):'')+T('الصافي',sum(I0)-sum(O0)));
+ h+=Sec('⬇️ الوارد — كل دفعة',I0.length?tbl(I0,0)+T('إجمالي الوارد',sum(I0)):E('مفيش وارد اليوم ده'),'#1e7b34');
+ h+=Sec('⬆️ المنصرف — كل مصروف ودفعة',O0.length?tbl(O0,1)+'<div style="background:#fbf8f2">'+grp(O0)+'</div>'+T('إجمالي المنصرف',sum(O0)):E('مفيش منصرف اليوم ده'),'#b3261e');
+ if(mv.length)h+=Sec('🔁 فلوس اتنقلت من مكان لمكان (مش وارد ولا منصرف)',mv.map(r=>R(esc(r[0])+(r[2]?' <span style="color:#777;font-size:15px">'+esc(r[2])+'</span>':''),+r[1]||0)).join(''));
+ h+=Sec('خزنة المكتب',R('أول اليوم',s0)+R('آخر اليوم',s1,'font-weight:bold;font-size:22px;background:#fafafa'));
+ h+=Sec('كاش مع المحاسبة',R('أول اليوم',c0)+R('آخر اليوم',c1,'font-weight:bold;background:#fafafa'));
+ if(cnt!==null)h+=Sec('إقفال اليوم',R('الكاش اللي اتعدّ (الخزنة + المحاسبة)',cnt)+R('الكاش في السيستم',cb)+(Math.abs(cnt-cb)>0.5?R('<b style="color:#b3261e">فرق</b>',cnt-cb,'color:#b3261e'):E('✓ مطابق'))+(cl.note?E('ملاحظة: '+esc(cl.note)):''));
  const el=CH.filter(c=>c!='cash').map(c=>[c,chBal(c,D)]).filter(x=>Math.abs(x[1])>0.5);
  h+=Sec('كل الفلوس آخر اليوم',R('الكاش (الخزنة + مع المحاسبة)',cb)+el.map(x=>R(esc(PAYM[x[0]]||x[0]),x[1])).join('')+T('الإجمالي',trzTotal(D)));
- if(cl&&cl.note)h+=E('ملاحظة الإقفال: '+esc(cl.note));
- return h+'<div style="text-align:center;color:#777;font-size:15px;margin-top:10px">اتعمل تلقائي بعد حفظ إقفال اليوم'+(cl&&cl.u?' · '+esc(cl.u):'')+'</div></div>'}
+ return h+'<div style="text-align:center;color:#777;font-size:14px;margin-top:8px">بالتاريخ المكتوب على كل حركة · اتعمل تلقائي بعد حفظ إقفال اليوم'+(cl&&cl.u?' · '+esc(cl.u):'')+'</div></div>'}
 let MREPBUSY=false,MREPNEXT=0,MREPSAVED=0;
 /* render once and post to the Worker → 'queued' | 'retry' | 'fail' */
 async function mrepSend(D,to,test){const imgs=await awRender(mrepHtml(D));if(!imgs||!imgs.length)return 'retry';
