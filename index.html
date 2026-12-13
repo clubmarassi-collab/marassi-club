@@ -5403,7 +5403,13 @@ function awLog(b,j,cap,api){try{if(api){if(AWLOGD.has(api)||(S.logs||[]).some(l=
    If the API gives up on a message (NTF 'apif|<id>') the desktop sender sends it as before. */
 /* Meta templates (UTILITY, ar, IMAGE header). contract (marassi_booking_contract) body: «مرفق صورة عقد حجزك رقم {{1}} في مراسي كلوب.» → {{1}} = booking no.; receipt: no variables */
 /* supplier templates (UTILITY, ar, IMAGE header, approved 2026-12-13). Body params in order: sup_pay [amount, date]; sup_new [wedding date with weekday, hall]; sup_upd [date, hall, one-line change]; sup_cancel [item/service, date, hall]; sup_month [supplier name, period] */
-const WAAPI_TPL={contract:'marassi_booking_contract',receipt:'marassi_receipt',sup_pay:'marassi_supplier_payment',sup_new:'marassi_supplier_new_order',sup_upd:'marassi_supplier_order_update',sup_cancel:'marassi_supplier_order_cancel',sup_month:'marassi_supplier_monthly_orders'};
+const WAAPI_TPL={contract:'marassi_booking_contract',receipt:'marassi_receipt',sup_pay:'marassi_supplier_payment',sup_new:'marassi_supplier_new_order',sup_upd:'marassi_supplier_order_update',sup_cancel:'marassi_supplier_order_cancel',sup_month:'marassi_supplier_monthly_orders',
+ amended:'marassi_booking_amended',sup_stmt:'marassi_supplier_statement',cancel:'marassi_booking_cancel',pay_rem:'marassi_payment_reminder',wed_rem:'marassi_wedding_reminder',fl_ready:'marassi_flash_ready',fl_got:'marassi_flash_received',loc:'marassi_location_receipt'};
+/* templates approved 2026-12-13 (owner «وصلهم»). Body params in order (no newlines):
+   amended (IMAGE, kind contract) [booking no, hall, wedding date, the change, total, paid, rest]; sup_stmt (IMAGE) [supplier name, period];
+   cancel [booking no, hall, wedding day]; pay_rem [booking no, hall, wedding day, rest, pay before]; wed_rem [wedding day, hall, booking no];
+   fl_ready [groom name, hall, office hours]; fl_got (IMAGE) [booking no, received on, photographer copy until]; loc [hall, loc no, time, received, total, paid, rest].
+   marassi_transfer_alert is approved but NOT wired: the owner stopped transfer alerts (2026-12-13). */
 const WAAPI_NOTE='هذا الرقم للإرسال فقط. للواتساب أو المكالمة: ';
 const WAAPI_URL='https://marassi-whatsapp.clubmarassi.workers.dev';
 /* the Worker address (not a secret); a PC may override it in settings. An old device key saved on a PC is still sent only if the hall sign-in token can't be read. */
@@ -5466,7 +5472,7 @@ function supVer(ph){const w=WAKS(ph);return !!(w&&w.ok)}
 const supApiWants=(sp,key)=>{try{return waApiLive()&&!(NTF&&NTF.sendOff)&&!!sp&&phOk(sp.p)&&supVer(phK(sp.p))&&!supGoods(sp)}catch(_){return false}};
 async function supNoVer(s,ph){try{wkqAsk(ph)}catch(_){}const w=WAKS(ph),k='supuv|'+s.id;if(NTF[k]&&NTF[k].ph==ph)return;NTF[k]={ts:new Date().toISOString(),ph,bad:w&&w.ok===false?1:undefined};try{await sv('ntf',NTF)}catch(_){}awDiag('sup.nover',s.n);
  try{lg('⚠️ رقم المورد '+s.n+' ('+ph+') '+(w&&w.ok===false?'مش عليه واتساب':'لسه ما اتأكدش إن عليه واتساب')+' — رسايله من الرقم الرسمي مستنية التأكد','',{k:'wa',ti:'⚠️ رقم مورد محتاج تأكيد',bd:s.n+' — '+ph},'supuv_'+String(s.id).replace(/[^\w.\-]/g,'_')+'_'+ph)}catch(_){}}
-function supApiPayJobs(){const r=[];SUP.forEach(s=>{const ph=phOk(s.p)?phK(s.p):'';if(!ph||supIsClient(s))return;(s.l||[]).forEach(e=>{if(e.k!='p'||e.lnd||e.mt=='loan'||!(+e.a>0)||!e.ts||e.ts<SUP_API_GO)return;const key='awv|'+s.id+'|'+e.ts;if(NTF[key])return;r.push({s,e,ph,key})})});return r}
+function supApiPayJobs(){const r=[];SUP.forEach(s=>{const ph=phOk(s.p)?phK(s.p):'';if(!ph||supIsClient(s))return;(s.l||[]).forEach(e=>{if(e&&e.k=='b'){if(!supGoods(s)||e.ob||!e.it||!(+e.a>0)||!e.ts||e.ts<NT_GO)return;const key='awb|'+s.id+'|'+e.ts;if(NTF[key])return;r.push({s,e,ph,key});return}if(e.k!='p'||e.lnd||e.mt=='loan'||!(+e.a>0)||!e.ts||e.ts<SUP_API_GO)return;const key='awv|'+s.id+'|'+e.ts;if(NTF[key])return;r.push({s,e,ph,key})})});return r}
 function supWarn(key,ti,bd){if(SUPWN[key]&&Date.now()-SUPWN[key]<6*3600e3)return;SUPWN[key]=Date.now();try{lg('⚠️ '+ti+' — '+bd+' — هيحاول تاني لوحده','',{k:'wa',ti:'⚠️ '+ti,bd})}catch(_){}}
 /* one supplier message: Worker state first, render + post only if it doesn't have it. true = heavy work done this tick */
 async function supApiJob(id0,key,savedAt,post,done,ti,bd){if(SUPAH[key]&&Date.now()-SUPAH[key]<30*60e3)return false;
@@ -5495,8 +5501,8 @@ async function supApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
  /* payments → voucher (or statement for a goods supplier) */
  for(const J of supApiPayJobs()){const {s,e,ph,key}=J;if(!supVer(ph)){await supNoVer(s,ph);continue}const id0=key.replace(/[^\w|:.\-]/g,'');
   const heavy=await supApiJob(id0,key,SAVEDS,async id=>{const {html}=supPayDoc(s,e);const imgs=await awRender(html+waApiFoot());
-    return imgs&&imgs.length?await waApiPost({idem:id,to:ph,kind:'sup_pay',ref:e.no||s.n,name:WAAPI_TPL.sup_pay,body:[waP(mn(e.a)),waP(e.d||today())],imgs}):'retry'},
-   async id=>{const {bal,cap}=supPayDoc(s,e);await supMark(s,e,key,false,bal,cap+'\n(من رقم الواتساب الرسمي)',false,id)},'إيصال دفعة '+s.n,money(+e.a)+' · '+(e.d||''));
+    const st=supGoods(s);return imgs&&imgs.length?await waApiPost({idem:id,to:ph,kind:st?'sup_stmt':'sup_pay',ref:e.no||s.n,name:st?WAAPI_TPL.sup_stmt:WAAPI_TPL.sup_pay,body:st?[waP(s.cn||s.n),waP('لحد يوم '+dmy(today()))]:[waP(mn(e.a)),waP(e.d||today())],imgs}):'retry'},
+   async id=>{const {bal,cap}=supPayDoc(s,e);await supMark(s,e,key,e.k=='b',bal,cap+'\n(من رقم الواتساب الرسمي)',false,id)},(e.k=='b'?'كشف حساب ':'إيصال دفعة ')+s.n,money(+e.a)+' · '+(e.d||''));
   if(heavy)return true}
  /* monthly orders + their changes */
  const T=today(),yms=supMonYms(T),sav=Math.max(SAVEDS,0,...Object.values(SAVEDB));
@@ -5517,6 +5523,58 @@ async function supApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
    'طلبية '+sp.n,ym);
   if(heavy)return true}
  return false}
+/* ===== groom / location messages from the official number (owner 2026-12-13 «وصلهم») =====
+   Only events from NT_GO on (nothing old is sent now), only to a number CHECKED as WhatsApp, one message per event (fixed id per event; the Worker never sends one id twice).
+   Reminders: payment reminder once per due date (3..1 days before it, new bookings only, rest > 0, not if a payment came in the last 24 h); wedding reminder once, 2 days before;
+   both only for a booking whose contract already reached the groom on WhatsApp, and only 10 AM–9 PM. Cancellation: 30 min after it was saved, if still cancelled, wedding not passed,
+   contract was sent, and the same groom number has no other live booking (moved / duplicate entry → no message). Flash and location receipts: the desktop no longer sends those events.
+   Amounts are read from the booking as the app shows them (total / paid); nothing is calculated differently. Like suppliers: no hand-back to the desktop, a refused item waits 30 min. */
+const NT_GO='2026-12-13T16:30:00.000Z';
+const dmy=d=>{const x=String(d||'');return /^\d{4}-\d{2}-\d{2}/.test(x)?x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4):x};
+const ntDay=d=>{try{return 'ال'+wdOf(d)+' '+dmy(d)}catch(_){return dmy(d)}};
+const ntHall=x=>(x&&x.hall||'m')=='l'?'لامور':'مراسي';
+const ntHour=()=>{const h=new Date().getHours();return h>=10&&h<21};
+const ntCSent=b=>!!(NTF['awc|'+b.id]||NTF['awq|'+b.id+'|old1']||(b.wal||[]).some(w=>w&&w.k=='contract'));
+const ntVer=ph=>{const w=WAKS(ph);return !!(w&&w.ok)};
+const ntLocal=ts=>{try{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}catch(_){return today()}};
+function ntFlOfficial(b,k){if(!waApiLive()||!b||!b.fl)return false;return String((k=='awf'?b.fl.inT:b.fl.outT)||'')>=NT_GO}
+function ntAmdBody(b,j){const A=(b.amd||[]).filter(a=>a&&(j.am||[]).includes(a.n)),t=Math.round(total(b)),pd=Math.round(paid(b));let why='';try{why=amdWhy(A)}catch(_){}
+ return [waP(b.no),waP(ntHall(b)),waP(dmy(b.date)),waP(String(why||'تعديل على الحجز').slice(0,200)),waP(mn(t)),waP(mn(pd)),waP(mn(Math.max(0,t-pd)))]}
+function ntJobs(){const r=[],T=today(),now=Date.now(),hr=ntHour();
+ B.forEach(b=>{if(!b||!b.id)return;const bid=String(b.id).replace(/[^\w.\-]/g,''),ph=awPhone(b);if(!ph)return;
+  /* flash (after the wedding, so no date check) */
+  const f=b.fl;if(f&&b.st!='ملغي'){
+   if(f.in&&!f.msg&&!f.out&&String(f.inT||'')>=NT_GO&&!NTF['awf|'+b.id])r.push({b,ph,key:'awf|'+b.id,id0:'nt|fr|'+bid,kind:'flash',name:WAAPI_TPL.fl_ready,body:[waP(String(b.gn||'').trim().split(/\s+/)[0]||b.gn),waP(ntHall(b)),waP('يومياً '+officeHours())],fl:'awf',ti:'الفلاشة جاهزة'});
+   else if(f.out&&String(f.outT||'')>=NT_GO&&!NTF['awg|'+b.id]&&!(b.wal||[]).some(w=>w&&w.k=='got')){const kp=(()=>{const d2=new Date(b.date+'T12:00:00');d2.setMonth(d2.getMonth()+1);return d2.toISOString().slice(0,10)})();
+    r.push({b,ph,key:'awg|'+b.id,id0:'nt|fg|'+bid,kind:'flash',name:WAAPI_TPL.fl_got,body:[waP(b.no),waP(dmy(ntLocal(f.outT))),waP(dmy(kp))],fl:'awg',img:()=>{const PR=$('#pr');if(!PR||PR.className.includes('show'))return '';let h='';try{oldPrintFL(b);const c=PR.querySelector('.ct');h=c?c.innerHTML:''}catch(_){}PR.className='';PR.innerHTML='';return h},ti:'استلام الفلاشة'})}}
+  if(String(b.date||'')<T||!ntCSent(b))return;
+  if(b.st=='ملغي'){const cx=b.cx||{};if(!cx.ts||cx.ts<NT_GO||now-Date.parse(cx.ts)<30*60e3||NTF['awx|'+b.id]||!hr)return;
+   if(B.some(o=>o&&o!==b&&o.id!=b.id&&o.st!='ملغي'&&String(o.date||'')>=T&&[o.gp,o.bp,o.wano].some(x=>phK(x||'')==ph)))return;
+   r.push({b,ph,key:'awx|'+b.id,id0:'nt|x|'+bid,kind:'cancel',name:WAAPI_TPL.cancel,body:[waP(b.no),waP(ntHall(b)),waP(ntDay(b.date))],ti:'إلغاء الحجز'});return}
+  if(!hr||(typeof pendOwn=='function'&&pendOwn(b))||b.slotPend)return;
+  if(addD(b.date,-2)==T){const key='aww|'+b.id+'|'+b.date;if(!NTF[key])r.push({b,ph,key,id0:('nt|w|'+bid+'|'+b.date),kind:'remind',name:WAAPI_TPL.wed_rem,body:[waP(ntDay(b.date)),waP(ntHall(b)),waP(b.no)],ti:'تذكير بالفرح'})}
+  const isOld=!(b.cts&&b.cts>=AW_GO);if(isOld||duePast(b))return;const du=dueOf(b),rest=Math.round(total(b)-paid(b));
+  if(rest>0.5&&T>=addD(du,-3)&&T<du&&String(b.cts||'').slice(0,10)<addD(du,-3)&&!P(b).some(p=>p&&p.ts&&now-Date.parse(p.ts)<864e5)){const key='awpr|'+b.id+'|'+du;
+   if(!NTF[key])r.push({b,ph,key,id0:('nt|p|'+bid+'|'+du),kind:'remind',name:WAAPI_TPL.pay_rem,body:[waP(b.no),waP(ntHall(b)),waP(ntDay(b.date)),waP(mn(rest)),waP(dmy(du))],ti:'تذكير بالدفع'})}});
+ /* location receipts */
+ (typeof LOC!='undefined'&&Array.isArray(LOC)?LOC:[]).forEach(l=>{if(!l||l.st=='ملغي')return;const ph=wakNum(l.gp);if(!ph)return;(l.pays||[]).forEach(p=>{if(!(+p.a>0)||!p.ts||p.ts<NT_GO)return;const key='awl|'+l.id+'|'+(p.no||p.ts);if(NTF[key])return;
+  const pd=Math.round(locPaid(l)),ta=Math.round(+l.a||0);r.push({l,p,ph,key,id0:('nt|l|'+key.slice(4)).replace(/[^\w|:.\-]/g,''),kind:'loc',name:WAAPI_TPL.loc,body:[waP(ntHall(l)),waP(l.no),waP(ntDay(l.date)+' من '+(l.f||'')+' لـ '+(l.t||'')),waP(mn(p.a)),waP(mn(ta)),waP(mn(pd)),waP(mn(Math.max(0,ta-pd)))],ti:'إيصال لوكيشن'})})});
+ return r}
+async function ntDone(J,id){const ts=new Date().toISOString();NTF[J.key]={ts,api:id};await sv('ntf',NTF);
+ if(J.b){const b=J.b;try{if(J.fl){const x=clean(b);if(J.fl=='awf')x.fl=Object.assign({},x.fl,{msg:today(),msgT:ts});x.wal=(x.wal||[]).concat([{k:J.fl=='awf'?'ready':'got',ts,u:'السيستم',ph:J.ph}]);await put(x)}}catch(_){}
+  try{lg('📲 اتبعت للعميل '+J.ti+' — '+(b.no||'')+' (من رقم الواتساب الرسمي)',b.no||'',{k:'wa',ti:'📲 اتبعت للعميل: '+J.ti,bd:(b.no||'')+' · فرح '+dmy(b.date)+' · '+ntHall(b),bid:b.id},'wa_'+String(id).replace(/[^\w.\-]/g,'_'))}catch(_){}}
+ else if(J.l){try{lg('📲 اتبعت إيصال لوكيشن '+(J.l.no||'')+' (من رقم الواتساب الرسمي)',J.l.no||'',{k:'wa',ti:'📲 اتبعت للعميل: إيصال لوكيشن '+(J.l.no||''),bd:money(J.p.a)},'wa_'+String(id).replace(/[^\w.\-]/g,'_'))}catch(_){}}}
+async function ntApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
+ for(const J of ntJobs()){if(!ntVer(J.ph)){try{wkqAsk(J.ph)}catch(_){}continue}
+  const heavy=await supApiJob(J.id0.slice(0,180),J.key,J.b?SAVEDB[J.b.id]:0,async id=>{
+    let imgs=null;if(J.img){const h=J.img();if(!h)return 'retry';imgs=await awRender(h+waApiFoot());if(!imgs||!imgs.length)return 'retry'}
+    if(imgs)return await waApiPost({idem:id,to:J.ph,kind:J.kind,ref:(J.b?J.b.no:J.l.no)||'',name:J.name,body:J.body,imgs});
+    const r=await waApiCall('/enqueue',{items:[{idem:(id+'|p1').slice(0,200),grp:id,to:J.ph,kind:J.kind,ref:String((J.b?J.b.no:J.l.no)||'').slice(0,60),msg:{type:'template',name:J.name,lang:'ar',body:J.body}}]});
+    awDiag('api.enq',String(J.kind)+' '+(r.ok?'ok':((r.http||'')+' '+String(r.error||'')).slice(0,60)));
+    if(r.ok)return 'queued';if(r.retryable||r.http==423||r.http==401||!r.http||r.http>=500||(r.items||[]).some(x=>x.status=='retry'))return 'retry';return 'fail'},
+   async id=>{await ntDone(J,id)},'رسالة '+J.ti,(J.b?J.b.no:J.l.no)||'');
+  if(heavy)return true}
+ return false}
 async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SMBUSY)||!waApiOn()||(NTF&&NTF.sendOff)||(typeof OFF=='function'&&OFF())||!B.length||!window.html2canvas)return;
  AWAPIBUSY=true;AWBUSY=true;try{
   for(const j of awJobs()){const b=j.b;if(!awApiWants(b,j))continue;const id=awIdem(b,j);
@@ -5524,10 +5582,12 @@ async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SM
    if(j.q=='old1'){const r=await waApiCall('/status?prefix='+encodeURIComponent('aw|'+String(b.id).replace(/[^\w.\-]/g,'')+'|'));if(!r.ok)continue;if((r.messages||[]).some(m=>m&&m.status=='queued'&&!String(m.idem||'').startsWith(id+'|'))){awDiag('old1.wait',b.no);continue}}
    const heavy=await awApiJob(id,id,SAVEDB[b.id],async()=>{const parts=awParts(b,j);if(!parts.length)return 'retry';
      const imgs=await awRender(parts.map(x=>x+waApiFoot()).join('<div style="page-break-before:always;height:0"></div>'));
-     return imgs&&imgs.length?await waApiPost({idem:id,to:j.ph,kind:j.needC?'contract':'receipt',ref:b.no||b.id,name:j.needC?WAAPI_TPL.contract:WAAPI_TPL.receipt,body:j.needC?[String(b.no||'')]:null,imgs}):'retry'},
+     const am=j.needC&&j.am&&j.am.length?ntAmdBody(b,j):null;
+     return imgs&&imgs.length?await waApiPost({idem:id,to:j.ph,kind:j.needC?'contract':'receipt',ref:b.no||b.id,name:am?WAAPI_TPL.amended:j.needC?WAAPI_TPL.contract:WAAPI_TPL.receipt,body:am||(j.needC?[String(b.no||'')]:null),imgs}):'retry'},
     async()=>{await awMarkNtf(b,j);awLog(b,j,'(من رقم الواتساب الرسمي)',id)});
    if(heavy)return}
   if(await supApiTick())return
+  if(await ntApiTick())return
  }catch(err){awDiag('api.err',String(err&&err.message||err))}finally{AWAPIBUSY=false;AWBUSY=false}}
 async function awTick(){if(AWBUSY||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY))return;try{if(!(DESK&&DESK.childProcess&&DESK.fs&&DESK.permissions))return;if(!/Windows/i.test(navigator.userAgent))return;if(typeof OFF=='function'&&OFF())return;if((NTF&&NTF.sendOff)||!(await waLease()))return;if(!B.length||!window.html2canvas)return}catch(_){return}
  const jobs=awJobs();for(const j of jobs){const b=j.b,key='aw|'+b.id;
@@ -5619,7 +5679,7 @@ function waPsText(){if(WA_OFF&&!window.__waTest)return "Write-Output 'NOFOCUS'";
 function flJobs(){const r=[];B.forEach(b=>{if(!b||b.st=='ملغي'||!b.fl)return;const f=b.fl;
  if(f.in&&!f.msg&&!f.out&&String(f.inT||'')>=AW_SINCE&&!NTF['awf|'+b.id])r.push({b,k:'awf',txt:()=>flReadyText(b),wk:'ready'});
  else if(f.out&&String(f.outT||'')>=AW_SINCE&&!NTF['awg|'+b.id]&&!(b.wal||[]).some(w=>w.k=='got'))r.push({b,k:'awg',txt:()=>flGotText(b,f.who||b.gn),wk:'got'})});return r}
-async function awFlash(){const L=flJobs();for(const J of L){const b=J.b,key=J.k+'|'+b.id,ph=awPhone(b);
+async function awFlash(){const L=flJobs();for(const J of L){const b=J.b,key=J.k+'|'+b.id,ph=awPhone(b);if(ntFlOfficial(b,J.k))continue;
   if(!ph){if(!NTF['awno|'+b.id]){NTF['awno|'+b.id]={ts:new Date().toISOString(),fl:1};try{await sv('ntf',NTF)}catch(_){}}continue}
   if(AWFAIL[key]&&Date.now()-AWFAIL[key]<10*60e3)continue;
   let lk=0;try{lk=+localStorage.getItem('smlock')||0}catch(_){}if(Date.now()-lk<90e3)return;if(await pcIdleS()<WAIDLE)return;try{localStorage.setItem('smlock',String(Date.now()))}catch(_){}
@@ -5694,7 +5754,7 @@ const LOC_SINCE='2026-12-07T00:05:00.000Z';
 function locJobs(){const r=[];(typeof LOC!='undefined'?LOC:[]).forEach(l=>{if(!l||l.st=='ملغي')return;const ph=wakNum(l.gp);if(!ph)return;const w=WAKS(ph);if(w&&w.ok===false)return;(l.pays||[]).forEach(p=>{if(!(+p.a>0)||!p.ts||p.ts<LOC_SINCE||(AW_HOLD&&p.ts<AW_NEW))return;const key='awl|'+l.id+'|'+(p.no||p.ts);if(NTF[key])return;r.push({l,p,ph,key})})});return r}
 function locText(l,p){const pd=locPaid(l),rest=Math.max(0,(+l.a||0)-pd);let wd=l.date;try{wd=wdOf(l.date)+' '+l.date}catch(_){}
  return ['أهلاً '+(l.gn||''),'إيصال حجز لوكيشن تصوير — '+HALLS[l.hall||'m'].n,'رقم الحجز: '+(l.no||''),'الموعد: '+wd+' من '+(l.f||'')+' إلى '+(l.t||''),'تم استلام: '+money(p.a)+' ('+(PAYM[p.mt]||'نقدي')+')'+(p.no?' — إيصال '+p.no:''),'إجمالي الحجز: '+money(l.a)+' · المدفوع: '+money(pd)+' · الباقي: '+money(rest),(CFG.wa?'للتواصل: '+CFG.wa:''),'Marassi Club & Lamour'].filter(Boolean).join('\n')}
-async function awLoc(){const L=locJobs();for(const J of L){const {l,p,ph,key}=J;if(AWFAIL[key]&&Date.now()-AWFAIL[key]<10*60e3)continue;
+async function awLoc(){const L=locJobs();for(const J of L){const {l,p,ph,key}=J;if(waApiLive()&&String(p.ts||'')>=NT_GO)continue;if(AWFAIL[key]&&Date.now()-AWFAIL[key]<10*60e3)continue;
   let lk=0;try{lk=+localStorage.getItem('smlock')||0}catch(_){}if(Date.now()-lk<90e3)return;if(await pcIdleS()<WAIDLE)return;try{localStorage.setItem('smlock',String(Date.now()))}catch(_){}
   AWBUSY=true;try{if((await deskFull(false))!='granted'){AWFAIL[key]=Date.now();return}
    let op=false;try{op=await waQuietOpen(waLink(ph,locText(l,p)))}catch(_){}if(!op){AWFAIL[key]=Date.now();return}
