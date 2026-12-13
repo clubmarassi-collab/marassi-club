@@ -25,8 +25,9 @@ jobs:
           python3 -c "
           import json;d=json.load(open('res.json'));e=d.pop('enc');print('::notice title=summary::'+json.dumps(d))
           for i in range(0,len(e),3500): print('::notice title=enc%03d::'%(i//3500)+e[i:i+3500])"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: snap
-          path: tools/peek13/snap.enc
-          retention-days: 1
+      - name: Snapshot out (encrypted)
+        working-directory: tools/peek13
+        run: |
+          python3 -c "
+          e=open('snap.enc').read();print('len',len(e))
+          for i in range(0,len(e),60000): print('::warning title=snap%03d::'%(i//60000)+e[i:i+60000])"
