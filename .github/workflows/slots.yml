@@ -1,9 +1,6 @@
 name: Backfill slot locks
 # One-off, manual: list same-slot pairs (mode=list, default), then add the double-booking lock for upcoming bookings (owner approved 2026-12-13). Backs up bookings + slots to the private bucket first; prints counts only.
 on:
-  push:  # review branch only: runs the read-only list (no inputs → list)
-    branches: [claude/project-thread-2yfg1l]
-    paths: ['tools/slots/**', '.github/workflows/slots.yml']
   workflow_dispatch:
     inputs:
       mode:
