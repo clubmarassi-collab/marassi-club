@@ -7,7 +7,7 @@ name: Worker vars (marassi-whatsapp)
 on:
   push:
     branches: [main]
-    paths: ['.github/worker-vars.json']
+    paths: ['.github/worker-vars.json', 'tools/worker_vars.py']
   workflow_dispatch:
 permissions:
   contents: read
