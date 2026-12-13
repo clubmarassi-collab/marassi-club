@@ -37,4 +37,5 @@ for (const [k, L] of G) {
 const days = {};
 for (const [, L] of G) { const c = L.map((m) => m.created_at).sort()[0]; if (c < LIVE) continue; const side = /^sup_/.test(L[0].kind) ? 'supplier' : 'client'; const d = cairo(c).slice(0, 10); days[d] ||= {}; days[d][side] = (days[d][side] || 0) + 1; }
 const clientRefs = [...G].filter(([, L]) => !/^sup_|^test$|^report$/.test(L[0].kind) && L[0].created_at >= LIVE).map(([k, L]) => L[0].kind + ' ' + (byNo.get(L[0].ref) || byNo.get(k.split('|')[1]) || L[0].ref) + ' @' + cairo(L[0].created_at));
-console.log(JSON.stringify({ ...out, per_day_live: days, not_ok: notOk, client_live_list: clientRefs.sort() }, null, 1));
+const sup = [...G].filter(([, L]) => /^sup_/.test(L[0].kind)).map(([k, L]) => L[0].kind + ' ' + L.map((m) => m.status).join('/') + ' @' + cairo(L[0].created_at) + (/\|r\d+$/.test(k) ? ' retry' + k.match(/\|r(\d+)$/)[1] : '') + ' key#' + k.split('|').slice(0, 3).join('|').replace(/[^|]+$/, (x) => x.slice(-4)));
+console.log(JSON.stringify({ sup, per_day_live: days, not_ok: notOk, client_live_list: clientRefs.sort() }, null, 1));
