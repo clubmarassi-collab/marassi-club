@@ -1,0 +1,40 @@
+name: Backfill slot locks
+# One-off, manual: list same-slot pairs (mode=list, default), then add the double-booking lock for upcoming bookings (owner approved 2026-12-13). Backs up bookings + slots to the private bucket first; prints counts only.
+on:
+  push:  # review branch only: runs the read-only list (no inputs → list)
+    branches: [claude/project-thread-2yfg1l]
+    paths: ['tools/slots/**', '.github/workflows/slots.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'list = show same-slot pairs only (writes nothing); write = add missing locks (owner OK first)'
+        required: true
+        default: list
+        type: choice
+        options: [list, write]
+permissions:
+  contents: read
+jobs:
+  slots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup bookings + slots, then backfill
+        working-directory: tools/slots
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="slots-before-backfill-$STAMP.json"
+          node backfill.mjs "$F" "${{ inputs.mode }}" > res.json || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet 2>/dev/null; exit 1; }
+          gzip -9 "$F"
+          gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f slots-before-backfill-*.json.gz
+          cat res.json
+          { echo "### Slot backfill"; echo; echo '```'; cat res.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
