@@ -5176,7 +5176,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797204677;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797205395;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -5765,23 +5765,26 @@ function mrepHtml(D){/* owner 2026-12-13 «ليه مش مفصّل»: every movem
   whr=(x,o)=>(x.mt||'cash')!='cash'?(PAYM[x.mt]||x.mt):(o&&x.fs?'كاش — خزنة المكتب':'كاش — المحاسبة'),
   bk=x=>{const b=x.ref&&B.find(z=>z.no==x.ref);return b?drBkT(b)+(x.both&&x.ref2?' + '+x.ref2:''):((x.who||'')+(x.ref?' — '+refW(x.ref):''))};
  const kind=x=>String(x.i||'').split(' ·')[0].split(' عن شهر')[0];
- /* owner 2026-12-14: every line says exactly what it is — «سلفة لـ فلان», «دفعة من العريس فلان», and when */
- const what=(x,o)=>{const w=x.who||'';if(!o){if(x.cat=='دفعة حجز'){const b=x.ref&&B.find(z=>z.no==x.ref);return 'دفعة من العريس '+(b&&b.gn||w)+(b?' — حجز '+b.no+' ('+(b.hall=='l'?'لامور':'مراسي')+' '+String(b.date||'').split('-').reverse().join('/')+')':'')+(x.both&&x.ref2?' + '+x.ref2:'')}
-   if(x.cat=='لوكيشن تصوير')return 'دفعة لوكيشن تصوير من '+w.replace(' (لوكيشن)','')+(x.ref?' — '+x.ref:'');return 'إيراد: '+w+(x.ref?' — '+refW(x.ref):'')}
-  if(x.cat=='دفعة لمورد')return 'دفعة للمورد '+w;if(x.cat=='خصم سلفة')return 'خصم سلفة من حساب المورد '+w;
-  if(x.cat=='مرتب شهري'||x.cat=='يومية'){const k=kind(x)||x.cat;return (k=='سلفة'?'سلفة لـ ':k=='مرتب'?'مرتب لـ ':k=='يومية فرح'?'يومية فرح لـ ':k=='زيادة / مكافأة'?'مكافأة لـ ':k+' لـ ')+w}
-  if(x.cat=='رد مبلغ حجز ملغي')return 'رجّعنا فلوس حجز ملغي لـ '+w;if(x.cat=='شحن عداد كهرباء')return 'شحن كهرباء — '+w;if(x.cat=='مسحوبات شخصية'||x.cat=='بند شهري ثابت')return x.cat+': '+w;
-  return 'مصروف '+(x.cat||'')+(w&&w!=x.cat?': '+w:'')};
- const det=(x,o)=>{const L=[];if(o&&x.i){let t=refW(x.i).replace(/Marassi Club/g,'مراسي').replace(/Lamour/g,'لامور');if(x.cat=='مرتب شهري'||x.cat=='يومية')t=t.replace(/^[^·]*?(?= عن شهر| ·|$)/,'').replace(/^ · /,'');if(t.trim())L.push(t.trim())}if(x.no)L.push('إيصال '+x.no+(x.no2?' + '+x.no2:''));if(x.u)L.push('سجّلها '+x.u);return L.join(' · ')};
- const tbl=(L,o)=>'<table style="width:100%;border-collapse:collapse;font-size:16px"><tr style="color:#777;font-size:14px"><td style="padding:4px 6px">الساعة</td><td style="padding:4px 6px">إيه بالظبط</td><td style="padding:4px 6px">من فين / راح فين</td><td style="padding:4px 6px;text-align:left">المبلغ</td></tr>'+L.map(x=>'<tr><td style="'+TD+';white-space:nowrap">'+esc(x.ts?drHM(x.ts):'—')+'</td><td style="'+TD+'"><b>'+esc(what(x,o))+'</b>'+(det(x,o)?'<div style="color:#777;font-size:14px">'+esc(det(x,o))+'</div>':'')+'</td><td style="'+TD+';white-space:nowrap">'+esc(whr(x,o))+'</td><td style="'+TD+';'+AM+';color:'+(o?'#b3261e':'#1e7b34')+'">'+(o?'−':'+')+esc(money(x.a))+'</td></tr>').join('')+'</table>';
+ /* owner 2026-12-14 «يتكتب تفاصيل حتى الأسامي، التاريخ، البيان، النوع، الساعة»: one column each */
+ const hn=h=>h=='l'?'لامور':h=='m'?'مراسي':'',dd=d=>String(d||'').split('-').reverse().slice(0,2).join('/');
+ const typ=(x,o)=>{if(!o){if(x.cat=='دفعة حجز')return 'دفعة عريس';if(x.cat=='لوكيشن تصوير')return 'دفعة لوكيشن';return 'إيراد'+(x.who?'':'')}
+  if(x.cat=='مرتب شهري'||x.cat=='يومية'){const k=kind(x)||x.cat;return k=='زيادة / مكافأة'?'مكافأة':k}
+  if(x.cat=='دفعة لمورد')return 'دفعة مورد';if(x.cat=='رد مبلغ حجز ملغي')return 'رد فلوس حجز ملغي';if(x.cat=='شحن عداد كهرباء')return 'كهرباء';return 'مصروف — '+(x.cat||'')};
+ const nam=(x,o)=>{if(!o&&x.cat=='دفعة حجز'){const b=x.ref&&B.find(z=>z.no==x.ref);return 'العريس '+(b&&b.gn||x.who||'')}if(!o&&x.cat=='لوكيشن تصوير')return String(x.who||'').replace(' (لوكيشن)','');
+  if(!o)return x.who||'';if(x.cat=='دفعة لمورد'||x.cat=='خصم سلفة')return 'المورد '+(x.who||'');if(x.cat=='مرتب شهري'||x.cat=='يومية')return x.who||'';if(x.cat=='رد مبلغ حجز ملغي')return 'العريس '+(x.who||'');return x.who&&x.who!=x.cat?x.who:''};
+ const bay=(x,o)=>{const L=[];if(!o&&x.cat=='دفعة حجز'){const b=x.ref&&B.find(z=>z.no==x.ref);if(b)L.push('حجز '+b.no+' — '+hn(b.hall)+' — فرح '+String(b.date||'').split('-').reverse().join('/'));if(x.both&&x.ref2)L.push('+ '+x.ref2)}
+  else if(!o&&x.ref)L.push(refW(x.ref));if(o&&x.i){let t=refW(x.i).replace(/Marassi Club/g,'مراسي').replace(/Lamour/g,'لامور');if(x.cat=='مرتب شهري'||x.cat=='يومية')t=t.replace(/^[^·]*?(?= عن شهر| ·|$)/,'').replace(/^ · /,'');if(t.trim())L.push(t.trim())}
+  if(x.no)L.push('إيصال '+x.no+(x.no2?' + '+x.no2:''));if(x.u)L.push('سجّلها '+x.u);return L.join(' · ')};
+ const TH='padding:4px 5px;color:#777;font-size:14px;white-space:nowrap';
+ const tbl=(L,o)=>'<table style="width:100%;border-collapse:collapse;font-size:16px"><tr><td style="'+TH+'">التاريخ</td><td style="'+TH+'">الساعة</td><td style="'+TH+'">النوع</td><td style="'+TH+'">الاسم</td><td style="'+TH+'">البيان</td><td style="'+TH+'">من فين / راح فين</td><td style="'+TH+';text-align:left">المبلغ</td></tr>'+L.map(x=>'<tr><td style="'+TD+';white-space:nowrap">'+esc(dd(x.d))+'</td><td style="'+TD+';white-space:nowrap">'+esc(x.ts?drHM(x.ts):'—')+'</td><td style="'+TD+';font-weight:bold">'+esc(typ(x,o))+'</td><td style="'+TD+';font-weight:bold">'+esc(nam(x,o))+'</td><td style="'+TD+';font-size:14px;color:#444">'+esc(bay(x,o))+'</td><td style="'+TD+';font-size:14px">'+esc(whr(x,o))+'</td><td style="'+TD+';'+AM+';color:'+(o?'#b3261e':'#1e7b34')+'">'+(o?'−':'+')+esc(money(x.a))+'</td></tr>').join('')+'</table>';
  const grp=L=>{const g={};L.forEach(x=>{const k=(x.cat=='مرتب شهري'||x.cat=='يومية')?(kind(x)||x.cat):(x.cat||'—');g[k]=(g[k]||0)+(+x.a||0)});return Object.entries(g).sort((a,c)=>c[1]-a[1]).map(([k,v])=>R(esc(k),v)).join('')};
  const byMt=(L,o)=>{const m={};L.forEach(x=>{const k=whr(x,o);m[k]=(m[k]||0)+(+x.a||0)});return Object.keys(m).map(k=>esc(k)+' '+money(m[k])).join(' · ')};
- const mv=[];CUS.filter(x=>x.d==D&&!x.pend).forEach(x=>mv.push(x.k=='out'?['المحاسبة ورّدت كاش لخزنة المكتب',x.a,x.u]:['خزنة المكتب سلّمت كاش للمحاسبة',x.a,x.u]));
+ const mv=[];CUS.filter(x=>x.d==D&&!x.pend).forEach(x=>mv.push(x.k=='out'?['المحاسبة ورّدت كاش لخزنة المكتب',x.a,(x.u?'سجّلها '+x.u:'')+(x.ts?' · الساعة '+drHM(x.ts):'')]:['خزنة المكتب سلّمت كاش للمحاسبة',x.a,(x.u?'سجّلها '+x.u:'')+(x.ts?' · الساعة '+drHM(x.ts):'')]));
  HOME.filter(x=>x.d==D).forEach(x=>mv.push(x.k=='out'?['اتسحب من خزنة البيت للقاعة ('+(PAYM[x.mt||'cash'])+')',x.a,x.i]:['اتحوّل لخزنة البيت ('+(PAYM[x.mt||'cash'])+')',x.a,x.i]));
  TRF.filter(x=>x.d==D).forEach(x=>mv.push(['تحويل: '+PAYM[x.from]+' ← '+PAYM[x.to],x.a,x.i]));
  CUS.filter(x=>x.d==D&&x.pend).forEach(x=>mv.push(['توريد من المحاسبة مستني تأكيد المالك (لسه مش محسوب)',x.a,x.u]));
  const s0=drawerCash(P0),s1=drawerCash(D),c0=cusBal(P0),c1=cusBal(D),cl=CLS.find(x=>x.d==D),cnt=cl&&cl.c&&cl.c.cash!==undefined&&cl.c.cash!==''?+cl.c.cash:null,cb=chBal('cash',D);
- let h='<div style="width:900px;padding:26px 28px;box-sizing:border-box;background:#fff;color:#111;'+F+'" dir="rtl">';
+ let h='<div style="width:1100px;padding:26px 28px;box-sizing:border-box;background:#fff;color:#111;'+F+'" dir="rtl">';
  h+='<div style="text-align:center;font-size:30px;font-weight:bold">تقرير حسابات اليوم</div><div style="text-align:center;font-size:20px;color:#555;margin:4px 0 16px">'+esc(nD(D))+' '+esc(String(D).slice(0,4))+' · مراسي كلوب ولامور</div>';
  h+=Sec('الخلاصة',R('⬇️ الوارد ('+I0.length+')',sum(I0),'color:#1e7b34')+(I0.length?E(byMt(I0,0)):'')+R('⬆️ المنصرف ('+O0.length+')',sum(O0),'color:#b3261e')+(O0.length?E(byMt(O0,1)):'')+T('الصافي',sum(I0)-sum(O0)));
  h+=Sec('⬇️ الوارد — كل دفعة',I0.length?tbl(I0,0)+T('إجمالي الوارد',sum(I0)):E('مفيش وارد اليوم ده'),'#1e7b34');
