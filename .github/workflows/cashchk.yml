@@ -1,0 +1,30 @@
+name: Cash closing check (read only)
+# One-off READ-ONLY check of the 12/12 closing difference (2026-12-13). Never writes. Prints flags and record codes only (public repo).
+on:
+  push:
+    branches: [claude/project-thread-8213zn]
+    paths: [tools/cashchk/**, .github/workflows/cashchk.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Compare live data with the nightly backups (read only)
+        working-directory: tools/cashchk
+        run: |
+          export GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT:-marassi-app}"
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          mkdir -p bk
+          for f in $(gcloud storage ls "gs://$GOOGLE_CLOUD_PROJECT-backups/backups/" | grep -E 'marassi-firestore-2026-12-1[23]_'); do gcloud storage cp "$f" bk/ --quiet; done
+          gunzip -f bk/*.gz || true
+          node cashchk.mjs bk/*.json
+          rm -rf bk
