@@ -1,0 +1,31 @@
+name: Fix opening balance for R-00154
+# One-off (owner approved 2026-12-13). Backs up costs/cfg to the private bucket first; prints flags only.
+on:
+  push:
+    branches: [claude/project-thread-8213zn]
+    paths: [tools/fixopen/**, .github/workflows/fixopen.yml]
+permissions:
+  contents: read
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup costs/cfg, then fix
+        working-directory: tools/fixopen
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="cfg-before-fixopen-$STAMP.json"
+          node fixopen.mjs "$F" > res.json || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet 2>/dev/null; exit 1; }
+          gzip -9 "$F"
+          gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f cfg-before-fixopen-*.json.gz
+          cat res.json
