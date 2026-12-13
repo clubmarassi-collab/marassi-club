@@ -1676,6 +1676,18 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
     let n = 0; try { n = +sessionStorage.getItem('mchangn') || 0; sessionStorage.setItem('mchangn', String(n + 1)) } catch (_) { n = 9 }
     if (n < 3) location.reload(); else { try { weakNet() } catch (_) {} } };
   setTimeout(hangChk, 25000);
+  window.__mcHangNow = () => { if (authFired) { location.reload(); return } try { sessionStorage.setItem('mchangn', String(Math.min(+sessionStorage.getItem('mchangn') || 0, 1))) } catch (_) {} const b = window.__mcBusy; window.__mcBusy = () => false; hangChk(); window.__mcBusy = b };
+  /* 2026-12-13: the owner's iPhone hung at 'authwait' again (its sign-in copy on the phone's storage, IndexedDB, never answers), then the login window waited
+     forever on «جاري التأكد من حساب المالك…» and «ده تليفوني» was never saved. iPhones now keep the sign-in in plain localStorage instead: after a normal
+     sign-in the app keeps its own copy (mcauthbk); from then on, on iPhone, Firebase is started with IndexedDB hidden, so it reads/writes localStorage
+     (fast, never wedges). Nothing is deleted: the old IndexedDB copy is left as it is; Firestore on iPhone already runs without an on-device copy (mode 2). */
+  const AKEY = 'firebase:authUser:' + CFG.apiKey + ':[DEFAULT]';
+  const IOS0 = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  let authLS = false;
+  try { const bk = localStorage.getItem('mcauthbk');
+    if (IOS0 && bk && localStorage.getItem('mcauthls') !== '0') { if (!localStorage.getItem(AKEY)) localStorage.setItem(AKEY, bk); Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true }); authLS = true } } catch (_) {}
+  window.__mcAuthLS = authLS;
+  const keepAuth = u => { try { if (u) localStorage.setItem('mcauthbk', JSON.stringify(u.toJSON())); else localStorage.removeItem('mcauthbk') } catch (_) {} };
   const ready = (async () => {
     await load(base + 'firebase-app-compat.js');
     await Promise.all([load(base + 'firebase-auth-compat.js'), load(base + 'firebase-firestore-compat.js')]);
@@ -1712,7 +1724,8 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
       setTimeout(() => { try { if (fsfix >= 2 || !navigator.onLine) return; const q = JSON.parse(localStorage.getItem('mc2obx') || '[]'); if (q.some(o => o && o.tr >= 3 && o.le === 'timeout')) { localStorage.setItem('mcfsfix', '2'); safeReload() } } catch (_) {} }, 100000);
       firebase.auth().onAuthStateChanged(u => { if (u && !un) { arm(); setTimeout(() => { if (live || !navigator.onLine) return; try { un && un() } catch (_) {} if (fsfix < 2) { try { localStorage.setItem('mcfsfix', String(fsfix + 1)) } catch (_) {} safeReload() } }, 40000) } });
     })();
-    window.__mcStage = 'authp'; try { await tmo(firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL), 8000) } catch (e) {}
+    window.__mcStage = 'authp'; if (!authLS) { try { await tmo(firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL), 8000) } catch (e) {} }
+    try { firebase.auth().onIdTokenChanged(u => { if (u) keepAuth(u) }) } catch (_) {}
     window.__mcStage = 'authwait';
     fb = { fs, auth: firebase.auth() };
     /* 2026-12-11 phone: iOS cuts the live connection when the app goes to the background and Firestore can wait up to a minute or more before it tries again
@@ -1752,7 +1765,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
   function signedIn() {
     if (userP) return userP;
     userP = ready.then(({ auth }) => new Promise(res => {
-      const un = auth.onAuthStateChanged(u => { authFired = true; window.__mcStage = 'signed'; try { sessionStorage.removeItem('mchangn') } catch (_) {} if (u) { un(); hideGate(); res(u) } else showGate() });
+      const un = auth.onAuthStateChanged(u => { authFired = true; window.__mcStage = 'signed'; keepAuth(u); try { sessionStorage.removeItem('mchangn') } catch (_) {} if (u) { un(); hideGate(); res(u) } else showGate() });
     }));
     return userP;
   }
@@ -1880,7 +1893,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
   }
   ready.then(() => signedIn()).then(() => setTimeout(importBar, 2500)).catch(() => {});
   ready.catch(() => { try { weakNet() } catch (_) {} });   // Firebase couldn't even load (no internet): say so and retry
-  window.__mcSignOut = async () => { await ready; await fb.auth.signOut(); location.reload() };
+  window.__mcSignOut = async () => { await ready; await fb.auth.signOut(); keepAuth(null); location.reload() };
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
@@ -3980,7 +3993,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!['lgf','locf',
  if(f.id==='ofcf'){if(!fin())return;const cs=Math.max(0,+fd.get('can')||0),ws=Math.max(0,+fd.get('water')||0),nt=String(fd.get('n')||'').trim();if(!cs&&!ws){$('#ofcerr').textContent='اكتب عدد الشرنك أو الكراتين';return}const ts=new Date().toISOString(),by=meName(),parts=[];
   [['can',cs],['water',ws]].forEach(([it,n])=>{if(!n)return;const pk=PKI(it),q=Math.round(n*pk.per);ADJ.push({id:uid(),d:today(),it,q:-q,ofc:1,pk:n,pkn:pk.n,by,ts,n:nt});parts.push(n+' '+pk.n+' '+ITN[it]+' ('+q+' '+ITU[it]+')')});
   await sv('adj',ADJ);closeModal();lg('صرف من المخزن لاستهلاك المكتب: '+parts.join(' + '),'',{k:'exp',r:'inventory',ti:'☕ صرف للمكتب من المخزن',bd:by+' صرفت '+parts.join(' + ')+' لاستهلاك المكتب'+(nt?' – '+nt:'')});toast('تم تسجيل الصرف على حساب المكتب ✓');renderView();return}
- if(f.id==='lgf'){if(window.__lgBusy&&Date.now()-window.__lgBusy<4000)return;window.__lgBusy=Date.now();if(fd.get('u')=='__own'&&!OFF()){$('#lgerr').textContent='جاري التأكد من حساب المالك…';const ok=window.claude&&await ownCheck();if(!ok){$('#lgerr').textContent='الجهاز ده مش داخل بحساب المالك على Claude — افتح السيستم من حسابك أنت.';return}if(OWNH&&await sha(String(fd.get('p')||''))!=OWNH){$('#lgerr').textContent='كلمة السر غير صحيحة';return}try{sessionStorage.setItem('mc2ok','1');if(fd.get('trust'))localStorage.setItem('mc2trust','1');else localStorage.removeItem('mc2trust')}catch(_){}otrSet(!!fd.get('trust'));lg('دخول المالك','',{k:'in',r:'dashboard',ti:'دخول المالك',bd:'دخول المالك على السيستم الساعة '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})});ME={n:'',role:''};S.owner=true;S.asOwn=false;try{sessionStorage.removeItem('mc2as');sessionStorage.removeItem('mc2me')}catch(_){}closeModal();toast('أهلاً يا فندم ✓');if(weakPin(fd.get('p')))setTimeout(()=>toast('⚠️ رمز المالك سهل يتخمّن — غيّره من «الإعدادات» لـ 6 أرقام أو أكتر مش تاريخ ولا رقم تليفون',true),1800);go('dashboard');paintShell();renderView();return}
+ if(f.id==='lgf'){if(window.__lgBusy&&Date.now()-window.__lgBusy<4000)return;window.__lgBusy=Date.now();if(fd.get('u')=='__own'&&!OFF()){$('#lgerr').textContent='جاري التأكد من حساب المالك…';const ok=window.claude&&await Promise.race([ownCheck(),new Promise(r=>setTimeout(()=>r('slow'),12000))]);if(ok==='slow'){$('#lgerr').textContent='الاتصال اتعلّق — البرنامج هيفتح تاني لوحده، ادخل تاني بعدها';setTimeout(()=>{try{window.__mcHangNow&&window.__mcHangNow()}catch(_){}},1500);return}if(!ok){$('#lgerr').textContent='الجهاز ده مش داخل بحساب المالك على Claude — افتح السيستم من حسابك أنت.';return}if(OWNH&&await sha(String(fd.get('p')||''))!=OWNH){$('#lgerr').textContent='كلمة السر غير صحيحة';return}try{sessionStorage.setItem('mc2ok','1');if(fd.get('trust'))localStorage.setItem('mc2trust','1');else localStorage.removeItem('mc2trust')}catch(_){}otrSet(!!fd.get('trust'));lg('دخول المالك','',{k:'in',r:'dashboard',ti:'دخول المالك',bd:'دخول المالك على السيستم الساعة '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})});ME={n:'',role:''};S.owner=true;S.asOwn=false;try{sessionStorage.removeItem('mc2as');sessionStorage.removeItem('mc2me')}catch(_){}closeModal();toast('أهلاً يا فندم ✓');if(weakPin(fd.get('p')))setTimeout(()=>toast('⚠️ رمز المالك سهل يتخمّن — غيّره من «الإعدادات» لـ 6 أرقام أو أكتر مش تاريخ ولا رقم تليفون',true),1800);go('dashboard');paintShell();renderView();return}
  if(fd.get('u')=='__own'){if(!OWNH||await sha(String(fd.get('p')||''))!=OWNH){$('#lgerr').textContent='كلمة السر غير صحيحة';return}S.owner=true;try{sessionStorage.setItem('mc2own','1')}catch(_){}closeModal();toast('أهلاً');go('dashboard');paintShell();renderView();return}const u=USR.find(x=>x.id==fd.get('u'));if(!u)return;if(!u.h){$('#lgerr').textContent='الحساب ده مالوش كلمة سر — المالك يحددها من الإعدادات.';return}if(!(await pwOk(String(fd.get('p')||''),u.h))){$('#lgerr').textContent='كلمة السر غير صحيحة';return}ME={n:u.n,role:u.role};if(S.owner&&!OFF()){S.owner=false;S.asOwn=true;try{sessionStorage.setItem('mc2as','1');sessionStorage.removeItem('mc2ok');localStorage.removeItem('mc2trust')}catch(_){}S.fpTr=false;otrSet(false);}try{sessionStorage.setItem('mc2me',JSON.stringify(ME))}catch(_){}closeModal();lg('دخول: '+u.n,'',{k:'in',r:'dashboard',ti:'دخول موظف',bd:'دخول '+u.n+' على السيستم ('+(ROLEN[u.role]||'')+') الساعة '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})});toast('أهلاً '+u.n);if(weakPin(fd.get('p')))setTimeout(()=>toast('⚠️ كلمة السر بتاعتك سهلة — اطلبي من المالك يغيّرها لـ 6 أرقام أو أكتر',true),1800);go(allowed('dashboard')?'dashboard':'bookings');paintShell();renderView();return}
  if(f.id==='locf'){{const ph=String(fd.get('gp')||'').trim();if(ph&&!phOk(ph)){toast('رقم التليفون لازم يكون 11 رقم بالظبط — أو رقم دولي يبدأ بـ +.',true);const bt=f.querySelector('[type=submit]');if(bt)bt.disabled=false;return}}const id=f.dataset.id,o=id?LOC.find(x=>x.id==id):null,l={...(o||{id:uid(),pays:[],st:'مؤكد'}),gn:String(fd.get('gn')).trim(),gp:String(fd.get('gp')).trim(),date:fd.get('date'),hall:fd.get('hall'),f:fd.get('f'),t:fd.get('t'),ppl:+fd.get('ppl')||0,a:+fd.get('a')||0,gi:dg(fd.get('gi')),notes:String(fd.get('notes')||'').trim()};
   const er=$('#locerr');if(!l.gn||!l.gp){er.textContent='أدخل اسم العميل ورقم الهاتف';return}if(l.gi.length!=14){er.textContent='رقم البطاقة لازم 14 رقم — انقليه من البطاقة نفسها';return}if(!idOk(l.gi)&&!S.owner){er.textContent=ID_MSG;return}if(!l.date){er.textContent='اختاري التاريخ';return}if(!l.f||!l.t){er.textContent='حدّدي من الساعة كام لحد الساعة كام';return}if(T2M(l.t)<=T2M(l.f)){er.textContent='موعد الخروج يجب أن يكون بعد موعد الدخول';return}
@@ -5039,7 +5052,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797168363;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797175919;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
