@@ -1,12 +1,22 @@
 """Set plain-text vars on the Worker marassi-whatsapp, keeping every other binding as it is (type "inherit").
 Prints names and counts only: no values, no token (public repo)."""
-import json, os, sys, urllib.request, uuid
+import json, os, sys, urllib.request, urllib.error, uuid
+
+
+def die(m):
+    print('::error::' + str(m))
+    sys.exit(1)
+
+
+def note(m):
+    print('::notice::' + str(m))
+
 
 SCRIPT = 'marassi-whatsapp'
 API = 'https://api.cloudflare.com/client/v4'
 TOKEN = os.environ.get('CF_TOKEN', '')
 if not TOKEN:
-    sys.exit('CLOUDFLARE_API_TOKEN secret is missing')
+    die('CLOUDFLARE_API_TOKEN secret is missing')
 
 
 def call(method, path, body=None, ctype=None):
@@ -20,9 +30,9 @@ def call(method, path, body=None, ctype=None):
         except Exception:
             j = {}
         codes = [x.get('code') for x in j.get('errors') or []]
-        sys.exit(f'{method} {path.split("/workers/")[-1] if "/workers/" in path else path.split("?")[0]} -> HTTP {e.code} {codes}')
+        die(f'{method} {path.split("/workers/")[-1] if "/workers/" in path else path.split("?")[0]} -> HTTP {e.code} {codes}')
     if not j.get('success', False):
-        sys.exit(f'{method} failed: {[x.get("code") for x in j.get("errors") or []]}')
+        die(f'{method} failed: {[x.get("code") for x in j.get("errors") or []]}')
     return j.get('result')
 
 
@@ -33,20 +43,20 @@ acct = os.environ.get('CF_ACCOUNT', '').strip()
 if not acct:
     accts = call('GET', '/accounts?per_page=50') or []
     if len(accts) != 1:
-        sys.exit(f'token sees {len(accts)} accounts; add secret CLOUDFLARE_ACCOUNT_ID')
+        die(f'token sees {len(accts)} accounts; add secret CLOUDFLARE_ACCOUNT_ID')
     acct = accts[0]['id']
 base = f'/accounts/{acct}/workers/scripts/{SCRIPT}/settings'
 
 cur = call('GET', base) or {}
 binds = cur.get('bindings') or []
 by = {b['name']: b for b in binds}
-print('bindings now:', len(binds), sorted(f"{b['name']}:{b['type']}" for b in binds if b['type'] != 'plain_text') )
+note('bindings now: %s %s' % (len(binds), sorted(f"{b['name']}:{b['type']}" for b in binds if b['type'] != 'plain_text')))
 for k in want:
     if k in by and by[k]['type'] != 'plain_text':
-        sys.exit(f'{k} is a {by[k]["type"]} binding on the Worker; refusing to touch it')
+        die(f'{k} is a {by[k]["type"]} binding on the Worker; refusing to touch it')
 todo = [k for k, v in want.items() if not (k in by and by[k].get('text') == v)]
 if not todo:
-    print('already set, nothing to do:', sorted(want))
+    note('already set, nothing to do: %s' % sorted(want))
     sys.exit(0)
 
 new = [{'name': b['name'], 'type': 'inherit'} for b in binds if b['name'] not in want]
@@ -62,7 +72,7 @@ ab = {b['name']: b for b in after.get('bindings') or []}
 missing = sorted(set(by) - set(ab))
 wrong = [k for k, v in want.items() if not (k in ab and ab[k].get('type') == 'plain_text' and ab[k].get('text') == v)]
 changed = [n for n in by if n in ab and n not in want and ab[n]['type'] != by[n]['type']]
-print('bindings after:', len(ab), 'set:', sorted(todo), 'missing:', missing, 'type changed:', changed, 'not applied:', wrong)
+note('bindings after: %d set: %s missing: %s type changed: %s not applied: %s' % (len(ab), sorted(todo), missing, changed, wrong))
 if missing or wrong or changed:
-    sys.exit('verification failed')
-print('OK')
+    die('verification failed')
+note('OK')
