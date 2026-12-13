@@ -1,0 +1,30 @@
+name: Relink wage vouchers
+# One-off, manual: V-00100 / V-00117 wedding link fix (owner approved 2026-12-13). Backs up costs/emp to the private bucket first; prints flags only.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  relink:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup costs/emp, then relink
+        working-directory: tools/relink
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="emp-before-relink-$STAMP.json"
+          node relink.mjs "$F" > res.json || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet 2>/dev/null; exit 1; }
+          gzip -9 "$F"
+          gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f emp-before-relink-*.json.gz
+          cat res.json
+          { echo "### Relink"; echo; echo '```'; cat res.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
