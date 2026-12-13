@@ -1,0 +1,29 @@
+name: Send on
+# Owner's «شغّل الإرسال» from the server (manual run only). Backs up costs/ntf to the private bucket first; prints counts only.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sendon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup costs/ntf, then sendOff=false
+        working-directory: tools/sendon
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          node sendon.mjs "ntf-before-sendon-$STAMP.json" > res.json
+          gzip -9 "ntf-before-sendon-$STAMP.json"
+          gcloud storage cp "ntf-before-sendon-$STAMP.json.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f ntf-before-sendon-*.json.gz
+          cat res.json
+          { echo "### شغّل الإرسال"; echo; echo '```'; cat res.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
