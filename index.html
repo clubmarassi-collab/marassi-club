@@ -5018,7 +5018,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797129400;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797160000;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -5125,18 +5125,21 @@ const SMFAIL={},SMLOG=[];let SMBUSY=false,SMASK=0;
 function smDiag(k,v){SMLOG.push([new Date().toISOString().slice(11,19),k,String(v==null?'':v).slice(0,200)]);if(SMLOG.length>40)SMLOG.shift();try{diagPut('sm',{log:SMLOG})}catch(_){}}
 /* owner 2026-12-11: Shukri's December order went as words without the page (before the NOIMG fix) — send his order image once more, automatically */
 const monResend=(sp,ym,prev)=>!!(prev&&/شكري/.test(String(sp.n||''))&&String(ym).startsWith('2026-12')&&String(prev.ts||'')<'2026-12-11T10:50:00.000Z');
-async function supMonTick(){if(SMBUSY||SUP_HOLD)return;try{if(!(DESK&&DESK.childProcess&&DESK.fs&&DESK.permissions))return;if(!/Windows/i.test(navigator.userAgent))return;if(typeof OFF=='function'&&OFF())return;if((NTF&&NTF.sendOff)||!(await waLease()))return;if(!B.length)return;
- /* owner 2026-12-11 «ميخدش وقت كتير»: a groom contract/receipt waiting goes first — supplier monthly orders wait */
- const okP=ph=>{const w=WAKS(ph);return !!(w&&w.ok)||!wakNum(ph)};if(awJobs().some(j=>j.ph&&okP(j.ph)&&!(AWFAIL['aw|'+j.b.id]&&Date.now()-AWFAIL['aw|'+j.b.id]<10*60e3))){smDiag('yield','groom');return}}catch(_){return}
- const T=today(),yms=[T.slice(0,7)];if(+T.slice(8,10)>=25){const d=new Date(T.slice(0,7)+'-15T12:00:00');d.setMonth(d.getMonth()+1);yms.push(d.toISOString().slice(0,7))}
+function supMonYms(T){const yms=[T.slice(0,7)];if(+T.slice(8,10)>=25){const d=new Date(T.slice(0,7)+'-15T12:00:00');d.setMonth(d.getMonth()+1);yms.push(d.toISOString().slice(0,7))}
  /* owner 2026-12-11: any edit on a booking (also far months) reaches its suppliers: the month of every booking edited from today gets its order image (with what changed / was cancelled) */
  /* every month already sent to a supplier (still to come) is compared again, so any add / reduce / cancel there goes out automatically */try{Object.keys(NTF||{}).forEach(k=>{if(!k.startsWith('mon|'))return;const m=String(k.split('|')[2]||'').slice(0,7);if(/^\d{4}-\d{2}$/.test(m)&&m>=T.slice(0,7)&&!yms.includes(m))yms.push(m)})}catch(_){}
  try{B.forEach(b=>{if(!b||String(b.date||'')<T)return;if((b.amd||[]).some(x=>x&&String(x.ts||'')>=SUP_GO)||(b.st=='ملغي'&&String((b.cx&&b.cx.ts)||'')>=SUP_GO)){const m=String(b.date).slice(0,7);if(!yms.includes(m))yms.push(m)}})}catch(_){}
  /* owner 2026-12-12: suppliers get orders month by month — only this month (and next month from the 25th). An edit in a later month (e.g. Feb/March) sends nothing now; it goes in that month's order when its turn comes */
  {const ok=new Set([T.slice(0,7)]);if(+T.slice(8,10)>=25){const d=new Date(T.slice(0,7)+'-15T12:00:00');d.setMonth(d.getMonth()+1);ok.add(d.toISOString().slice(0,7))}for(let i=yms.length-1;i>=0;i--)if(!ok.has(yms[i]))yms.splice(i,1)}
+ return yms}
+async function supMonTick(){if(SMBUSY||SUP_HOLD)return;try{if(!(DESK&&DESK.childProcess&&DESK.fs&&DESK.permissions))return;if(!/Windows/i.test(navigator.userAgent))return;if(typeof OFF=='function'&&OFF())return;if((NTF&&NTF.sendOff)||!(await waLease()))return;if(!B.length)return;
+ /* owner 2026-12-11 «ميخدش وقت كتير»: a groom contract/receipt waiting goes first — supplier monthly orders wait */
+ const okP=ph=>{const w=WAKS(ph);return !!(w&&w.ok)||!wakNum(ph)};if(awJobs().some(j=>j.ph&&okP(j.ph)&&!(AWFAIL['aw|'+j.b.id]&&Date.now()-AWFAIL['aw|'+j.b.id]<10*60e3))){smDiag('yield','groom');return}}catch(_){return}
+ const T=today(),yms=supMonYms(T);
  for(const sp of SUP.filter(z=>(z.nmode=='month'||z.mimg)&&phOk(z.p)&&!supIsClient(z)))for(const ym of (sp.mhalf?yms.flatMap(y=>[y+'a',y+'b']):yms)){
   const rows=monRows(sp,ym);if(!rows.length)continue;const key='mon|'+sp.id+'|'+ym,prev=NTF[key],sig=JSON.stringify(rows);
   if(prev&&prev.sig==sig&&!monResend(sp,ym,prev))continue;
+  if(supApiWants(sp,key))continue;   // the official number sends it (awApiTick)
   /* owner 2026-12-13 (Kareem got the same order again and again): an order is sent again only when a day still to come changed (added / changed / cancelled). Changes on past days are saved quietly. Several edits within 30 min go together in one message */
   if(prev&&prev.rows&&!monResend(sp,ym,prev)){const fu=z=>String(z.d||'')>=T,df=monDiff({rows:prev.rows.filter(fu)},rows.filter(fu));if(!df.length){NTF[key]={...prev,sig,rows};try{await sv('ntf',NTF)}catch(_){}smDiag('quiet',sp.n+' '+ym+' (no change on coming days)');continue}if(Date.now()-new Date(prev.ts||0).getTime()<30*60e3){smDiag('wait30',sp.n+' '+ym);continue}}if(SMFAIL[key]&&Date.now()-SMFAIL[key]<10*60e3)continue;
   let lk=0;try{lk=+localStorage.getItem('smlock')||0}catch(_){}if(Date.now()-lk<90e3)return;if(await pcIdleS()<WAIDLE)return;try{localStorage.setItem('smlock',String(Date.now()))}catch(_){}
@@ -5296,7 +5299,7 @@ function wkqWhy(r){try{const k=String(r).replace(/\d+/g,'');if(window.__wkqWk===
 /* owner 2026-12-11 (messages slow): the 2s timer started a new run while the last one was still waiting on the idle/turn checks, so one number was opened 2-6 times at once; one run at a time */
 let WKQRUN=false;async function wkqRun(){if(WKQRUN)return;WKQRUN=true;try{await wkqRun0()}finally{WKQRUN=false}}
 async function wkqRun0(){if(WA_OFF)return;if(WKQBUSY||WAKBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SMBUSY))return;try{if(!(DESK&&DESK.childProcess&&DESK.fs&&DESK.permissions))return;if(!/Windows/i.test(navigator.userAgent))return;if(typeof OFF=='function'&&OFF())return;}catch(_){return}
- const L=Object.keys(WKQ||{}).filter(d=>wkqDue(d,WKQ[d])).sort((a,b)=>{const A=WKQ[a],Bq=WKQ[b],pa=A.st?1:0,pb=Bq.st?1:0;return pa-pb||String(A.lt||A.ts).localeCompare(String(Bq.lt||Bq.ts))});/* a number typed in a new booking right now (w:1, under 5 min): checked even while sending is switched off, first in line, after 3s without keyboard/mouse (owner: max 3 seconds) */const FW=x=>{const q=WKQ[x];return !!(q&&!q.st&&Date.now()-Date.parse(q.ts||0)<600e3)};const OFFS=!!(NTF&&NTF.sendOff);/* owner 2026-12-11: check only the phones of weddings still to come (tomorrow on), plus a number typed in a booking right now */const UPN=new Set();try{const T1=today();B.forEach(b=>{if(b&&b.st!='ملغي'&&String(b.date||'')>T1)[b.gp,b.bp,b.wano].forEach(x=>{const n=wakNum(x);if(n)UPN.add(n)})})}catch(_){}
+ const L=Object.keys(WKQ||{}).filter(d=>wkqDue(d,WKQ[d])).sort((a,b)=>{const A=WKQ[a],Bq=WKQ[b],pa=A.st?1:0,pb=Bq.st?1:0;return pa-pb||String(A.lt||A.ts).localeCompare(String(Bq.lt||Bq.ts))});/* a number typed in a new booking right now (w:1, under 5 min): checked even while sending is switched off, first in line, after 3s without keyboard/mouse (owner: max 3 seconds) */const FW=x=>{const q=WKQ[x];return !!(q&&!q.st&&Date.now()-Date.parse(q.ts||0)<600e3)};const OFFS=!!(NTF&&NTF.sendOff);/* owner 2026-12-11: check only the phones of weddings still to come (tomorrow on), plus a number typed in a booking right now */const UPN=new Set();try{const T1=today();B.forEach(b=>{if(b&&b.st!='ملغي'&&String(b.date||'')>T1)[b.gp,b.bp,b.wano].forEach(x=>{const n=wakNum(x);if(n)UPN.add(n)})})}catch(_){}/* a supplier number waiting for its check (official-number supplier messages, supuv|) */try{Object.keys(NTF||{}).forEach(k=>{if(k.startsWith('supuv|')&&NTF[k]&&NTF[k].ph){const n=wakNum(NTF[k].ph);if(n)UPN.add(n)}})}catch(_){}
  const L2=(OFFS?L.filter(x=>WAKS(x)||FW(x)):L).filter(x=>FW(x)||WAKS(x)||UPN.has(x)).sort((a,b)=>(FW(b)?1:0)-(FW(a)?1:0));if(!L2.length){if(L.length)wkqWhy('off '+L.length);return}
  const d=L2[0],fw=FW(d);if(WAKS(d)){WKQBUSY=true;try{await wakTry(d,'sync')}finally{WKQBUSY=false}return}
  let lk=0;try{lk=+localStorage.getItem('smlock')||0}catch(_){}if(Date.now()-lk<10e3)return;if(OFFS&&!fw){wkqWhy('notfw');return}/* messages waiting to go (to a number already known good) go before background number checks, or the checks keep WhatsApp busy forever */if(!fw&&!OFFS){try{const okP=ph=>{const w=WAKS(ph);return !!(w&&w.ok)||!wakNum(ph)};const fresh=k=>!(AWFAIL[k]&&Date.now()-AWFAIL[k]<10*60e3);if(supPayJobs().some(j=>fresh(j.key))||flJobs().some(j=>fresh(j.k+'|'+j.b.id))||awJobs().some(j=>j.ph&&okP(j.ph)&&fresh('aw|'+j.b.id))){wkqWhy('yield');return}}catch(_){}}/* owner 2026-12-11: never open WhatsApp in front of someone working — check only on a PC nobody touched for a minute (another office PC does it) */{const iv=await pcIdleS();if(iv<WKIDLE){wkqWhy('busy '+iv+'s');return}}if(!(await waLease(WKIDLE))){wkqWhy('lease');return}wkqWhy('check '+String(d).slice(-3));try{localStorage.setItem('smlock',String(Date.now()))}catch(_){}
@@ -5365,7 +5368,8 @@ function awLog(b,j,cap,api){try{if(api){if(AWLOGD.has(api)||(S.logs||[]).some(l=
    Same rules as the desktop sender: groom's number only (awPhone), Hamdy statement only (supPayDoc), AW_GO/AW_HOLD cutoffs (awJobs/supPayJobs), number verified first.
    If the API gives up on a message (NTF 'apif|<id>') the desktop sender sends it as before. */
 /* Meta templates (UTILITY, ar, IMAGE header). contract (marassi_booking_contract) body: «مرفق صورة عقد حجزك رقم {{1}} في مراسي كلوب.» → {{1}} = booking no.; receipt: no variables */
-const WAAPI_TPL={contract:'marassi_booking_contract',receipt:'marassi_receipt'};
+/* supplier templates (UTILITY, ar, IMAGE header, approved 2026-12-13). Body params in order: sup_pay [amount, date]; sup_new [wedding date with weekday, hall]; sup_upd [date, hall, one-line change]; sup_cancel [item/service, date, hall]; sup_month [supplier name, period] */
+const WAAPI_TPL={contract:'marassi_booking_contract',receipt:'marassi_receipt',sup_pay:'marassi_supplier_payment',sup_new:'marassi_supplier_new_order',sup_upd:'marassi_supplier_order_update',sup_cancel:'marassi_supplier_order_cancel',sup_month:'marassi_supplier_monthly_orders'};
 const WAAPI_NOTE='هذا الرقم للإرسال فقط. للواتساب أو المكالمة: ';
 const WAAPI_URL='https://marassi-whatsapp.clubmarassi.workers.dev';
 /* the Worker address (not a secret); a PC may override it in settings. An old device key saved on a PC is still sent only if the hall sign-in token can't be read. */
@@ -5406,6 +5410,67 @@ async function awApiJob(id,gk,savedAt,post,done){const rr=APIR[id];if(rr&&Date.n
  const n=(rr&&rr.n||0)+1;APIR[id]={t:Date.now(),n};if(res=='fail'||n>=5)await apiGiveUp(gk,res+' '+n);return st.s!='err'}
 const APIR={};let AWAPIBUSY=false;
 async function apiGiveUp(id,why){NTF['apif|'+id]={ts:new Date().toISOString(),why:String(why||'')};try{await sv('ntf',NTF)}catch(_){}awDiag('api.fallback',id)}
+/* ===== suppliers from the official number (owner 2026-12-13 «اه»: the 5 approved supplier templates) =====
+   Desktop WhatsApp stays held for suppliers (SUP_HOLD). A supplier gets a message only if his number is CHECKED as WhatsApp (WAKS ok, the office PC check or the staff's manual confirm); otherwise the number is queued for the check and the item waits (flag supuv|<sid>).
+   Never a client's number (supIsClient), never a goods supplier's order or a goods-received note (Al-Hajj Hamdy: only his payment + statement/balance), orders month by month (supMonYms), same «no change on coming days → nothing» + server fingerprint lock as the desktop.
+   No permanent give-up here (the desktop can't take it back while SUP_HOLD is on): a refused/failed item waits 30 min and tries again; a message the Worker marked failed is tried again under a new id (it never went out, so no double). */
+const SUP_API_GO='2026-12-12T22:00:00.000Z';   // payments from Dec 13 (Cairo) on — older ones were the desktop's (or held) and are not sent now
+const SUPAH={},SUPWN={};
+const waP=x=>String(x==null?'':x).replace(/[\r\n\t]+/g,' ').replace(/ {4,}/g,'   ').trim().slice(0,900)||'-';
+function supVer(ph){const w=WAKS(ph);return !!(w&&w.ok)}
+const supApiWants=(sp,key)=>{try{return waApiLive()&&!(NTF&&NTF.sendOff)&&!!sp&&phOk(sp.p)&&supVer(phK(sp.p))&&!supGoods(sp)}catch(_){return false}};
+async function supNoVer(s,ph){try{wkqAsk(ph)}catch(_){}const w=WAKS(ph),k='supuv|'+s.id;if(NTF[k]&&NTF[k].ph==ph)return;NTF[k]={ts:new Date().toISOString(),ph,bad:w&&w.ok===false?1:undefined};try{await sv('ntf',NTF)}catch(_){}awDiag('sup.nover',s.n);
+ try{lg('⚠️ رقم المورد '+s.n+' ('+ph+') '+(w&&w.ok===false?'مش عليه واتساب':'لسه ما اتأكدش إن عليه واتساب')+' — رسايله من الرقم الرسمي مستنية التأكد','',{k:'wa',ti:'⚠️ رقم مورد محتاج تأكيد',bd:s.n+' — '+ph},'supuv_'+String(s.id).replace(/[^\w.\-]/g,'_')+'_'+ph)}catch(_){}}
+function supApiPayJobs(){const r=[];SUP.forEach(s=>{const ph=phOk(s.p)?phK(s.p):'';if(!ph||supIsClient(s))return;(s.l||[]).forEach(e=>{if(e.k!='p'||e.lnd||e.mt=='loan'||!(+e.a>0)||!e.ts||e.ts<SUP_API_GO)return;const key='awv|'+s.id+'|'+e.ts;if(NTF[key])return;r.push({s,e,ph,key})})});return r}
+function supWarn(key,ti,bd){if(SUPWN[key]&&Date.now()-SUPWN[key]<6*3600e3)return;SUPWN[key]=Date.now();try{lg('⚠️ '+ti+' — '+bd+' — هيحاول تاني لوحده','',{k:'wa',ti:'⚠️ '+ti,bd})}catch(_){}}
+/* one supplier message: Worker state first, render + post only if it doesn't have it. true = heavy work done this tick */
+async function supApiJob(id0,key,savedAt,post,done,ti,bd){if(SUPAH[key]&&Date.now()-SUPAH[key]<30*60e3)return false;
+ const g=+(NTF['supr|'+key]||0),id=(g?id0+'|r'+g:id0).slice(0,180);
+ const rr=APIR[id];if(rr&&Date.now()-rr.t<(rr.q?60e3:120e3))return false;if(!apiMine(id,savedAt))return false;
+ const st=await waApiState(id);
+ if(st.s=='sent'){await done(id);awDiag('api.sent',id);delete APIR[id];return false}
+ if(st.s=='failed'){NTF['supr|'+key]=g+1;try{await sv('ntf',NTF)}catch(_){}SUPAH[key]=Date.now();delete APIR[id];awDiag('sup.failed',id+' '+String(st.why||'').slice(0,80));supWarn(key,ti+' ما اتبعتتش من الرقم الرسمي',bd);return false}
+ if(st.s=='queued'){APIR[id]={t:Date.now(),q:1,n:rr&&rr.n||0};return false}
+ const res=st.s=='err'?'retry':await post(id);
+ if(res=='skip'){delete APIR[id];return false}
+ if(res=='queued'){APIR[id]={t:Date.now(),q:1,n:0};return true}
+ const n=(rr&&rr.n||0)+1;APIR[id]={t:Date.now(),n};if(res=='fail'||n>=5){SUPAH[key]=Date.now();delete APIR[id];awDiag('sup.hold',id+' '+res+' '+n);if(n>=5)supWarn(key,ti+' ما اتبعتتش من الرقم الرسمي',bd)}return st.s!='err'}
+/* the order picture + the «send only» line under it (drawn on the same picture) */
+async function supFoot(blob){const u=URL.createObjectURL(blob);try{const im=await new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=x;i.src=u});const W=im.width,FH=64,c=document.createElement('canvas');c.width=W;c.height=im.height+FH;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,c.height);g.drawImage(im,0,0);
+ g.strokeStyle='#b69a6a';g.lineWidth=2;g.setLineDash([8,6]);g.strokeRect(20,im.height+8,W-40,FH-16);g.setLineDash([]);g.fillStyle='#111';g.font='bold 18px Tahoma, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillText(WAAPI_NOTE+AW_HALLNO(),W/2,im.height+FH/2);
+ return await new Promise(r=>c.toBlob(r,'image/png'))}finally{URL.revokeObjectURL(u)}}
+const supDay=d=>{const w=smDay(d);return /\d{4}/.test(w)?w:w+' '+String(d).slice(0,4)};
+/* which template an order change goes with: one day added → new order; one day changed → update; one day cancelled → cancel; first order / several changes → monthly orders */
+function supTplFor(sp,ym,rows,prev,T){const lbl=monLbl(ym);if(!prev||!prev.rows||!!prev.pr!=!!sp.mprice)return {kind:'sup_month',body:[waP(sp.cn||sp.n),waP(lbl)]};
+ const fu=z=>String(z.d||'')>=T,df=monDiff({rows:prev.rows.filter(fu)},rows.filter(fu));
+ if(df.length==1){const [k,z,o]=df[0];if(k=='add')return {kind:'sup_new',body:[waP(supDay(z.d)),waP(z.h)]};if(k=='del')return {kind:'sup_cancel',body:[waP(smTxt(z)),waP(supDay(z.d)),waP(z.h)]};return {kind:'sup_upd',body:[waP(supDay(z.d)),waP(z.h),waP('أصبح: '+smTxt(z)+' بدلاً من: '+smTxt(o))]}}
+ return {kind:'sup_month',body:[waP(sp.cn||sp.n),waP(lbl+' (بعد التعديل)')]}}
+async function supApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
+ /* payments → voucher (or statement for a goods supplier) */
+ for(const J of supApiPayJobs()){const {s,e,ph,key}=J;if(!supVer(ph)){await supNoVer(s,ph);continue}const id0=key.replace(/[^\w|:.\-]/g,'');
+  const heavy=await supApiJob(id0,key,SAVEDS,async id=>{const {html}=supPayDoc(s,e);const imgs=await awRender(html+waApiFoot());
+    return imgs&&imgs.length?await waApiPost({idem:id,to:ph,kind:'sup_pay',ref:e.no||s.n,name:WAAPI_TPL.sup_pay,body:[waP(mn(e.a)),waP(e.d||today())],imgs}):'retry'},
+   async id=>{const {bal,cap}=supPayDoc(s,e);await supMark(s,e,key,false,bal,cap+'\n(من رقم الواتساب الرسمي)',false,id)},'إيصال دفعة '+s.n,money(+e.a)+' · '+(e.d||''));
+  if(heavy)return true}
+ /* monthly orders + their changes */
+ const T=today(),yms=supMonYms(T),sav=Math.max(SAVEDS,0,...Object.values(SAVEDB));
+ for(const sp of SUP.filter(z=>(z.nmode=='month'||z.mimg)&&phOk(z.p)&&!supIsClient(z)&&!supGoods(z)))for(const ym of (sp.mhalf?yms.flatMap(y=>[y+'a',y+'b']):yms)){
+  const rows=monRows(sp,ym);if(!rows.length)continue;const key='mon|'+sp.id+'|'+ym,prev=NTF[key],sig=JSON.stringify(rows);
+  if(prev&&prev.sig==sig)continue;
+  if(prev&&prev.rows){const fu=z=>String(z.d||'')>=T,df=monDiff({rows:prev.rows.filter(fu)},rows.filter(fu));if(!df.length){NTF[key]={...prev,sig,rows};try{await sv('ntf',NTF)}catch(_){}continue}if(Date.now()-new Date(prev.ts||0).getTime()<30*60e3)continue}
+  const ph=phK(sp.p);if(!supVer(ph)){await supNoVer(sp,ph);continue}
+  const hh=supHash(rows,T),id0=('mon|'+sp.id+'|'+ym+'|'+hh).replace(/[^\w|:.\-]/g,''),tp=supTplFor(sp,ym,rows,prev,T);
+  const heavy=await supApiJob(id0,key,sav,async id=>{
+    /* same hard lock as the desktop: what he would get (coming days) vs the last one SENT, read fresh from the server; same → never sent; no server → not now */
+    let pv=null;try{const d=await db.doc('costs/ntf').get({source:'server'});pv=(JSON.parse((d.data()||{}).j||'{}')||{})[key]||null}catch(e){return 'retry'}
+    if(pv&&(pv.h===hh||(pv.rows&&supHash(pv.rows,T)===hh))){NTF[key]={...pv,sig,rows,h:pv.h||hh};try{await sv('ntf',NTF)}catch(_){}awDiag('sup.samehash',sp.n+' '+ym);return 'skip'}
+    const img=await monImage(sp,ym,rows,prev);if(!img)return 'retry';const im2=await supFoot(img);
+    return await waApiPost({idem:id,to:ph,kind:tp.kind,ref:sp.n+' '+ym,name:WAAPI_TPL[tp.kind],body:tp.body,imgs:[im2]})},
+   async id=>{NTF[key]={sig,rows,h:hh,pr:!!sp.mprice,ts:new Date().toISOString(),u:'السيستم',api:id};await sv('ntf',NTF);
+    try{const cp=monCap(sp,ym,rows,prev);let t=ym.slice(0,7);try{t=monLbl(ym.slice(0,7))}catch(_){}lg('📤 اتبعت لـ'+sp.n+' صورة طلبية '+ym+(prev?' (تعديل)':'')+' (من رقم الواتساب الرسمي)','',{k:'wa',ti:'📤 طلبية '+(prev?'معدّلة ':'')+'اتبعتت لـ'+sp.n,bd:'طلبية '+t+(ym.endsWith('a')?' (النص الأول)':ym.endsWith('b')?' (النص التاني)':'')+' — '+tp.body.join(' · ').slice(0,300),wa:{t:'mon',key,cap:cp,api:id}},'wa_'+String(id).replace(/[^\w.\-]/g,'_'))}catch(_){}},
+   'طلبية '+sp.n,ym);
+  if(heavy)return true}
+ return false}
 async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SMBUSY)||!waApiOn()||(NTF&&NTF.sendOff)||(typeof OFF=='function'&&OFF())||!B.length||!window.html2canvas)return;
  AWAPIBUSY=true;AWBUSY=true;try{
   for(const j of awJobs()){const b=j.b;if(!awApiWants(b,j))continue;const id=awIdem(b,j);
@@ -5416,11 +5481,7 @@ async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SM
      return imgs&&imgs.length?await waApiPost({idem:id,to:j.ph,kind:j.needC?'contract':'receipt',ref:b.no||b.id,name:j.needC?WAAPI_TPL.contract:WAAPI_TPL.receipt,body:j.needC?[String(b.no||'')]:null,imgs}):'retry'},
     async()=>{await awMarkNtf(b,j);awLog(b,j,'(من رقم الواتساب الرسمي)',id)});
    if(heavy)return}
-  for(const J of supPayJobs()){const {s,e,ph,key}=J;if(apiFailed(key))continue;const id=key.replace(/[^\w|:.\-]/g,'');const isB=e.k=='b';
-   const heavy=await awApiJob(id,key,SAVEDS,async()=>{const {html}=supPayDoc(s,e);const imgs=await awRender(html+waApiFoot());
-     return imgs&&imgs.length?await waApiPost({idem:id,to:ph,kind:'supplier',ref:e.no||s.n,name:WAAPI_TPL.receipt,imgs}):'retry'},
-    async()=>{const {bal,cap}=supPayDoc(s,e);await supMark(s,e,key,isB,bal,cap)});
-   if(heavy)return}
+  if(await supApiTick())return
  }catch(err){awDiag('api.err',String(err&&err.message||err))}finally{AWAPIBUSY=false;AWBUSY=false}}
 async function awTick(){if(AWBUSY||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY))return;try{if(!(DESK&&DESK.childProcess&&DESK.fs&&DESK.permissions))return;if(!/Windows/i.test(navigator.userAgent))return;if(typeof OFF=='function'&&OFF())return;if((NTF&&NTF.sendOff)||!(await waLease()))return;if(!B.length||!window.html2canvas)return}catch(_){return}
  const jobs=awJobs();for(const j of jobs){const b=j.b,key='aw|'+b.id;
@@ -5499,7 +5560,7 @@ function supPayDoc(s,e){const bal=Math.round(sbT(s));const isB=e.k=='b';const c=
   :[supHi(s),'تم صرف دفعة لسيادتكم بمبلغ '+money(+e.a)+' '+dTxt+(e.no?' (إيصال رقم '+e.no+')':'')+'، والحساب الختامي في آخر الشهر.','مرفق صورة الإيصال.','',(/\d{4}-\d{2}-\d{2}/.test(String(e.d||''))||e.no?'':'تحريراً في '+today()),SUP_SIGN].filter((x,i,A)=>x!==''||A[i+1]!=='').join('\n');
  return {html,bal,cap}}
 /* unk: the send script gave no answer (cut off / timed out) — kept as sent so it never goes twice, but the owner sees «⚠️ مش متأكد» and can press «ابعته تاني» after checking the chat */
-async function supMark(s,e,key,isB,bal,cap,unk){NTF[key]=Object.assign({ts:new Date().toISOString()},unk?{unk:1}:{});await sv('ntf',NTF);try{lg((unk?'⚠️ مش متأكد إنها اتبعتت — ':'📲 اتبعت لـ')+s.n+(isB?' كشف حساب بعد استلام بضاعة ':' إيصال دفعة ')+money(+e.a),'',{k:'wa',ti:(unk?'⚠️ مش متأكد اتبعتت لـ':'📲 إيصال دفعة اتبعت لـ')+s.n,urg:unk?true:undefined,bd:money(+e.a)+(e.no?' · '+e.no:'')+' · بتاريخ '+e.d+(e.i?' · '+String(e.i).slice(0,80):'')+' · الباقي ليه '+money(Math.max(0,bal)),wa:{t:'sv',sid:s.id,key,e:{no:e.no||'',d:e.d,a:e.a,mt:e.mt,i:e.i||'',ts:e.ts,u:e.u||'',ln:e.ln?1:0,k:e.k||'p'},cap}})}catch(_){}}
+async function supMark(s,e,key,isB,bal,cap,unk,api){NTF[key]=Object.assign({ts:new Date().toISOString()},unk?{unk:1}:{});await sv('ntf',NTF);try{lg((unk?'⚠️ مش متأكد إنها اتبعتت — ':'📲 اتبعت لـ')+s.n+(isB?' كشف حساب بعد استلام بضاعة ':' إيصال دفعة ')+money(+e.a),'',{k:'wa',ti:(unk?'⚠️ مش متأكد اتبعتت لـ':'📲 إيصال دفعة اتبعت لـ')+s.n,urg:unk?true:undefined,bd:money(+e.a)+(e.no?' · '+e.no:'')+' · بتاريخ '+e.d+(e.i?' · '+String(e.i).slice(0,80):'')+' · الباقي ليه '+money(Math.max(0,bal)),wa:{t:'sv',sid:s.id,key,e:{no:e.no||'',d:e.d,a:e.a,mt:e.mt,i:e.i||'',ts:e.ts,u:e.u||'',ln:e.ln?1:0,k:e.k||'p'},cap,...(api?{api}:{})}},api?'wa_'+String(api).replace(/[^\w.\-]/g,'_'):undefined)}catch(_){}}
 async function awSupPay(){const L=supPayJobs();for(const J of L){const {s,e,ph,key}=J;if(AWFAIL[key]&&Date.now()-AWFAIL[key]<10*60e3)continue;if(waApiLive()&&!apiFailed(key))continue;
   let lk=0;try{lk=+localStorage.getItem('smlock')||0}catch(_){}if(Date.now()-lk<90e3)return;if(await pcIdleS()<WAIDLE)return;try{localStorage.setItem('smlock',String(Date.now()))}catch(_){}
   AWBUSY=true;awDiag('sp.try',s.n+' '+e.a);
