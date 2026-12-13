@@ -6,7 +6,7 @@
 <title>Marassi Club &amp; Lamour</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&family=El+Messiri:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Alexandria:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&family=El+Messiri:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Alexandria:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /*
 VOICE: quiet hospitality, a private club's front desk ledger — calm, exact, unhurried.
@@ -1666,12 +1666,12 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
   /* 2026-12-11 19:06: the owner's iPhone (4G) hung again on «جاري التأكد من حساب المالك…» and sent no report: start-up itself never finished
      (a library download or the sign-in check on the phone's storage that never answers). If the sign-in check hasn't answered in 25s, note where it stopped
      (sent with the next phone report) and reopen the page, at most 3 times; after that show «النت ضعيف», which retries by itself. */
-  let authFired = false; window.__mcStage = 'scripts';
+  let authFired = false, authEarly = false; window.__mcStage = 'scripts';
   /* 2026-12-13: the owner's iPhone reopened (and then showed «النت ضعيف») while they were typing the password in «دخول الموظفين»: the 25s check below
      reloaded under their hands. It now waits while a window (login, payment, booking) is open, a field is in use, or a booking is half-entered,
      and does the reload / «النت ضعيف» only once the screen has been left alone for 5s. */
   window.__mcBusy = () => { try { const m = document.getElementById('modal'); if (m && m.classList.contains('on')) return true; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true; if (typeof wizBusy == 'function' && wizBusy()) return true; if (Date.now() - (window.__lastAct || 0) < 5000) return true } catch (_) {} return false };
-  const hangChk = () => { if (authFired) return; if (window.__mcBusy()) { setTimeout(hangChk, 3000); return } const st = window.__mcStage;
+  const hangChk = () => { if (authFired || authEarly) return; if (window.__mcBusy()) { setTimeout(hangChk, 3000); return } const st = window.__mcStage;
     try { const h = new Date().toISOString().slice(5, 19) + ' ' + st + ' ' + (navigator.onLine ? 'on' : 'off'); localStorage.setItem('mcphhang', h); const L = JSON.parse(localStorage.getItem('mcphhangs') || '[]'); L.push(h); localStorage.setItem('mcphhangs', JSON.stringify(L.slice(-8))) } catch (_) {}
     let n = 0; try { n = +sessionStorage.getItem('mchangn') || 0; sessionStorage.setItem('mchangn', String(n + 1)) } catch (_) { n = 9 }
     if (n < 3) location.reload(); else { try { weakNet() } catch (_) {} } };
@@ -1764,9 +1764,19 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
   let userP = null;
   function signedIn() {
     if (userP) return userP;
-    userP = ready.then(({ auth }) => new Promise(res => {
-      const un = auth.onAuthStateChanged(u => { authFired = true; window.__mcStage = 'signed'; keepAuth(u); try { sessionStorage.removeItem('mchangn') } catch (_) {} if (u) { un(); hideGate(); res(u) } else showGate() });
-    }));
+    /* 2026-12-13 evening (owner's iPhone «مش بيفتح وتقيل، يدخل ويخرج»): on every start Firebase re-checks the saved sign-in with Google over the
+       internet (token refresh + account check, up to 60s on a phone) BEFORE it says who is signed in. On a weak line the app sat on «جارٍ تحميل السجلات…»
+       as a guest, and the 25s hang check reopened the page, which started the 60s wait again (endless loop, tested in an iPhone emulator).
+       Now: if Firebase hasn't answered in 1.5s and this device has a saved sign-in (mcauthbk), the app opens at once with it (only the email is used,
+       for the owner check); the data arrives as soon as Firebase finishes, and the page is no longer reopened for that wait. If Google later says
+       the saved sign-in is no longer valid, the normal sign-in screen appears. */
+    userP = new Promise(res => {
+      let done = false; const fin = u => { if (!done) { done = true; res(u) } };
+      ready.then(({ auth }) => {
+        const un = auth.onAuthStateChanged(u => { authFired = true; window.__mcStage = 'signed'; keepAuth(u); try { sessionStorage.removeItem('mchangn') } catch (_) {} if (u) { un(); hideGate(); fin(u) } else showGate() });
+      });
+      setTimeout(() => { if (done || authFired) return; try { const j = JSON.parse(localStorage.getItem('mcauthbk') || 'null'); if (j && j.uid && j.email) { authEarly = true; window.__mcStage = 'early'; fin({ uid: j.uid, email: j.email }) } } catch (_) {} }, 1500);
+    });
     return userP;
   }
   function gateEl() {
@@ -1849,7 +1859,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
   /* ---------- the window.claude stand-in ---------- */
   window.claude = {
     async use(k) {
-      if (k === 'db') { await signedIn(); return dbShim(fb.fs) }
+      if (k === 'db') { await signedIn(); await ready; return dbShim(fb.fs) }
       if (k === 'user') {
         const u = await signedIn();
         return { isOwner: async () => OWNERS.includes(String(u.email || '').toLowerCase()), email: u.email };
@@ -5054,7 +5064,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797188300;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797181782;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
