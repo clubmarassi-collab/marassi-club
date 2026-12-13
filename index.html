@@ -5015,7 +5015,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797127064;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797127263;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -5310,6 +5310,8 @@ function awPhone(b){const bad=new Set(((b.wachk&&b.wachk.no)||[]).map(phK).filte
 /* owner 2026-12-13 (2 AM call): old bookings that never got their contract get it now — CONTRACT ONLY, from the official number only, in this order (Dec → Jan → Feb → Mar → Apr). Weddings already past are skipped (date check above). Never twice: not if the booking already has a contract sent (wal / awc), and one per groom number (MC-0013 = LM-0013 same booking). Skipped by owner check: MC-0017, MC-0027 (no number), LM-0028 (not on WhatsApp) */
 const AW_OLDC=['LM-0011','MC-0012','LM-0012','MC-0013','LM-0014','MC-0014','LM-0015','MC-0015','LM-0016','MC-0016','LM-0033','LM-0017','MC-0018','LM-0018','MC-0019','MC-0021','MC-0022','MC-0023','LM-0020','LM-0021','MC-0024','LM-0022','LM-0025','MC-0025','LM-0027','MC-0028','MC-0029','MC-0030','MC-0031','MC-0032','MC-0033','MC-0034','MC-0035','LM-0029','MC-0036','MC-0037','MC-0039','LM-0030','MC-0040','MC-0041','MC-0046','MC-0042','LM-0031','MC-0043','MC-0044'];
 function awJobs(raw){const out=[],T=today(),old=[],oldPh=new Set();
+ /* guard: a number that already got a contract under ANY live booking never gets an old one */
+ try{B.forEach(x=>{if(!x||x.st=='ملغي')return;const W=(x.wal||[]).filter(w=>w&&w.k=='contract');W.forEach(w=>{const d=phK(w.ph||'');if(d)oldPh.add(d)});if(W.length||NTF['awc|'+x.id]||NTF['awq|'+x.id+'|old1']){const d=phK(x.gp||'');if(d)oldPh.add(d)}})}catch(_){}
  B.forEach(b=>{if(!b||b.st=='ملغي'||String(b.date||'')<T)return;const isOld=!(b.cts&&b.cts>=AW_GO);if(!raw&&typeof pendOwn=='function'&&pendOwn(b))return;
   if(waApiOn()&&AW_OLDC.includes(b.no)&&!NTF['awq|'+b.id+'|old1']&&!NTF['awc|'+b.id]&&!(b.wal||[]).some(w=>w&&w.k=='contract')){const ph=awPhone(b);if(ph&&!oldPh.has(ph)){oldPh.add(ph);old.push({b,ph,needC:true,rs:[],remind:null,q:'old1'});return}}
   if(AW_FIXC.has(b.no)&&!NTF['awq|'+b.id+'|fix1']){const ph=awPhone(b),rs=[];P(b).forEach((p,i)=>{if(+p.a>0&&p.no)rs.push(i)});if(ph){out.push({b,ph,needC:true,rs,remind:null,q:'fix1'});return}}
@@ -5404,6 +5406,8 @@ async function apiGiveUp(id,why){NTF['apif|'+id]={ts:new Date().toISOString(),wh
 async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SMBUSY)||!waApiOn()||(NTF&&NTF.sendOff)||(typeof OFF=='function'&&OFF())||!B.length||!window.html2canvas)return;
  AWAPIBUSY=true;AWBUSY=true;try{
   for(const j of awJobs()){const b=j.b;if(!awApiWants(b,j))continue;const id=awIdem(b,j);
+   /* old contract: if the official number already has anything waiting for this booking, wait (no overlap, no double) */
+   if(j.q=='old1'){const r=await waApiCall('/status?prefix='+encodeURIComponent('aw|'+String(b.id).replace(/[^\w.\-]/g,'')+'|'));if(!r.ok)continue;if((r.messages||[]).some(m=>m&&m.status=='queued'&&!String(m.idem||'').startsWith(id+'|'))){awDiag('old1.wait',b.no);continue}}
    const heavy=await awApiJob(id,id,SAVEDB[b.id],async()=>{const parts=awParts(b,j);if(!parts.length)return 'retry';
      const imgs=await awRender(parts.map(x=>x+waApiFoot()).join('<div style="page-break-before:always;height:0"></div>'));
      return imgs&&imgs.length?await waApiPost({idem:id,to:j.ph,kind:j.needC?'contract':'receipt',ref:b.no||b.id,name:j.needC?WAAPI_TPL.contract:WAAPI_TPL.receipt,body:j.needC?[String(b.no||'')]:null,imgs}):'retry'},
