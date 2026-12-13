@@ -5398,9 +5398,10 @@ async function waApiPost(o){const items=[];for(let i=0;i<o.imgs.length;i++){cons
  awDiag('api.enq',String(o.ref||'')+' '+items.length+'p '+(r.ok?'ok':((r.http||'')+' '+(st||'')+' '+String(r.error||'')).slice(0,90)));
  if(r.ok)return 'queued';if(r.retryable||r.http==423||r.http==401||!r.http||r.http>=500||(r.items||[]).some(x=>x.status=='retry'))return 'retry';return 'fail'}
 /* what the Worker did with a posted message → 'none' (not posted / not all pages) | 'queued' | 'sent' | 'failed' | 'err' */
-async function waApiState(idem){const r=await waApiCall('/status?prefix='+encodeURIComponent((idem+'|p').slice(0,200)));if(!r.ok)return {s:'err'};const L=r.messages||[];if(!L.length)return {s:'none'};const of=Math.max(1,...L.map(x=>+x.of_n||1));
- if(L.some(x=>/^(failed|cancelled)$/.test(x.status)))return {s:'failed',why:L.filter(x=>/^(failed|cancelled)$/.test(x.status)).map(x=>(x.err_code||x.status)+' '+String(x.err_text||'').slice(0,60)).join(' | ')};
- if(L.length<of)return {s:'none'};return L.every(x=>/^(sent|delivered|read)$/.test(x.status))?{s:'sent'}:{s:'queued'}}
+async function waApiState(idem){const r=await waApiCall('/status?prefix='+encodeURIComponent((idem+'|p').slice(0,200)));if(!r.ok)return {s:'err'};const L=r.messages||[];if(!L.length)return {s:'none',acc:false,q:false};const of=Math.max(1,...L.map(x=>+x.of_n||1));
+ const acc=L.some(x=>!!x.wamid||/^(sent|delivered|read)$/.test(x.status)),q=L.some(x=>x.status=='queued');
+ if(L.some(x=>/^(failed|cancelled)$/.test(x.status)))return {s:'failed',acc,q,why:L.filter(x=>/^(failed|cancelled)$/.test(x.status)).map(x=>(x.err_code||x.status)+' '+String(x.err_text||'').slice(0,60)).join(' | ')};
+ if(L.length<of)return {s:'none',acc,q};return L.every(x=>/^(sent|delivered|read)$/.test(x.status))?{s:'sent'}:{s:'queued'}}
 /* which PC posts: the one that saved it (this session), else any PC after 3 min (the saving PC closed or lost the net) */
 const SAVEDB={},APISEEN={};let SAVEDS=0;
 {const p0=put;put=async function(b){try{if(b&&b.id)SAVEDB[b.id]=Date.now()}catch(_){}return p0.apply(this,arguments)};const s0=sv;sv=async function(k){if(k=='sup')SAVEDS=Date.now();return s0.apply(this,arguments)}}
@@ -5409,11 +5410,21 @@ function apiMine(id,savedAt){if(savedAt&&Date.now()-savedAt<30*60e3)return true;
 async function awApiJob(id,gk,savedAt,post,done){const rr=APIR[id];if(rr&&Date.now()-rr.t<(rr.q?60e3:120e3))return false;if(!apiMine(id,savedAt))return false;
  const st=await waApiState(id);
  if(st.s=='sent'){await done();awDiag('api.sent',id);delete APIR[id];return false}
- if(st.s=='failed'){await apiGiveUp(gk,'worker '+st.why);return false}
+ if(st.s=='failed'){await apiSafeGiveUp(id,gk,'worker '+st.why);return false}
  if(st.s=='queued'){APIR[id]={t:Date.now(),q:1,n:rr&&rr.n||0};return false}
  const res=st.s=='err'?'retry':await post();
  if(res=='queued'){APIR[id]={t:Date.now(),q:1,n:0};return true}
- const n=(rr&&rr.n||0)+1;APIR[id]={t:Date.now(),n};if(res=='fail'||n>=5)await apiGiveUp(gk,res+' '+n);return st.s!='err'}
+ const n=(rr&&rr.n||0)+1;APIR[id]={t:Date.now(),n};if(res=='fail'||n>=5)await apiSafeGiveUp(id,gk,res+' '+n);return st.s!='err'}
+/* owner 2026-12-13: the office PC takes a message back from the official number ONLY when the Worker itself confirms that no page of it went out
+   (no Meta message id, nothing sent/delivered/read, nothing still waiting — waiting pages are cancelled first and checked again).
+   Worker unreachable → no hand-back (tries again later). Any page that Meta took → never handed back (staff get one warning to check it). */
+async function apiSafeGiveUp(id,gk,why){let st=await waApiState(id);
+ if(st.s!='err'&&st.q){try{await waApiCall('/cancel',{prefix:(id+'|p').slice(0,200)})}catch(_){}st=await waApiState(id)}
+ if(st.s=='err'||st.q||st.acc||st.s=='sent'||st.s=='queued'){APIR[id]={t:Date.now()+28*60e3,n:0};awDiag('api.nogive',id+' '+(st.s=='err'?'err':st.acc?'accepted':'waiting'));
+  if(st.acc&&st.s=='failed'&&!NTF['apip|'+id]){NTF['apip|'+id]={ts:new Date().toISOString(),why:String(why||'').slice(0,120)};try{await sv('ntf',NTF)}catch(_){}
+   try{lg('⚠️ رسالة واتساب من الرقم الرسمي ('+id.split('|')[1]+') جزء منها ما اتبعتش — الكمبيوتر مش هيبعتها تاني علشان ميوصلش حاجة مرتين، راجعها بنفسك','',{k:'wa',ti:'⚠️ رسالة رسمية ناقصة',bd:String(why||'').slice(0,200)})}catch(_){}}
+  return false}
+ await apiGiveUp(gk,why);return true}
 const APIR={};let AWAPIBUSY=false;
 async function apiGiveUp(id,why){NTF['apif|'+id]={ts:new Date().toISOString(),why:String(why||'')};try{await sv('ntf',NTF)}catch(_){}awDiag('api.fallback',id)}
 /* ===== suppliers from the official number (owner 2026-12-13 «اه»: the 5 approved supplier templates) =====
@@ -5435,6 +5446,7 @@ async function supApiJob(id0,key,savedAt,post,done,ti,bd){if(SUPAH[key]&&Date.no
  const rr=APIR[id];if(rr&&Date.now()-rr.t<(rr.q?60e3:120e3))return false;if(!apiMine(id,savedAt))return false;
  const st=await waApiState(id);
  if(st.s=='sent'){await done(id);awDiag('api.sent',id);delete APIR[id];return false}
+ if(st.s=='failed'&&(st.acc||st.q)){SUPAH[key]=Date.now();delete APIR[id];awDiag('sup.nodouble',id);supWarn(key,ti+' ما اتبعتتش كاملة من الرقم الرسمي',bd);return false}
  if(st.s=='failed'){NTF['supr|'+key]=g+1;try{await sv('ntf',NTF)}catch(_){}SUPAH[key]=Date.now();delete APIR[id];awDiag('sup.failed',id+' '+String(st.why||'').slice(0,80));supWarn(key,ti+' ما اتبعتتش من الرقم الرسمي',bd);return false}
  if(st.s=='queued'){APIR[id]={t:Date.now(),q:1,n:rr&&rr.n||0};return false}
  const res=st.s=='err'?'retry':await post(id);
@@ -5497,6 +5509,7 @@ async function awTick(){if(AWBUSY||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(type
   if(j.q=='old1')continue;   // old contracts go from the official number only (number check above still runs)
   if(AWFAIL[key]&&Date.now()-AWFAIL[key]<10*60e3)continue;
   if(awApiWants(b,j))continue;   // the official number sends this one (desktop only if the API gave up)
+  if(NTF&&NTF.waApi){const ws=await waApiState(awIdem(b,j));if(ws.s=='err'||ws.acc||ws.q||ws.s=='sent'||ws.s=='queued'){awDiag('desk.nodouble',(b.no||b.id)+' '+ws.s+(ws.acc?' acc':''));AWFAIL[key]=Date.now();continue}}
   let lk=0;try{lk=+localStorage.getItem('smlock')||0}catch(_){}if(Date.now()-lk<90e3)return;if(await pcIdleS()<WAIDLE)return;try{localStorage.setItem('smlock',String(Date.now()))}catch(_){}
   AWBUSY=true;try{await waBusyFlag()}catch(_){}awDiag('try',(b.no||b.id)+' c='+j.needC+' r='+j.rs.length+' ph='+j.ph.slice(0,4)+'…');
   try{let ps0=await deskFull(false);if(ps0=='prompt'&&typeof SMASK!='undefined'&&!SMASK){SMASK=1;ps0=await deskFull(true)}if(ps0!='granted'){awDiag('perm',ps0);if(!NTF.smblk){NTF.smblk={ts:new Date().toISOString(),n:'العميل '+(b.gn||'')};try{await sv('ntf',NTF)}catch(_){}}AWFAIL[key]=Date.now();return}
