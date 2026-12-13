@@ -19,7 +19,7 @@ if not TOKEN:
     die('CLOUDFLARE_API_TOKEN secret is missing')
 
 
-def call(method, path, body=None, ctype=None):
+def call(method, path, body=None, ctype=None, soft=False):
     req = urllib.request.Request(API + path, data=body, method=method, headers={'Authorization': 'Bearer ' + TOKEN, **({'Content-Type': ctype} if ctype else {})})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -30,8 +30,13 @@ def call(method, path, body=None, ctype=None):
         except Exception:
             j = {}
         codes = [x.get('code') for x in j.get('errors') or []]
+        if soft:
+            note(f'{method} {path.split("?")[0]} -> HTTP {e.code} {codes}')
+            return None
         die(f'{method} {path.split("/workers/")[-1] if "/workers/" in path else path.split("?")[0]} -> HTTP {e.code} {codes}')
     if not j.get('success', False):
+        if soft:
+            return None
         die(f'{method} failed: {[x.get("code") for x in j.get("errors") or []]}')
     return j.get('result')
 
@@ -41,10 +46,13 @@ assert isinstance(want, dict) and want and all(isinstance(k, str) and isinstance
 
 acct = os.environ.get('CF_ACCOUNT', '').strip()
 if not acct:
-    accts = call('GET', '/accounts?per_page=50') or []
-    if len(accts) != 1:
-        die(f'token sees {len(accts)} accounts; add secret CLOUDFLARE_ACCOUNT_ID')
-    acct = accts[0]['id']
+    ids = {a['id'] for a in (call('GET', '/accounts?per_page=50', soft=True) or []) if a.get('id')}
+    if not ids:   # some Workers-only tokens can't list accounts: try memberships
+        ids = {m['account']['id'] for m in (call('GET', '/memberships?per_page=50', soft=True) or []) if (m.get('account') or {}).get('id')}
+    if len(ids) != 1:
+        v = call('GET', '/user/tokens/verify', soft=True) or {}
+        die(f'token sees {len(ids)} accounts (token status: {v.get("status", "?")}); add secret CLOUDFLARE_ACCOUNT_ID')
+    acct = ids.pop()
 base = f'/accounts/{acct}/workers/scripts/{SCRIPT}/settings'
 
 cur = call('GET', base) or {}
