@@ -1,0 +1,26 @@
+name: Worker vars (marassi-whatsapp)
+# Sets plain-text vars on the Cloudflare Worker marassi-whatsapp from .github/worker-vars.json.
+# Edit that file on main (or run this by hand) and the Worker gets the new values; nothing else changes:
+# every other binding (secrets, D1, other vars) is sent as "inherit", code, crons and routes are untouched.
+# Never put a secret in worker-vars.json (this repo is public); a name that is a secret on the Worker is refused.
+# Logs show only var names and binding counts, never values or the token.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/worker-vars.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: worker-vars
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply vars
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 -I tools/worker_vars.py .github/worker-vars.json
