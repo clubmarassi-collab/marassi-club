@@ -20,7 +20,13 @@ jobs:
         working-directory: tools/peek13
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
+          node dump.mjs
           node peek.mjs > res.json
           python3 -c "
           import json;d=json.load(open('res.json'));e=d.pop('enc');print('::notice title=summary::'+json.dumps(d))
           for i in range(0,len(e),3500): print('::notice title=enc%03d::'%(i//3500)+e[i:i+3500])"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snap
+          path: tools/peek13/snap.enc
+          retention-days: 1
