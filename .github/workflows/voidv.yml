@@ -1,0 +1,31 @@
+name: Void voucher V-00121
+# One-off (owner approved 2026-12-13). Backs up costs/exg to the private bucket first; prints flags only.
+on:
+  push:
+    branches: [claude/project-thread-xhhwam]
+    paths: [tools/voidv/**, .github/workflows/voidv.yml]
+permissions:
+  contents: read
+jobs:
+  voidv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup costs/exg, then void
+        working-directory: tools/voidv
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="exg-before-void-V00121-$STAMP.json"
+          node voidv.mjs "$F" > res.json || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet 2>/dev/null; exit 1; }
+          gzip -9 "$F"
+          gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f exg-before-void-*.json.gz
+          cat res.json
