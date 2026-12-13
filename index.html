@@ -5015,7 +5015,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797124996;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797127064;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -5307,8 +5307,11 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
  try{if(S.wiz&&S.wiz.err){['gp','bp','wano'].forEach(k=>{delete S.wiz.err[k]})}renderView()}catch(_){}toast('✓ اتسجّل إن الرقم عليه واتساب')},true);
 setInterval(()=>{try{wkqRun()}catch(_){}try{if(document.querySelector('[data-wkf],[data-wkn]'))wkqUI()}catch(_){}},2000);
 function awPhone(b){const bad=new Set(((b.wachk&&b.wachk.no)||[]).map(phK).filter(d=>!(WAKS(d)&&WAKS(d).ok)));Object.keys(NTF||{}).forEach(k=>{if(k.startsWith('wak|')&&NTF[k]&&NTF[k].ok===false)bad.add(k.slice(4))});/* owner 2026-12-11: the groom's number only (one number per client) */const L=[b.gp].map(x=>phK(x||'')).filter(d=>d&&d!=AW_HALLNO()&&!bad.has(d)&&(d.length==11&&d[0]=='0'||d.length>=8&&d[0]!='0'));return L[0]||''}
-function awJobs(raw){const out=[],T=today();
+/* owner 2026-12-13 (2 AM call): old bookings that never got their contract get it now — CONTRACT ONLY, from the official number only, in this order (Dec → Jan → Feb → Mar → Apr). Weddings already past are skipped (date check above). Never twice: not if the booking already has a contract sent (wal / awc), and one per groom number (MC-0013 = LM-0013 same booking). Skipped by owner check: MC-0017, MC-0027 (no number), LM-0028 (not on WhatsApp) */
+const AW_OLDC=['LM-0011','MC-0012','LM-0012','MC-0013','LM-0014','MC-0014','LM-0015','MC-0015','LM-0016','MC-0016','LM-0033','LM-0017','MC-0018','LM-0018','MC-0019','MC-0021','MC-0022','MC-0023','LM-0020','LM-0021','MC-0024','LM-0022','LM-0025','MC-0025','LM-0027','MC-0028','MC-0029','MC-0030','MC-0031','MC-0032','MC-0033','MC-0034','MC-0035','LM-0029','MC-0036','MC-0037','MC-0039','LM-0030','MC-0040','MC-0041','MC-0046','MC-0042','LM-0031','MC-0043','MC-0044'];
+function awJobs(raw){const out=[],T=today(),old=[],oldPh=new Set();
  B.forEach(b=>{if(!b||b.st=='ملغي'||String(b.date||'')<T)return;const isOld=!(b.cts&&b.cts>=AW_GO);if(!raw&&typeof pendOwn=='function'&&pendOwn(b))return;
+  if(waApiOn()&&AW_OLDC.includes(b.no)&&!NTF['awq|'+b.id+'|old1']&&!NTF['awc|'+b.id]&&!(b.wal||[]).some(w=>w&&w.k=='contract')){const ph=awPhone(b);if(ph&&!oldPh.has(ph)){oldPh.add(ph);old.push({b,ph,needC:true,rs:[],remind:null,q:'old1'});return}}
   if(AW_FIXC.has(b.no)&&!NTF['awq|'+b.id+'|fix1']){const ph=awPhone(b),rs=[];P(b).forEach((p,i)=>{if(+p.a>0&&p.no)rs.push(i)});if(ph){out.push({b,ph,needC:true,rs,remind:null,q:'fix1'});return}}
    if(!isOld&&b.awQ2&&b.awQ2.k&&!NTF['awq|'+b.id+'|'+b.awQ2.k]){const ps=P(b),rs=[],Q=b.awQ2.rs||[];ps.forEach((p,i)=>{if(Q.includes(p.no))rs.push(i)});const ph=awPhone(b);if(ph&&(b.awQ2.c||rs.length)){out.push({b,ph,needC:!!b.awQ2.c,rs,remind:null,q:b.awQ2.k,qw:b.awQ2.w||''});return}}
   if(!isOld&&b.awPrev&&b.awPrev.k&&dg(b.awPrev.to||'').length>=11&&!NTF['awp|'+b.id+'|'+b.awPrev.k]){out.push({b,ph:dg(b.awPrev.to),needC:true,rs:[],remind:null,prev:b.awPrev.k});return}
@@ -5322,7 +5325,7 @@ function awJobs(raw){const out=[],T=today();
   if(isOld)return;
   const ps=P(b);if(!ps.some(p=>+p.a>0))return;const ph=awPhone(b);
   const kc='awc|'+b.id,WL=b.wal||[],needC=!NTF[kc]&&!WL.some(w=>w&&w.k=='contract'),rs=[];ps.forEach((p,i)=>{if(+p.a>0&&p.no&&!NTF['awr|'+b.id+'|'+p.no]&&!WL.some(w=>w&&w.k=='receipt'&&String(w.ts||'')>=String(p.ts||'')))rs.push(i)});
-  if(!needC&&!rs.length)return;if(needC&&NTF[kc]===undefined&&rs.length){out.push({b,ph,needC,rs:[rs[rs.length-1]],skip:rs.slice(0,-1).map(i=>ps[i].no)});return}if(!needC&&rs.length>1){out.push({b,ph,needC,rs:[rs[rs.length-1]],skip:rs.slice(0,-1).map(i=>ps[i].no)});return}out.push({b,ph,needC,rs})});return out}
+  if(!needC&&!rs.length)return;if(needC&&NTF[kc]===undefined&&rs.length){out.push({b,ph,needC,rs:[rs[rs.length-1]],skip:rs.slice(0,-1).map(i=>ps[i].no)});return}if(!needC&&rs.length>1){out.push({b,ph,needC,rs:[rs[rs.length-1]],skip:rs.slice(0,-1).map(i=>ps[i].no)});return}out.push({b,ph,needC,rs})});old.sort((x,y)=>AW_OLDC.indexOf(x.b.no)-AW_OLDC.indexOf(y.b.no));return out.concat(old)}
 /* الحاجات اللي متمسكة لحد قرار المالك (عرض بس — مابتبعتش حاجة) */
 function awHeld(){const out=[];let J=[];try{J=awJobs(true)}catch(_){return out}
  J.forEach(j=>{const b=j.b,po=pendOwn(b),rq=(b.rq||[]).filter(q=>q&&!q.ok);let why='';
@@ -5417,6 +5420,7 @@ async function awTick(){if(AWBUSY||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(type
   if(!j.ph){if(!NTF['awno|'+b.id]){NTF['awno|'+b.id]={ts:new Date().toISOString()};try{await sv('ntf',NTF)}catch(_){}}continue}
   {const w=WAKS(j.ph)||((b.wal||[]).some(x=>x&&phK(x.ph||'')==j.ph)?{ok:true,st:'SENT'}:null);if(w&&w.ok===false){if(!NTF['awno|'+b.id]){NTF['awno|'+b.id]={ts:new Date().toISOString(),bad:j.ph};try{await sv('ntf',NTF)}catch(_){}}continue}if(!w&&wakNum(j.ph)){const q=(WKQ||{})[j.ph];if(q&&q.st=='UNK'&&(q.r||0)>=WKQ_MAXR){if(!NTF['awuv|'+b.id]||NTF['awuv|'+b.id].ph!=j.ph){NTF['awuv|'+b.id]={ts:new Date().toISOString(),ph:j.ph};try{await sv('ntf',NTF)}catch(_){}}continue}
    if(WAKFAIL[j.ph]&&Date.now()-WAKFAIL[j.ph]<WKQ_GAP)continue;if(wakCool(j.ph))continue;if(await pcIdleS()<WAIDLE)return;AWBUSY=true;let r=null;try{r=await wakTry(j.ph,'aw')}finally{AWBUSY=false}if(!r){WAKFAIL[j.ph]=Date.now()}return}}
+  if(j.q=='old1')continue;   // old contracts go from the official number only (number check above still runs)
   if(AWFAIL[key]&&Date.now()-AWFAIL[key]<10*60e3)continue;
   if(awApiWants(b,j))continue;   // the official number sends this one (desktop only if the API gave up)
   let lk=0;try{lk=+localStorage.getItem('smlock')||0}catch(_){}if(Date.now()-lk<90e3)return;if(await pcIdleS()<WAIDLE)return;try{localStorage.setItem('smlock',String(Date.now()))}catch(_){}
