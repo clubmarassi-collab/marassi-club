@@ -1,12 +1,12 @@
-name: Image attach diag (thread)
+name: Image attach (thread)
 on:
   push:
     branches: [claude/project-thread-ghxwrq]
-    paths: [tools/imgdiag/**, .github/workflows/imgdiag.yml]
+    paths: [tools/imgdiag/run.mjs, tools/imgdiag/payload.bin, .github/workflows/imgdiag.yml]
 permissions:
   contents: read
 jobs:
-  diag:
+  run:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -16,7 +16,11 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
       - working-directory: tools/imgdiag
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          node diag.mjs
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="scans-before-imgattach-$STAMP.json"
+          node run.mjs "$F"
+          if [ -f "$F" ]; then gzip -9 "$F"; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet && echo backup-ok; rm -f "$F.gz"; fi
