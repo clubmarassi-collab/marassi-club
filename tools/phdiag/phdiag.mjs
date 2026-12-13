@@ -12,3 +12,4 @@ for (const d of ph) {
 }
 for (const id of ['appver']) { const d = await db.doc('diag/' + id).get(); console.log(id, JSON.stringify(d.data())) }
 console.log('pres', JSON.stringify((await db.collection('presence').get()).docs.map(d=>({id:d.id.slice(0,6),t:d.updateTime.toDate().toISOString()}))))
+// run 1797186160
