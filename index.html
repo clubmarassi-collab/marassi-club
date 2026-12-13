@@ -5052,7 +5052,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797176328;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797176412;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -5562,6 +5562,7 @@ async function awTick(){if(AWBUSY||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(type
   READ-ONLY: the same figures the treasury screen shows (insAll / outsAll / drawerCash / cusBal / chBal) — no calculation changes.
   Private: only owner sessions render or send it, no log line (staff can read the log), settings section is owner-only.
   Switch NTF.mrep.on — default OFF. NTF.mrep.to = Mahmoud's number (default CFG.tel). NTF.mrep.from = first day to send (the day it was switched on).
+  A refused post (e.g. kind 'report' not in the Worker's ALLOWED_KINDS) is retried every 30 min for 3 days, not dropped.
   Sent once per day (NTF['mrep|'+D]); an edit of the closing later is not re-sent. Worker idem 'mrep|D' stops doubles between owner devices. */
 const MREP_TPL='marassi_daily_report';
 const mrepOn=()=>!!(NTF&&NTF.mrep&&NTF.mrep.on);
@@ -5595,7 +5596,7 @@ setInterval(async()=>{if(MREPBUSY||Date.now()<MREPNEXT)return;try{if(!S.ready||!
  const from=String(NTF.mrep.from||today()),lim=addD(today(),-3);
  const c=CLS.filter(x=>x&&x.d&&x.c&&x.d>=from&&x.d>=lim&&!NTF['mrep|'+x.d]&&Date.now()-Date.parse(x.ts||0)>=120e3).sort((a,b)=>a.d<b.d?-1:1)[0];if(!c)return;
  const to=mrepTo();if(to.length<10)return;MREPBUSY=true;const r=await mrepSend(c.d,to,false);awDiag('mrep',c.d+' '+r);
- if(r=='queued'||r=='fail'){NTF['mrep|'+c.d]=Object.assign({ts:new Date().toISOString()},r=='fail'?{fail:1}:{});await sv('ntf',NTF)}else MREPNEXT=Date.now()+10*60e3}catch(e){awDiag('mrep.err',String(e&&e.message||e));MREPNEXT=Date.now()+10*60e3}finally{MREPBUSY=false}},60e3);
+ if(r=='queued'){NTF['mrep|'+c.d]={ts:new Date().toISOString()};await sv('ntf',NTF)}else MREPNEXT=Date.now()+(r=='fail'?30:10)*60e3}catch(e){awDiag('mrep.err',String(e&&e.message||e));MREPNEXT=Date.now()+10*60e3}finally{MREPBUSY=false}},60e3);
 function mrepLast(){const L=CLS.filter(x=>x&&x.d&&x.c).sort((a,b)=>a.d<b.d?1:-1);return L[0]?L[0].d:''}
 function mrepSect(){if(!S.owner)return '';const n=NTF&&NTF.mrep||{},L=mrepLast(),sent=Object.keys(NTF||{}).filter(k=>k.startsWith('mrep|')).sort().pop();
  return `<section class="setg"><div><h3>📊 تقرير اليوم لمحمود على الواتساب</h3><p>${mrepOn()?'✅ <b>شغال</b> — أول ما «إقفال اليوم» يتحفظ، التقرير بيتبعت من الرقم الرسمي للرقم ده بس.':'⏸️ <b>مقفول</b> — مفيش تقرير بيتبعت.'}</p><p class="muted" style="font-size:12px">دفعات العرسان، المصروفات، الداخل والخارج، ورصيد خزنة المكتب — بنفس أرقام الخزنة. للمالك بس، الموظفين ما بيشوفوهوش.${sent?' آخر تقرير اتبعت: يوم '+esc(sent.slice(5))+'.':''}</p></div><div style="display:flex;flex-direction:column;gap:8px"><input class="in" id="mrepto" dir="ltr" inputmode="tel" placeholder="${esc(CFG.tel||'')}" value="${esc(n.to||'')}"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="mrepsave">احفظ الرقم</button>${L?`<button class="btn" data-act="mrepview">👁️ تقرير يوم ${esc(L)}</button><button class="btn" data-act="mreptest">ابعت تجربة لرقم القاعة</button>`:''}${mrepOn()?'<button class="btn btn-dd" data-act="mrepoff">اقفل</button>':'<button class="btn btn-p" data-act="mrepon">شغّل</button>'}</div><span id="mrepst" class="muted"></span></div></section>`}
