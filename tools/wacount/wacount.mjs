@@ -38,4 +38,10 @@ const days = {};
 for (const [, L] of G) { const c = L.map((m) => m.created_at).sort()[0]; if (c < LIVE) continue; const side = /^sup_/.test(L[0].kind) ? 'supplier' : 'client'; const d = cairo(c).slice(0, 10); days[d] ||= {}; days[d][side] = (days[d][side] || 0) + 1; }
 const clientRefs = [...G].filter(([, L]) => !/^sup_|^test$|^report$/.test(L[0].kind) && L[0].created_at >= LIVE).map(([k, L]) => L[0].kind + ' ' + (byNo.get(L[0].ref) || byNo.get(k.split('|')[1]) || L[0].ref) + ' @' + cairo(L[0].created_at));
 const sup = [...G].filter(([, L]) => /^sup_/.test(L[0].kind)).map(([k, L]) => L[0].kind + ' ' + L.map((m) => m.status).join('/') + ' @' + cairo(L[0].created_at) + (/\|r\d+$/.test(k) ? ' retry' + k.match(/\|r(\d+)$/)[1] : '') + ' key#' + k.split('|').slice(0, 3).join('|').replace(/[^|]+$/, (x) => x.slice(-4)));
-console.log(JSON.stringify({ sup, per_day_live: days, not_ok: notOk, client_live_list: clientRefs.sort() }, null, 1));
+// supplier details (name/amount) go out ENCRYPTED with pub.pem (only the session holding the private key can read them)
+const { readFileSync } = await import('node:fs'); const cr = await import('node:crypto');
+const supDoc = (await getFirestore().collection('costs').doc('sup').get()).data(); const SUPL = JSON.parse(supDoc && supDoc.j || '[]');
+const supDet = [...G].filter(([, L]) => /^sup_/.test(L[0].kind) && !/^test\|/.test(L[0].idem)).map(([k, L]) => { const [, sid] = k.split('|'); const s = SUPL.find((x) => String(x.id).replace(/[^\w|:.\-]/g, '') === sid); const e = s && (s.l || []).find((x) => x && k.includes(String(x.ts).replace(/[^\w|:.\-]/g, ''))); return { kind: L[0].kind, at: cairo(L[0].created_at), status: L.map((m) => m.status).join('/'), ref: L[0].ref, sup: s ? s.n : '?', a: e ? e.a : null, d: e ? e.d : null, ts: e ? e.ts : null, note: e ? (e.nt || e.n || '') : '' }; });
+const ak = cr.randomBytes(32), iv = cr.randomBytes(12), c = cr.createCipheriv('aes-256-gcm', ak, iv); const ct2 = Buffer.concat([c.update(JSON.stringify(supDet)), c.final()]);
+const enc = [cr.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, ak), iv, c.getAuthTag(), ct2].map((b) => b.toString('base64')).join('.');
+console.log(JSON.stringify({ enc, per_day_live: days, not_ok: notOk, client_live_list: clientRefs.sort() }, null, 1));
