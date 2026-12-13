@@ -1,0 +1,68 @@
+"""Set plain-text vars on the Worker marassi-whatsapp, keeping every other binding as it is (type "inherit").
+Prints names and counts only: no values, no token (public repo)."""
+import json, os, sys, urllib.request, uuid
+
+SCRIPT = 'marassi-whatsapp'
+API = 'https://api.cloudflare.com/client/v4'
+TOKEN = os.environ.get('CF_TOKEN', '')
+if not TOKEN:
+    sys.exit('CLOUDFLARE_API_TOKEN secret is missing')
+
+
+def call(method, path, body=None, ctype=None):
+    req = urllib.request.Request(API + path, data=body, method=method, headers={'Authorization': 'Bearer ' + TOKEN, **({'Content-Type': ctype} if ctype else {})})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            j = json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        try:
+            j = json.loads(e.read() or b'{}')
+        except Exception:
+            j = {}
+        codes = [x.get('code') for x in j.get('errors') or []]
+        sys.exit(f'{method} {path.split("/workers/")[-1] if "/workers/" in path else path.split("?")[0]} -> HTTP {e.code} {codes}')
+    if not j.get('success', False):
+        sys.exit(f'{method} failed: {[x.get("code") for x in j.get("errors") or []]}')
+    return j.get('result')
+
+
+want = json.load(open(sys.argv[1], encoding='utf-8'))
+assert isinstance(want, dict) and want and all(isinstance(k, str) and isinstance(v, str) for k, v in want.items()), 'worker-vars.json: {"NAME": "text"}'
+
+acct = os.environ.get('CF_ACCOUNT', '').strip()
+if not acct:
+    accts = call('GET', '/accounts?per_page=50') or []
+    if len(accts) != 1:
+        sys.exit(f'token sees {len(accts)} accounts; add secret CLOUDFLARE_ACCOUNT_ID')
+    acct = accts[0]['id']
+base = f'/accounts/{acct}/workers/scripts/{SCRIPT}/settings'
+
+cur = call('GET', base) or {}
+binds = cur.get('bindings') or []
+by = {b['name']: b for b in binds}
+print('bindings now:', len(binds), sorted(f"{b['name']}:{b['type']}" for b in binds if b['type'] != 'plain_text') )
+for k in want:
+    if k in by and by[k]['type'] != 'plain_text':
+        sys.exit(f'{k} is a {by[k]["type"]} binding on the Worker; refusing to touch it')
+todo = [k for k, v in want.items() if not (k in by and by[k].get('text') == v)]
+if not todo:
+    print('already set, nothing to do:', sorted(want))
+    sys.exit(0)
+
+new = [{'name': b['name'], 'type': 'inherit'} for b in binds if b['name'] not in want]
+new += [{'name': k, 'type': 'plain_text', 'text': v} for k, v in want.items()]
+settings = {'bindings': new, 'annotations': {'workers/message': 'vars ' + ','.join(sorted(todo)) + ' (marassi-club worker-vars.yml)'}}
+bd = uuid.uuid4().hex
+body = (f'--{bd}\r\nContent-Disposition: form-data; name="settings"; filename="settings.json"\r\nContent-Type: application/json\r\n\r\n'
+        + json.dumps(settings) + f'\r\n--{bd}--\r\n').encode()
+call('PATCH', base, body, 'multipart/form-data; boundary=' + bd)
+
+after = call('GET', base) or {}
+ab = {b['name']: b for b in after.get('bindings') or []}
+missing = sorted(set(by) - set(ab))
+wrong = [k for k, v in want.items() if not (k in ab and ab[k].get('type') == 'plain_text' and ab[k].get('text') == v)]
+changed = [n for n in by if n in ab and n not in want and ab[n]['type'] != by[n]['type']]
+print('bindings after:', len(ab), 'set:', sorted(todo), 'missing:', missing, 'type changed:', changed, 'not applied:', wrong)
+if missing or wrong or changed:
+    sys.exit('verification failed')
+print('OK')
