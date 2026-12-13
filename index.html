@@ -5052,7 +5052,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797176412;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797178500;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -5441,7 +5441,11 @@ const SAVEDB={},APISEEN={};let SAVEDS=0;
 {const p0=put;put=async function(b){try{if(b&&b.id)SAVEDB[b.id]=Date.now()}catch(_){}return p0.apply(this,arguments)};const s0=sv;sv=async function(k){if(k=='sup')SAVEDS=Date.now();return s0.apply(this,arguments)}}
 function apiMine(id,savedAt){if(savedAt&&Date.now()-savedAt<30*60e3)return true;const f=APISEEN[id]||(APISEEN[id]=Date.now());return Date.now()-f>=180e3}
 /* one job: ask the Worker first (cheap); render + post only if it doesn't have it. true = heavy work done this tick */
-async function awApiJob(id,gk,savedAt,post,done){const rr=APIR[id];if(rr&&Date.now()-rr.t<(rr.q?60e3:120e3))return false;if(!apiMine(id,savedAt))return false;
+/* 2026-12-13 (R-00152): the PC that saved a payment usually prints the receipt right away, and awRender can't draw while the print page (#pr) is open.
+   That wait is NOT a failure: it used to count as a retry (5 → the message was handed to the desktop sender, which may not be running anywhere) and pushed the next try 2 min away.
+   Now this PC just waits for the print page to close and tries on the next tick (20 s); other open PCs still take over after 3 min. */
+let PRBZ=0;function apiPrBusy(id){const p=$('#pr');if(!(p&&p.className.includes('show')))return false;if(Date.now()-PRBZ>60e3){PRBZ=Date.now();awDiag('api.prwait',String(id).split('|')[0])}return true}
+async function awApiJob(id,gk,savedAt,post,done){const rr=APIR[id];if(rr&&Date.now()-rr.t<(rr.q?60e3:120e3))return false;if(!apiMine(id,savedAt))return false;if(apiPrBusy(id))return false;
  const st=await waApiState(id);
  if(st.s=='sent'){await done();awDiag('api.sent',id);delete APIR[id];return false}
  if(st.s=='failed'){await apiSafeGiveUp(id,gk,'worker '+st.why);return false}
@@ -5477,7 +5481,7 @@ function supWarn(key,ti,bd){if(SUPWN[key]&&Date.now()-SUPWN[key]<6*3600e3)return
 /* one supplier message: Worker state first, render + post only if it doesn't have it. true = heavy work done this tick */
 async function supApiJob(id0,key,savedAt,post,done,ti,bd){if(SUPAH[key]&&Date.now()-SUPAH[key]<30*60e3)return false;
  const g=+(NTF['supr|'+key]||0),id=(g?id0+'|r'+g:id0).slice(0,180);
- const rr=APIR[id];if(rr&&Date.now()-rr.t<(rr.q?60e3:120e3))return false;if(!apiMine(id,savedAt))return false;
+ const rr=APIR[id];if(rr&&Date.now()-rr.t<(rr.q?60e3:120e3))return false;if(!apiMine(id,savedAt))return false;if(apiPrBusy(id))return false;
  const st=await waApiState(id);
  if(st.s=='sent'){await done(id);awDiag('api.sent',id);delete APIR[id];return false}
  if(st.s=='failed'&&(st.acc||st.q)){SUPAH[key]=Date.now();delete APIR[id];awDiag('sup.nodouble',id);supWarn(key,ti+' ما اتبعتتش كاملة من الرقم الرسمي',bd);return false}
