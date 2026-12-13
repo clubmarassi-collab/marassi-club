@@ -24,7 +24,7 @@ const today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
 const CFG = (await J('cfg')) || {}, ADS = (await J('ads')) || [], BSV = (await J('bsv')) || [];
 const L = new Function('B', 'ADS', 'BSV', 'CFG', 'SUP', readFileSync('monlogic.js', 'utf8') + ';return {monRows,monDiff,smTxt,supHash};')(B, ADS, BSV, CFG, SUP);
 const fu = (z) => String(z.d || '') >= today;
-const orders = SUP.filter((sp) => (sp.nmode == 'month' || sp.mimg) && sp.kind != 'goods').map((sp) => {
+const orders = SUP.filter((sp) => (sp.nmode == 'month' || sp.mimg)).map((sp) => {
   const cur = today.slice(0, 7), nx = (() => { const d = new Date(cur + '-15T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 7); })();
   const yms = new Set(Object.keys(NTF).filter((k) => k.startsWith('mon|' + sp.id + '|')).map((k) => k.split('|')[2]).filter((m) => m.slice(0, 7) >= cur));
   (sp.mhalf ? [cur + 'a', cur + 'b', nx + 'a', nx + 'b'] : [cur, nx]).forEach((m) => yms.add(m));
