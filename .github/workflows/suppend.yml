@@ -1,0 +1,26 @@
+name: Supplier messages pending (read-only)
+on:
+  push:
+    branches: [claude/project-thread-0d7tw4]
+    paths: ['tools/suppend/**', '.github/workflows/suppend.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Check
+        working-directory: tools/suppend
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node suppend.mjs > res.json
+          python3 -c "
+          import json;d=json.load(open('res.json'));e=d.pop('enc');print('::notice title=summary::'+json.dumps(d))
+          for i in range(0,len(e),3500): print('::notice title=enc%03d::'%(i//3500)+e[i:i+3500])"
