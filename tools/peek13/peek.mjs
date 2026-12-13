@@ -29,3 +29,4 @@ const det = {
 const ak = cr.randomBytes(32), iv = cr.randomBytes(12), c = cr.createCipheriv('aes-256-gcm', ak, iv); const ct2 = Buffer.concat([c.update(JSON.stringify(det)), c.final()]);
 const enc = [cr.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, ak), iv, c.getAuthTag(), ct2].map((b) => b.toString('base64')).join('.');
 console.log(JSON.stringify({ n_exg: (EXG || []).length, n_sup: (SUP || []).length, enc }));
+// rerun 1797202381
