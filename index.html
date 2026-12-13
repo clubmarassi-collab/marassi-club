@@ -2066,7 +2066,10 @@ const CATS=['منظفات ومستلزمات','إكراميات','مواصلات
 const ITK=['can','water','fork','plate','gat','gat3','pat','shr'];
 const inM=(d,ym)=>String(d||'').slice(0,7)==ym;
 const othM=ym=>OTH.filter(o=>inM(o.d,ym)).reduce((s,o)=>s+(+o.a||0),0);
-const bufRec=b=>OTH.find(o=>o.k=='buf'&&o.bid==b.id);
+// buffet rent typed from «إيراد تاني» (not linked to a wedding): match it by date + hall so the task clears
+const bufH=o=>{const c=(o.cat||'')+' '+(o.w||'');if(/مراسي|marassi/i.test(c))return 'm';if(/لامور|lamour/i.test(c))return 'l';const w=String(o.w||'').trim();if(w&&w==String(CFG.bufNm||'').trim())return 'm';if(w&&w==String(CFG.bufNl||'').trim())return 'l';const a=+o.a,m=+CFG.bufM,l=+CFG.bufL;if(a==l&&a!=m)return 'l';if(a==m&&a!=l)return 'm';return ''};
+const bufLoose=b=>{const h=b.hall||'m',f=B.filter(z=>z.st!='ملغي'&&(z.hall||'m')==h&&z.date==b.date).sort((x,y)=>x.id<y.id?-1:1)[0];if(f!==b)return null;return OTH.find(o=>o.k!='buf'&&!o.bid&&/بوفيه/.test(o.cat||'')&&o.d==b.date&&bufH(o)==h)||null};
+const bufRec=b=>OTH.find(o=>o.k=='buf'&&o.bid==b.id)||bufLoose(b);
 /* بوفيه خارجي (مش رسوم غرفة الطباخ): مستأجر البوفيه مش بيدفع إيجار اليوم ده في القاعتين */
 const extBuf=b=>!!b&&(!!b.xbuf||(b.extras||[]).some(x=>/بوفيه\s*(خارج|خرج)/.test(String(x.t||''))));
 const extBufDay=d=>B.some(z=>z.st!='ملغي'&&z.date==d&&extBuf(z));
@@ -3384,7 +3387,7 @@ document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]
  case 'sdpay':supMvModal(a.dataset.s,a.dataset.a,id);break;
  case 'othnew':othModal(null,'oth');break;
  case 'bufpay':othModal(id,'buf');break;
- case 'bufq':{const h=a.dataset.h||'m',T=today(),has=b=>OTH.some(o=>o.bid==b.id&&o.k=='buf'),L=B.filter(b=>b.st!='ملغي'&&(b.hall||'m')==h&&b.date<=T&&b.date>=addD(T,-3)&&!has(b)).sort((x,y)=>x.date<y.date?1:-1);othModal(L[0]?L[0].id:null,'buf',h);break}
+ case 'bufq':{const h=a.dataset.h||'m',T=today(),has=b=>!!bufRec(b),L=B.filter(b=>b.st!='ملغي'&&(b.hall||'m')==h&&b.date<=T&&b.date>=addD(T,-3)&&!has(b)).sort((x,y)=>x.date<y.date?1:-1);othModal(L[0]?L[0].id:null,'buf',h);break}
  case 'wagebulk':wageBulk(id||null);break;
  case 'bufzero':{const f=$('#othf');if(f)await othSave(f,true);break}
  case 'othrm':{const j=OTH.findIndex(o=>o.id==id);if(j>=0&&await ask('حذف الإيراد ده؟','','حذف')){OTH.splice(j,1);await sv('oth',OTH);toast('اتحذف')}break}
@@ -5015,7 +5018,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797128934;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797129200;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
