@@ -25,9 +25,33 @@ jobs:
           python3 -c "
           import json;d=json.load(open('res.json'));e=d.pop('enc');print('::notice title=summary::'+json.dumps(d))
           for i in range(0,len(e),3500): print('::notice title=enc%03d::'%(i//3500)+e[i:i+3500])"
-      - name: Snapshot out (encrypted)
+      - name: Snapshot out 0
         working-directory: tools/peek13
         run: |
           python3 -c "
           e=open('snap.enc').read();print('len',len(e))
-          for i in range(0,len(e),60000): print('::warning title=snap%03d::'%(i//60000)+e[i:i+60000])"
+          for i in range(0,min(10,(len(e)+3999)//4000)): print('::warning title=snap%03d::'%i+e[i*4000:i*4000+4000])"
+      - name: Snapshot out 1
+        working-directory: tools/peek13
+        run: |
+          python3 -c "
+          e=open('snap.enc').read();print('len',len(e))
+          for i in range(10,min(20,(len(e)+3999)//4000)): print('::warning title=snap%03d::'%i+e[i*4000:i*4000+4000])"
+      - name: Snapshot out 2
+        working-directory: tools/peek13
+        run: |
+          python3 -c "
+          e=open('snap.enc').read();print('len',len(e))
+          for i in range(20,min(30,(len(e)+3999)//4000)): print('::warning title=snap%03d::'%i+e[i*4000:i*4000+4000])"
+      - name: Snapshot out 3
+        working-directory: tools/peek13
+        run: |
+          python3 -c "
+          e=open('snap.enc').read();print('len',len(e))
+          for i in range(30,min(40,(len(e)+3999)//4000)): print('::warning title=snap%03d::'%i+e[i*4000:i*4000+4000])"
+      - name: Snapshot out 4
+        working-directory: tools/peek13
+        run: |
+          python3 -c "
+          e=open('snap.enc').read();print('len',len(e))
+          for i in range(40,min(50,(len(e)+3999)//4000)): print('::warning title=snap%03d::'%i+e[i*4000:i*4000+4000])"
