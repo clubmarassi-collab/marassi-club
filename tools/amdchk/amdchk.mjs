@@ -21,3 +21,4 @@ const out = hits.map((b) => ({
     .map((m) => ({ kind: m.kind, status: m.status, at: cairo(m.created_at), idem: String(m.idem || '').replace(b.id, 'ID') })),
 }));
 console.log(JSON.stringify(out, null, 1));
+// recheck 1797276437
