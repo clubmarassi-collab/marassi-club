@@ -24,3 +24,10 @@ jobs:
           python3 -c "
           import json;d=json.load(open('res.json'));e=d.pop('enc');print('::notice title=summary::'+json.dumps(d))
           for i in range(0,len(e),3500): print('::notice title=enc%03d::'%(i//3500)+e[i:i+3500])"
+      - name: Grooms
+        working-directory: tools/suppend
+        run: |
+          node groom.mjs > res2.json
+          python3 -c "
+          import json;d=json.load(open('res2.json'));e=d.pop('enc');print('::notice title=gsum::'+json.dumps(d))
+          for i in range(0,len(e),3500): print('::notice title=genc%03d::'%(i//3500)+e[i:i+3500])"
