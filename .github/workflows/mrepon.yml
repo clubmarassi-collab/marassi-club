@@ -2,6 +2,11 @@ name: Mahmoud report on
 # Owner's «📊 تقرير اليوم لمحمود» → شغّل from the server (manual run only). Backs up costs/ntf to the private bucket first; prints flags only.
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'on | off | on2'
+        required: false
+        default: 'on'
 permissions:
   contents: read
 jobs:
@@ -18,10 +23,12 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
       - name: Backup costs/ntf, then mrep.on=1
         working-directory: tools/mrepon
+        env:
+          MODE: ${{ inputs.mode }}
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
           STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
-          node mrepon.mjs "ntf-before-mrepon-$STAMP.json" > res.json
+          node mrepon.mjs "ntf-before-mrepon-$STAMP.json" "$MODE" > res.json
           gzip -9 "ntf-before-mrepon-$STAMP.json"
           gcloud storage cp "ntf-before-mrepon-$STAMP.json.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
           rm -f ntf-before-mrepon-*.json.gz
