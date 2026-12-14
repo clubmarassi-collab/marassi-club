@@ -62,3 +62,4 @@ const enc = [cr.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256'
 console.log(JSON.stringify({ n_sup: SUP.length, n_pend: sups.reduce((t, s) => t + s.pend.length, 0), n_worker_sup: WM.length, enc }));
 // run 1797283035
 // run 1797283435
+// run 1797284289
