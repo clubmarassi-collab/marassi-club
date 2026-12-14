@@ -16,5 +16,7 @@ const out = {
   diag: [],
 };
 const ds = await db.collection('diag').get();
-ds.forEach((d) => { let o = null; try { o = JSON.parse((d.data() || {}).j || 'null'); } catch {} const lg = o && Array.isArray(o.log) ? o.log : []; const hit = lg.filter((x) => /mrep|report/.test(String(x && x[1]) + ' ' + String(x && x[2]))).map((x) => [x[0], x[1], String(x[2]).replace(/\d{9,}/g, '#')]); if (hit.length) out.diag.push({ doc: d.id, at: o.at, hits: hit.slice(-10) }); });
+out.app_versions = [];
+ds.forEach((d) => { if (d.id === 'appver' || d.id.startsWith('appv_')) { let x = d.data() || {}; try { if (x.j) x = JSON.parse(x.j); } catch {} out.app_versions.push({ doc: d.id === 'appver' ? 'latest' : 'device', v: x.v, at: x.at, dv: String(x.dv || '').slice(0, 6) }); } let o = null; try { o = JSON.parse((d.data() || {}).j || 'null'); } catch {} const lg = o && Array.isArray(o.log) ? o.log : []; const hit = lg.filter((x) => /mrep|report/.test(String(x && x[1]) + ' ' + String(x && x[2]))).map((x) => [x[0], x[1], String(x[2]).replace(/\d{9,}/g, '#')]); if (hit.length) out.diag.push({ doc: d.id, at: o.at, hits: hit.slice(-10) }); });
+out.app_versions.sort((a, b) => String(b.at).localeCompare(String(a.at))); out.app_versions = out.app_versions.slice(0, 8);
 console.log(JSON.stringify(out, null, 1));
