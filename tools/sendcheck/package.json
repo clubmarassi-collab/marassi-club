@@ -1,0 +1,1 @@
+{ "name": "marassi-sendcheck", "private": true, "type": "module", "dependencies": { "firebase-admin": "12.7.0", "playwright": "1.49.1", "html2canvas": "1.4.1" } }
