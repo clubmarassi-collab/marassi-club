@@ -5728,7 +5728,9 @@ const SUP_API_GO='2026-12-12T22:00:00.000Z';   // payments from Dec 13 (Cairo) o
 const SUPAH={},SUPWN={};
 const waP=x=>String(x==null?'':x).replace(/[\r\n\t]+/g,' ').replace(/ {4,}/g,'   ').trim().slice(0,900)||'-';
 function supVer(ph){const w=WAKS(ph);return !!(w&&w.ok)}
-const supApiWants=(sp,key)=>{try{return waApiLive()&&!(NTF&&NTF.sendOff)&&!!sp&&phOk(sp.p)&&supVer(phK(sp.p))&&!supGoods(sp)}catch(_){return false}};
+/* goods suppliers get no orders, EXCEPT one set to monthly orders (owner 2026-12-14: the sweets supplier gets his order changes). A goods supplier on «call» (the cans supplier) still gets payment + statement only. */
+const supOrdOk=s=>!supGoods(s)||s.nmode=='month';
+const supApiWants=(sp,key)=>{try{return waApiLive()&&!(NTF&&NTF.sendOff)&&!!sp&&phOk(sp.p)&&supVer(phK(sp.p))&&supOrdOk(sp)}catch(_){return false}};
 async function supNoVer(s,ph){try{wkqAsk(ph)}catch(_){}const w=WAKS(ph),k='supuv|'+s.id;if(NTF[k]&&NTF[k].ph==ph)return;NTF[k]={ts:new Date().toISOString(),ph,bad:w&&w.ok===false?1:undefined};try{await sv('ntf',NTF)}catch(_){}awDiag('sup.nover',s.n);
  try{lg('⚠️ رقم المورد '+s.n+' ('+ph+') '+(w&&w.ok===false?'مش عليه واتساب':'لسه ما اتأكدش إن عليه واتساب')+' — رسايله من الرقم الرسمي مستنية التأكد','',{k:'wa',ti:'⚠️ رقم مورد محتاج تأكيد',bd:s.n+' — '+ph,ph,sid:s.id},'supuv_'+String(s.id).replace(/[^\w.\-]/g,'_')+'_'+ph)}catch(_){}}
 function supApiPayJobs(){const r=[];SUP.forEach(s=>{const ph=phOk(s.p)?phK(s.p):'';if(!ph||supIsClient(s))return;(s.l||[]).forEach(e=>{if(e&&e.k=='b'){if(!supGoods(s)||e.ob||!e.it||!(+e.a>0)||!e.ts||e.ts<NT_GO)return;const key='awb|'+s.id+'|'+e.ts;if(NTF[key])return;r.push({s,e,ph,key});return}if(e.k!='p'||e.lnd||e.mt=='loan'||!(+e.a>0)||!e.ts||e.ts<SUP_API_GO)return;const key='awv|'+s.id+'|'+e.ts;if(NTF[key])return;r.push({s,e,ph,key})})});return r}
@@ -5765,7 +5767,7 @@ async function supApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
   if(heavy)return true}
  /* monthly orders + their changes */
  const T=today(),yms=supMonYms(T),sav=Math.max(SAVEDS,0,...Object.values(SAVEDB));
- for(const sp of SUP.filter(z=>(z.nmode=='month'||z.mimg)&&phOk(z.p)&&!supIsClient(z)&&!supGoods(z)))for(const ym of (sp.mhalf?yms.flatMap(y=>[y+'a',y+'b']):yms)){
+ for(const sp of SUP.filter(z=>(z.nmode=='month'||z.mimg)&&phOk(z.p)&&!supIsClient(z)&&supOrdOk(z)))for(const ym of (sp.mhalf?yms.flatMap(y=>[y+'a',y+'b']):yms)){
   const rows=monRows(sp,ym);if(!rows.length)continue;const key='mon|'+sp.id+'|'+ym,prev=NTF[key],sig=JSON.stringify(rows);
   if(prev&&prev.sig==sig)continue;
   if(prev&&prev.rows){const fu=z=>String(z.d||'')>=T,df=monDiff({rows:prev.rows.filter(fu)},rows.filter(fu));if(!df.length){NTF[key]={...prev,sig,rows};try{await sv('ntf',NTF)}catch(_){}continue}if(Date.now()-new Date(prev.ts||0).getTime()<30*60e3)continue}
