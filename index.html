@@ -5176,7 +5176,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797208275;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797209079;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -5805,10 +5805,11 @@ async function mrepRender(html){const PR=$('#pr');if(!PR||PR.className.includes(
 async function mrepSend(D,to,test,idem){const imgs=await mrepRender(mrepHtml(D));if(!imgs||!imgs.length)return 'retry';
  return await waApiPost({idem:idem||(test?('mrept|'+D+'|'+Date.now().toString(36)):('mrep|'+D)),to,kind:'report',ref:'report '+D,name:MREP_TPL,body:[nD(D)],imgs})}
 setInterval(async()=>{if(MREPBUSY||Date.now()<MREPNEXT)return;try{if(!S.ready||!S.owner||OFF()||!db||!mrepOn())return;
+ /* owner 2026-12-14: resend one day's report once (NTF.mrep.rs2={d,id}, set by the server workflow «Mahmoud report resend»), from ANY owner session on this code (phone too) — new idem so the Worker doesn't treat it as the old one.
+    (rs2, not rs: a PC still on the older code read rs and resent the old cut picture) */
+ const rs=NTF.mrep.rs2;if(rs&&rs.d&&rs.id&&!NTF['mrepr|'+rs.id]&&CLS.some(x=>x&&x.d==rs.d&&x.c)){const to0=mrepTo();if(to0.length<10)return;MREPBUSY=true;const r0=await mrepSend(rs.d,to0,false,'mrep|'+rs.d+'|'+rs.id);awDiag('mrep.rs2',rs.d+' '+r0);
+  if(r0=='queued'){NTF['mrepr|'+rs.id]={ts:new Date().toISOString(),d:rs.d};await sv('ntf',NTF)}else MREPNEXT=Date.now()+(r0=='fail'?30:2)*60e3;return}
  if(!window.__MC_STANDALONE&&!(MREPSAVED&&Date.now()-MREPSAVED<30*60e3))return;
- /* owner 2026-12-14: resend one day's report once (NTF.mrep.rs={d,id}, set by the owner's button or the server workflow «Mahmoud report resend»); new idem so the Worker doesn't treat it as the old one */
- const rs=NTF.mrep.rs;if(rs&&rs.d&&rs.id&&!NTF['mrepr|'+rs.id]&&CLS.some(x=>x&&x.d==rs.d&&x.c)){const to0=mrepTo();if(to0.length<10)return;MREPBUSY=true;const r0=await mrepSend(rs.d,to0,false,'mrep|'+rs.d+'|'+rs.id);awDiag('mrep.rs',rs.d+' '+r0);
-  if(r0=='queued'){NTF['mrepr|'+rs.id]={ts:new Date().toISOString(),d:rs.d};await sv('ntf',NTF)}else MREPNEXT=Date.now()+(r0=='fail'?30:10)*60e3;return}
  const from=String(NTF.mrep.from||today()),lim=addD(today(),-3);
  const c=CLS.filter(x=>x&&x.d&&x.c&&x.d>=from&&x.d>=lim&&!NTF['mrep|'+x.d]&&Date.now()-Date.parse(x.ts||0)>=120e3).sort((a,b)=>a.d<b.d?-1:1)[0];if(!c)return;
  const to=mrepTo();if(to.length<10)return;MREPBUSY=true;const r=await mrepSend(c.d,to,false);awDiag('mrep',c.d+' '+r);
