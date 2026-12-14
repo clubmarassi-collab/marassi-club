@@ -13,8 +13,8 @@ const LIST = ['home', 'ads', 'sup', 'emp', 'bsv', 'usr', 'fix', 'exg', 'elc', 'a
 (await db.collection('costs').get()).docs.forEach((d) => { const x = d.data() || {}; let j = null; try { j = x.j != null ? JSON.parse(x.j) : null; } catch {} if (j == null) return;
   if (LIST.includes(d.id)) mc2[d.id.toUpperCase()] = j; else if (d.id === 'cfg') mc2.CFG = j; else if (d.id === 'seq') mc2.SEQ = j; else if (d.id === 'ntf') mc2.NTF = j; else if (d.id === 'tsk') mc2.TSK = j; });
 const html = fs.readFileSync('../../index.html', 'utf8').split('\n');
-const at = html.findIndex((s) => s.startsWith('const stock=it=>'));
-if (at < 0) throw new Error('stock not found');
+const at = html.findIndex((s) => s.startsWith('const PKI=it=>'));
+if (at < 0) throw new Error('PKI not found');
 html.splice(at + 1, 0, 'window.__T={stock,needOf,stockStart,today,PKI,getB:()=>B,getSUP:()=>SUP,getADJ:()=>ADJ};');
 fs.writeFileSync('/tmp/st.html', html.join('\n').replace('<head>', '<head><script>window.claude={};</script>'));
 const br = await chromium.launch();
