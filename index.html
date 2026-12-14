@@ -1745,7 +1745,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
     };
   } catch (_) {}
   const authRestore = () => { try {
-      if (window.__mcAuthHard) { keepAuth(null); return false }
+      if (window.__mcAuthHard) return false;   // 2026-12-14: a dead sign-in is not put back, but its copy is KEPT (only «تسجيل خروج» removes it)
       const bk = localStorage.getItem('mcauthbk'); if (!bk || !navigator.onLine) return false;
       if (Date.now() - (+localStorage.getItem('mcauthrst') || 0) < 120000) return false;
       localStorage.setItem('mcauthrst', String(Date.now())); localStorage.setItem(AKEY, bk); location.reload(); return true } catch (_) { return false } };
@@ -1834,7 +1834,15 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
     userP = new Promise(res => {
       let done = false; const fin = u => { if (!done) { done = true; res(u) } };
       ready.then(({ auth }) => {
-        const un = auth.onAuthStateChanged(u => { authFired = true; window.__mcStage = 'signed'; try { sessionStorage.removeItem('mchangn') } catch (_) {} if (u) { keepAuth(u); un(); hideGate(); fin(u) } else if (!authRestore()) showGate() });
+        /* 2026-12-14 owner: «the hall system must never stop or ask for Gmail on any of the 4 office devices». The listener now stays on for the whole session:
+           signed in → normal; sign-in lost (at start OR later) on a device that has its saved copy → the app keeps running with what it has (noAuth),
+           saves wait on the device (mc2obx) and the device asks the owner for a one-tap approval (DEVWATCH block). Only «تسجيل خروج» or a brand-new device shows the form. */
+        auth.onAuthStateChanged(u => { authFired = true; window.__mcStage = 'signed'; try { sessionStorage.removeItem('mchangn') } catch (_) {}
+          if (u) { keepAuth(u); if (window.__mcNoAuth) { window.__mcNoAuth = null; try { localStorage.removeItem('mcnoauth') } catch (_) {} try { dispatchEvent(new Event('mcauthback')) } catch (_) {} } hideGate(); fin(u); return }
+          if (window.__mcAuthHard === 'signout') { showGate(); return }
+          if (!done && authRestore()) return;
+          const bk = noAuth(); if (bk) { fin({ uid: bk.uid, email: bk.email }); return }
+          showGate() });
       });
       setTimeout(() => { if (done || authFired) return; try { const j = JSON.parse(localStorage.getItem('mcauthbk') || 'null'); if (j && j.uid && j.email) { authEarly = true; window.__mcStage = 'early'; fin({ uid: j.uid, email: j.email }) } } catch (_) {} }, 1500);
     });
@@ -1894,6 +1902,20 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
      Now: while this device still has its saved sign-in and Google never said it is invalid (no hard error, no explicit sign-out), the
      Gmail screen is never shown; the copy is put back and «النت ضعيف» retries by itself every 15s until the line answers.
      Who may sign in and what each account sees is unchanged; a real invalidation or «تسجيل خروج» still shows the normal screen. */
+  const bkUser = () => { try { const j = JSON.parse(localStorage.getItem('mcauthbk') || 'null'); return j && j.uid && j.email ? j : null } catch (_) { return null } };
+  /* 2026-12-14: sign-in lost on a device that has its saved copy → keep working (no Gmail screen, no full-screen «النت ضعيف»). Returns the saved user, or null. */
+  function noAuth(why) {
+    const bk = bkUser(); if (!bk || window.__mcAuthHard === 'signout') return null;
+    if (!window.__mcNoAuth) {
+      window.__mcNoAuth = { at: Date.now(), why: String(why || window.__mcAuthHard || 'lost') }; window.__mcStage = 'noauth';
+      try { localStorage.setItem('mcnoauth', new Date().toISOString() + ' ' + window.__mcNoAuth.why) } catch (_) {}
+      try { hideGate(); const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' } catch (_) {}
+      try { dispatchEvent(new Event('mcnoauth')) } catch (_) {}
+    }
+    return bk }
+  window.__mcAKEY = AKEY; window.__mcAuthRestore = () => authRestore();
+  window.__mcOwnFast = () => { const b = bkUser(); return !!(b && OWNERS.includes(String(b.email || '').toLowerCase())) };
+  window.__mcShowGate = () => { const g = gateEl(); g.style.display = 'flex' };   // owner's own device only (button on the waiting bar)
   function showGate() { if (location.protocol === 'file:' || !navigator.onLine) { weakNet(); return }
     try { const bk = localStorage.getItem('mcauthbk'); if (bk && !window.__mcAuthHard) { try { if (!localStorage.getItem(AKEY)) localStorage.setItem(AKEY, bk) } catch (_) {} window.__mcStage = 'gate-kept'; weakNet(); return } } catch (_) {}
     const g = gateEl(); g.style.display = 'flex' }
@@ -2124,6 +2146,7 @@ const freePer=(d,hh)=>['d','e'].filter(x=>!findP(d,x,hh));
 const slotKey=x=>(x.hall||'m')+'_'+x.date+'_'+(x.per=='d'?'d':'e');
 async function slotClaim(dbx,x,who,ms){/* → 'ok' | {no,gn} (taken by another booking) | 'net' (server not reached) */
  if(!dbx||typeof dbx.tx!='function'||!x||!x.id||!x.date||x.st=='ملغي')return 'ok';
+ if(window.__mcNoAuth)return 'net';/* 2026-12-14 signed out: the server can't be asked → saved «مبدئي – مستني تأكيد الميعاد», confirmed after approval */
  const k='slots/'+slotKey(x);
  const run=dbx.tx(async t=>{const s=await t.get(k),v=s.exists?s.data():null;
   if(v&&v.bid&&v.bid!=x.id){const o=await t.get('bookings/'+v.bid),b=o.exists?o.data():null;
@@ -2133,11 +2156,11 @@ async function slotClaim(dbx,x,who,ms){/* → 'ok' | {no,gn} (taken by another b
  let tm;try{return await Promise.race([run,new Promise((_,j)=>{tm=setTimeout(()=>j(new Error('timeout')),ms||8000)})])}catch(e){return e&&/permission/i.test(String(e.code||e.message||''))?'perm':'net'}finally{clearTimeout(tm)}}
 /*SLOT-END*/
 /* 2026-12-13 slotPend: a booking saved while the server couldn't be reached (weak internet / offline copy) is confirmed here as soon as it answers. ok → flag removed; taken → slotClash kept for the owner's alert. Never deletes or moves a booking. */
-let SPT=0;async function slotPendTick(){if(SPT||!db||OFF()||(typeof navigator!='undefined'&&navigator.onLine===false))return;SPT=1;try{for(const b of B.filter(o=>o&&o.slotPend&&o.st!='ملغي'&&o.date)){
+let SPT=0;async function slotPendTick(){if(SPT||!db||OFF()||window.__mcNoAuth||(typeof navigator!='undefined'&&navigator.onLine===false))return;SPT=1;try{for(const b of B.filter(o=>o&&o.slotPend&&o.st!='ملغي'&&o.date)){
  const lc=B.find(o=>o.id!=b.id&&o.st!='ملغي'&&!o.slotPend&&o.date&&slotKey(o)==slotKey(b));const r=lc?{no:lc.no||'',gn:lc.gn||''}:await slotClaim(db,b,'السيستم');if(r==='net'||r==='perm')break;
  const cur=B.find(o=>o.id==b.id);if(!cur||!cur.slotPend||slotKey(cur)!=slotKey(b))continue;const nb=clean(cur);
- if(r==='ok'){delete nb.slotPend;delete nb.slotClash;await put(nb);lg('✅ ميعاد اتأكد من السيرفر: '+(b.no||'')+' – '+HALLS[b.hall||'m'].n+' '+b.date+' '+perN(b.per),b.no||'')}
- else if(!cur.slotClash||cur.slotClash.no!=r.no){nb.slotClash={no:r.no||'',gn:r.gn||'',at:new Date().toISOString()};await put(nb);lg('⚠️ ميعاد محجوز: '+(b.no||'')+' – '+HALLS[b.hall||'m'].n+' '+b.date+' '+perN(b.per)+(r.no?' عليه '+r.no:''),b.no||'')}}}catch(_){}finally{SPT=0}}
+ if(r==='ok'){delete nb.slotPend;delete nb.slotClash;if(nb.slotNa){if(nb.slotSt0&&nb.st=='مبدئي')nb.st=nb.slotSt0;delete nb.slotNa;delete nb.slotSt0}await put(nb);lg('✅ ميعاد اتأكد من السيرفر: '+(b.no||'')+' – '+HALLS[b.hall||'m'].n+' '+b.date+' '+perN(b.per),b.no||'')}
+ else if(!cur.slotClash||cur.slotClash.no!=r.no){nb.slotClash={no:r.no||'',gn:r.gn||'',at:new Date().toISOString()};await put(nb);try{dvAlert('slot|'+b.id+'|'+(r.no||'x'),'slot','حجز '+(b.no||'')+' ('+HALLS[b.hall||'m'].n+' '+b.date+' الفترة ال'+perN(b.per)+'ة) اتحفظ مبدئي والميعاد طلع محجوز'+(r.no?' على '+r.no:''))}catch(_){}lg('⚠️ ميعاد محجوز: '+(b.no||'')+' – '+HALLS[b.hall||'m'].n+' '+b.date+' '+perN(b.per)+(r.no?' عليه '+r.no:''),b.no||'')}}}catch(_){}finally{SPT=0}}
 setInterval(()=>{try{slotPendTick()}catch(_){}},60000);addEventListener('online',()=>setTimeout(()=>{try{slotPendTick()}catch(_){}},3000));
 function tfq(n){n=Math.round(+n||0);if(!n)return 'صفر';const O=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'],T=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'],H=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
  const u=x=>{const h=Math.floor(x/100),r=x%100,p=[];if(h)p.push(H[h]);if(r){if(r<20)p.push(O[r]);else{const o=r%10,t=Math.floor(r/10);p.push(o?O[o]+' و'+T[t]:T[t])}}return p.join(' و')};
@@ -2395,6 +2418,9 @@ Object.keys(NTF).filter(k=>k.startsWith('awuv|')).forEach(k=>{const b=B.find(z=>
  out.push({k:k+'|'+T,g:'⚠️ تنبيهات السيستم',t:'العقد/الإيصال ما اتبعتش لـ'+(b.gn||'')+' – '+(b.no||''),s:'كمبيوتر المكتب حاول كذا مرة ومقدرش يتأكد إن رقم <b dir="ltr">'+esc(ph)+'</b> عليه واتساب، فماتبعتش حاجة (علشان مايتبعتش لشات غلط). افتحي الرقم على الواتساب بنفسك: لو عليه واتساب دوسي «الرقم عليه واتساب ✓» والإرسال هيكمل لوحده. لو مش عليه، اكتبي رقم تاني في الحجز.',wakok:ph,bid:b.id,urg:true})});
 Object.keys(NTF).filter(k=>k.startsWith('awchk|')).forEach(k=>{const b=B.find(z=>z.id==k.slice(6)),x=NTF[k]||{};if(!b||b.st=='ملغي')return;
  out.push({k:k+'|'+String(x.ts||'').slice(0,16),g:'⚠️ تنبيهات السيستم',t:'اتأكدي إن العقد/الإيصال وصل كامل لـ'+(b.gn||'')+' – '+(b.no||''),s:(x.part?'الواتساب اتقفل أو حد استخدم الكمبيوتر في نص الإرسال، فجزء بس اللي اتبعت':'كمبيوتر المكتب ماردّش في الوقت أثناء الإرسال، فمش متأكدين اتبعت ولا لأ')+'. السيستم مش هيعيد الإرسال لوحده علشان الزبون مايستلمش نفس العقد كذا مرة. افتحي شات <b dir="ltr">'+esc(x.ph||'')+'</b> وشوفي: لو ناقص حاجة ابعتيها من زرار واتساب في الحجز.',bid:b.id})});
+// 2026-12-14: office devices — one-tap sign-in approval (10 min, one named device) + «device stopped» alerts (also sent on WhatsApp by the server)
+try{if(S.owner&&DVS){(DVS.requests||[]).filter(q=>new Date(q.exp)>new Date()).forEach(q=>out.push({k:'dva|'+q.rid,g:'🔑 موافقة دخول جهاز',t:'جهاز '+(q.name||'')+' محتاج موافقتك على الدخول',s:'دوس «وافق» والجهاز يرجع يشتغل لوحده من غير ما حد يكتب حاجة. الزرار شغال لحد '+esc(dvHm(q.exp))+' بس. الجهاز بياخد دخول السيستم بس، مش رمز المالك.',dva:q.rid,dvd:q.dev,dvn:q.name||'',urg:true}));
+ (DVS.devices||[]).filter(d=>d.alert&&!(d.alert=='noauth'&&(DVS.requests||[]).some(q=>q.dev==d.id))).forEach(d=>out.push({k:'dvl|'+d.id+'|'+d.alert_at,g:'🖥️ أجهزة المكتب',t:'جهاز '+(d.name||'')+': '+(DVR[d.alert]||d.alert),s:'من '+esc(pcAgo(d.alert_at))+(d.alert=='noauth'?' — الجهاز هيبعت طلب موافقة جديد لوحده خلال دقيقة.':' — هيوصلك واتساب أول ما يرجع يشتغل.'),urg:true}))}}catch(_){}
 // 2026-12-13: same hall + day + period booked twice → owner alert until one is moved or cancelled
 if(S.owner){const sl={};B.filter(act).forEach(b=>{if(!b.date||b.slotPend)return;const k=slotKey(b);(sl[k]=sl[k]||[]).push(b)});Object.keys(sl).forEach(k=>{const L=sl[k];if(L.length<2)return;const b=L[0];
  out.push({k:'dupslot|'+k+'|'+L.map(x=>x.id).sort().join(','),g:'⚠️ تنبيهات السيستم',t:'حجزين على نفس الميعاد: '+HALLS[b.hall||'m'].n+' '+wdOf(b.date)+' '+b.date+' – الفترة ال'+perN(b.per)+'ة',s:L.map(x=>esc((x.no||'')+' – '+(x.gn||''))).join(' و ')+' • غيّر ميعاد واحد منهم أو الغيه.',bid:b.id,urg:true})})}
@@ -2776,7 +2802,7 @@ const obxSave=()=>{try{localStorage.setItem('mc2obx',JSON.stringify(OBX))}catch(
 const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
 let obxBusy=false,obxRo=false;
 const OBXINF=new WeakMap();
-async function obxFlush(){if(obxBusy||!db||!OBX.length)return;obxBusy=true;try{while(OBX.length){const now=Date.now(),ix=OBX.findIndex(x=>!(x.na>now));if(ix<0)break;const o=OBX[ix];try{const r=db.collection(o.c).doc(o.d);/* send each save ONCE per session: while the server has not answered, wait on the same send instead of sending it again (resending piled up thousands of copies that used up the daily limit) */let pr=OBXINF.get(o);if(!pr){pr=o.del?r.delete():r.set(o.v);OBXINF.set(o,pr);pr.catch(()=>{OBXINF.delete(o)})}await tmo(pr,15000)}catch(e){const ec=String(e&&(e.code||e.name||e.message)||'err');if(e&&e.code==='invalid_argument'){OBX.splice(ix,1);obxSave();if(!obxRo){obxRo=true;S.readonly=true;toast('صلاحيتك عرض فقط — مش هتقدر تحفظ تعديلات.',true);try{paintShell()}catch(_){}}continue}
+async function obxFlush(){if(obxBusy||!db||!OBX.length||window.__mcNoAuth)return;/* 2026-12-14: signed out → keep every save on the device, send after the owner's approval */obxBusy=true;try{while(OBX.length){const now=Date.now(),ix=OBX.findIndex(x=>!(x.na>now));if(ix<0)break;const o=OBX[ix];try{const r=db.collection(o.c).doc(o.d);/* send each save ONCE per session: while the server has not answered, wait on the same send instead of sending it again (resending piled up thousands of copies that used up the daily limit) */let pr=OBXINF.get(o);if(!pr){pr=o.del?r.delete():r.set(o.v);OBXINF.set(o,pr);pr.catch(()=>{OBXINF.delete(o)})}await tmo(pr,15000)}catch(e){const ec=String(e&&(e.code||e.name||e.message)||'err');if(e&&e.code==='invalid_argument'){OBX.splice(ix,1);obxSave();if(!obxRo){obxRo=true;S.readonly=true;toast('صلاحيتك عرض فقط — مش هتقدر تحفظ تعديلات.',true);try{paintShell()}catch(_){}}continue}
  o.tr=(o.tr||0)+1;o.le=ec.slice(0,120);if(o.tr>=3)o.na=Date.now()+Math.min(300000,15000*Math.pow(2,o.tr-3));obxSave();
  if(o.tr==3){try{typeof diagPut=='function'&&diagPut('obxstuck_'+String(typeof devKey=='function'?devKey():'x').replace(/[^a-zA-Z0-9]/g,'_'),{c:o.c,d:o.d,err:o.le,n:o.tr})}catch(_){}if(ec!=='timeout'){try{toast('حركة ('+o.c+') مش راضية تتحفظ — السبب: '+o.le+' — مش هتتمسح، وابعت صورة الرسالة دي.',true)}catch(_){}}}
  if(o.tr>=3&&OBX.length>1)continue;break}OBX.splice(ix,1);obxSave()}}finally{obxBusy=false;try{netBar()}catch(_){}}}
@@ -2807,7 +2833,7 @@ function audEntry(c,d,ref,old,nw,who){let ch;
  if(!ch.length)return null;const e={t:new Date().toISOString(),c,d:String(d),ref:String(ref||''),un:(who&&who.un)||'',role:(who&&who.role)||'',dv:(who&&who.dv)||'',ch:ch.slice(0,AUD_MAX)};if(ch.length>AUD_MAX)e.more=ch.length-AUD_MAX;return e}
 function audPut(c,d,ref,old,nw){try{if(!db)return;const e=audEntry(c,d,ref,old,nw,{un:meName(),role:S.owner?'owner':(ME&&ME.role)||'',dv:devId()});if(e)dbw('audit',uid(),e)}catch(_){}}
 /*AUDIT-END*/
-async function put(b){b=clean(b);(b.pays||[]).forEach(p=>{if(p&&!p.mt)p.mt='cash'});if((b.st||'مبدئي')=='مبدئي'&&total(b)>0&&paid(b)>=total(b)/2-0.5)b.st='مؤكد';const i=B.findIndex(x=>x.id==b.id);audPut('bookings',b.id,b.no,i>=0?B[i]:null,b);if(i>=0)B[i]=b;else B.push(b);refresh();
+async function put(b){b=clean(b);(b.pays||[]).forEach(p=>{if(p&&!p.mt)p.mt='cash'});if((b.st||'مبدئي')=='مبدئي'&&!(b.slotNa&&b.slotPend)&&total(b)>0&&paid(b)>=total(b)/2-0.5)b.st='مؤكد';const i=B.findIndex(x=>x.id==b.id);audPut('bookings',b.id,b.no,i>=0?B[i]:null,b);if(i>=0)B[i]=b;else B.push(b);refresh();
  if(db)await dbw('bookings',b.id,b);else saveLocal();return b}
 async function del(id){audPut('bookings',id,(B.find(x=>x.id==id)||{}).no,B.find(x=>x.id==id)||null,null);B=B.filter(x=>x.id!=id);refresh();if(db)await dbw('bookings',id,null,true);else saveLocal()}
 const STFK=['offT','curq','bufNm','bufNl'];let STFV={};
@@ -2842,7 +2868,7 @@ async function otrClear(){if(!db)return;try{await chain('otr',()=>db.doc('otr/li
 async function otrAuto(){if(!db||!S.asOwn||S.owner||(ME&&ME.role)||!isMob())return;try{if(sessionStorage.getItem('mc2as')=='1')return}catch(_){}const o=await otrGet();if(!o||!Array.isArray(o.l)||!o.l.length)return;const h=await devFp();if(!o.l.some(x=>x&&x.h==h))return;if(!S.asOwn||S.owner||(ME&&ME.role))return;
  S.owner=true;S.asOwn=false;S.fpTr=true;try{sessionStorage.setItem('mc2ok','1')}catch(_){}try{lg('دخول المالك تلقائي من تليفون المالك','')}catch(_){}try{closeModal()}catch(_){}paintShell();renderView()}
 function ownTrusted(){try{return localStorage.getItem('mc2trust')=='1'||sessionStorage.getItem('mc2ok')=='1'}catch(e){return false}}
-async function ownCheck(){for(let k=0;k<4;k++){try{const u=await window.claude.use('user');if(u)return !!(await u.isOwner());return false}catch(e){await new Promise(r=>setTimeout(r,1500*(k+1)))}}return false}
+async function ownCheck(){/* 2026-12-14: the saved sign-in already says which account this is → answer at once (the PIN is still checked on the device) */try{if(window.__mcOwnFast&&window.__mcOwnFast())return true}catch(_){}for(let k=0;k<4;k++){try{const u=await window.claude.use('user');if(u)return !!(await u.isOwner());return false}catch(e){await new Promise(r=>setTimeout(r,1500*(k+1)))}}return false}
 async function boot(){applyLang();try{if(OFF()&&!document.querySelector('link[rel=icon]')){const l=document.createElement('link');l.rel='icon';l.href=LOGO;document.head.appendChild(l)}}catch(e){}
  if(OFF()){S.mode='local';S.offline=true;S.owner=false;try{S.owner=sessionStorage.getItem('mc2own')=='1'}catch(e){}S.authReady=true;offLoad().then(()=>{S.ready=true;route()});return}
  if(!window.claude||typeof window.claude.use!=='function'){S.mode='local';S.owner=true;S.authReady=true;loadLocal();S.ready=true;setTimeout(route,0);return}
@@ -2854,7 +2880,7 @@ async function boot(){applyLang();try{if(OFF()&&!document.querySelector('link[re
  for(let k=0;k<4&&!api;k++){await new Promise(r=>setTimeout(r,2500*(k+1)));try{api=await window.claude.use('db')}catch(e){}}
  if(!api){clearTimeout(tm);S.owner=false;S.asOwn=false;ME={n:'',role:''};S.ready=false;document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#111;color:#eee;font-family:system-ui,sans-serif;text-align:center" dir="rtl"><div style="max-width:420px"><div style="font-size:40px">⚠️</div><h2 style="margin:10px 0">السيستم مش قادر يتصل دلوقتي</h2><p style="opacity:.8;line-height:1.7">اتأكد إن النت شغال. السيستم هيحاول تاني لوحده كمان 30 ثانية.<br>لو النت قاطع خالص، اشتغلوا على «نسخة الكمبيوتر».</p><button id="mcretry" style="margin-top:14px;padding:10px 22px;border-radius:10px;border:0;background:#d4af37;color:#111;font-weight:700;font-size:16px">حاول تاني دلوقتي</button></div></div>';try{document.getElementById('mcretry').addEventListener('click',()=>location.reload())}catch(_){}setTimeout(()=>location.reload(),30000);return}
  db=api;S.mode='db';try{const K=JSON.parse(localStorage.getItem('mc2cst')||'{}');for(const id in K){let j=null;try{j=K[id].j!=null?JSON.parse(K[id].j):null}catch(_){}if(!j)continue;if(id=='usr'&&!USR.length)setList('usr',j);else if(id=='stf'){STFV=j&&typeof j=='object'?j:{};stfApply()}else if(id=='cfg'){Object.assign(CFG,j);stfApply()}else if(id=='ownh'&&typeof j=='string'&&!OWNH)OWNH=j}}catch(_){}try{const po=OBX.filter(o=>o.c=='costs'&&o.d=='usr'&&!o.del).pop();if(po){const j=JSON.parse(po.v.j);if(Array.isArray(j))setList('usr',j)}}catch(_){}setTimeout(()=>{otrAuto().catch(()=>{})},0);
- db.collection('bookings').onSnapshot(s=>{B=s.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id}));obxApplyB();if(!s.metadata.fromCache){clearTimeout(tm);S.slow=false}S.ready=true;refresh()},()=>{clearTimeout(tm);S.mode='err';S.ready=true;refresh()});
+ db.collection('bookings').onSnapshot(s=>{B=s.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id}));obxApplyB();if(!s.metadata.fromCache){clearTimeout(tm);S.slow=false}S.ready=true;refresh()},()=>{clearTimeout(tm);if(!window.__mcNoAuth)S.mode='err';S.ready=true;refresh()});
  const RAWC={};db.collection('costs').onSnapshot(s=>{try{if(!s.metadata.fromCache){/* 2026-12-11: the desktop groom sender waits for this (build.yml awTick gate); its old build patch stopped matching on Dec 10 → groom contracts/receipts never went out from the desktop app */if(!window.__NTFT&&s.docs.some(x=>x.id=='ntf'))window.__NTFT=Date.now();const K={};s.docs.forEach(x=>{if(['usr','stf','cfg','ownh'].includes(x.id)){const v=x.data();if(v)K[x.id]=v}});if(Object.keys(K).length)localStorage.setItem('mc2cst',JSON.stringify(K))}}catch(_){}s.docs.forEach(x=>{/* a change of this list still waiting to be sent: show the waiting copy, never an empty list */const po=OBX.filter(o=>o.c=='costs'&&o.d==x.id&&!o.del).pop();const d=po?(po.v||{}):(x.data()||{});const raw=d.j!=null?'j'+d.j:'c'+d.c;if(RAWC[x.id]===raw)return;RAWC[x.id]=raw;AUDRAW[x.id]=raw;try{cszNote(x.id,raw)}catch(_){}let j=null;try{j=d.j!=null?JSON.parse(d.j):null}catch(e){}
   if(x.id=='stf'){STFV=j&&typeof j=='object'?j:{};stfApply()}else if(x.id=='cfg'){if(j)Object.assign(CFG,j);stfApply();applyHalls();if(Array.isArray(CFG.ram))R=CFG.ram}else if(x.id=='seq'){if(j)SEQ=j}else if(x.id=='tsk'){if(j)TSK=j}else if(x.id=='ntf'){if(j)NTF=j}else if(x.id=='ownh'){if(typeof j=='string')OWNH=j}
   else if(LISTS[x.id]){if(j)setList(x.id,j);if(x.id=='ads'&&j)seedG2k()}else if(d.c!=null)C[x.id]=+d.c||0});refresh()},()=>{});
@@ -3117,6 +3143,141 @@ function pcPill(){if(S.mode!='db')return '';try{pcWatch()}catch(_){}const L=Obje
  const on=L.filter(x=>Date.now()-new Date(x.at).getTime()<6*60e3),last=L[0];
  return on.length?`<div id="pcpill" class="note" style="margin:0 0 12px;border-color:var(--good,#3c9)">🟢 <b>كمبيوتر المكتب شغّال</b> — السيستم مفتوح على ${on.length==1?'جهاز واحد':on.length+' أجهزة'}${on.some(x=>x.app)?'':' (من المتصفح، مش برنامج Marassi Club — الإرسال التلقائي مش شغال منه)'}${on.map(x=>x.who).filter(Boolean).length?' · '+esc([...new Set(on.map(x=>x.who).filter(Boolean))].join('، ')):''}</div>`
   :`<div id="pcpill" class="note" style="margin:0 0 12px;border-color:var(--bad)">🔴 <b>كمبيوتر المكتب مقفول</b> أو السيستم مش مفتوح عليه — آخر ظهور ${esc(pcAgo(last.at))}. مفيش إرسال تلقائي لحد ما يتفتح.</div>`}
+/*DEVWATCH-BEGIN 2026-12-14 owner: the hall system must never stop or ask for Gmail on the 4 devices (3 office PCs + the owner's iPhone).
+   (1) Each of these devices gets its own identity (random id + secret + ECDH key, kept on the device) and registers it once with the Worker while signed in.
+   (2) Every 2 minutes the page tells the Worker «I'm alive» (state ok / noauth). On the office PCs a hidden Windows task (MarassiWatch) also starts the program
+       if it is closed, reports a frozen page, and says goodbye on a normal Windows shut-down. The Worker's own cron alerts the owner (WhatsApp + this bell)
+       when a PC is quiet or stuck for more than 5 minutes, once per incident, and again when it is back.
+   (3) Sign-in lost → the device keeps working (saves wait on the device) and asks the owner. The owner's «وافق» (one named device, 10 minutes) sends that device
+       a copy of the hall sign-in encrypted for that device's key only; the server can't read it and hands it out once. The owner PIN is never sent.
+   Nothing is deleted; no permission or financial calculation changes. */
+const DVR={quiet:'الجهاز سكت ومش بيبلّغ (اتقفل فجأة أو النت فصل)',noapp:'برنامج Marassi Club مقفول',hang:'برنامج Marassi Club معلّق',net:'النت فاصل',noauth:'الدخول وقع ومستني موافقتك'};
+let DVS=null,DVSt=0;const DVW={rid:'',exp:'',busy:0,ask:0};
+const dvHm=t=>{try{return new Date(t).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})}catch(_){return ''}};
+function dvIdent(){try{const o=JSON.parse(localStorage.getItem('mcdevw')||'null');return o&&o.id&&o.key&&o.priv&&o.pub?o:null}catch(_){return null}}
+const dvDesk=()=>!!(window.__MC_STANDALONE&&typeof DESK!='undefined'&&DESK&&DESK.childProcess&&/Windows/i.test(navigator.userAgent));
+/* which of the 4 devices this is ('' = not one of them: no identity, no beats) */
+function dvName(){try{if(dvDesk())return myPcName()||('كمبيوتر '+(localStorage.getItem('mcpcname')||'المكتب'));if(isMob()&&(S.owner||localStorage.getItem('mc2trust')=='1'))return 'آيفون المالك'}catch(_){}return ''}
+async function dvMake(){let o=dvIdent();if(o)return o;if(!(window.crypto&&crypto.subtle))return null;
+ const kp=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']),hx=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ o={id:(dvDesk()?'pc':'ph')+hx(8),key:hx(32),priv:await crypto.subtle.exportKey('jwk',kp.privateKey),pub:await crypto.subtle.exportKey('jwk',kp.publicKey)};
+ try{localStorage.setItem('mcdevw',JSON.stringify(o))}catch(_){return null}return dvIdent()}
+async function dvCall(path,body){const o=dvIdent();if(!o||!o.reg)return {ok:false,error:'not registered'};const c=waApiCfg();
+ try{const r=await tmo(fetch(c.url+path,{method:body?'POST':'GET',headers:Object.assign({'x-dev':o.id,'x-dev-key':o.key},body?{'content-type':'application/json'}:{}),body:body?JSON.stringify(body):undefined,cache:'no-store'}),20000);let j=null;try{j=await r.json()}catch(_){}return Object.assign({http:r.status},j||{ok:false})}catch(e){return {ok:false,error:String(e&&e.message||e)}}}
+/* register (or rename) this device — needs the hall sign-in, so only while signed in */
+async function dvReg(){try{if(window.__mcNoAuth||!db)return;const nm=dvName();if(!nm)return;const o=await dvMake();if(!o)return;
+ if(o.reg&&o.regName==nm&&Date.now()-o.reg<7*864e5)return;
+ const r=await waApiCall('/dev/register',{id:o.id,name:nm,kind:dvDesk()?'pc':'phone',key:o.key,pub:o.pub});
+ if(r&&r.ok){o.reg=Date.now();o.regName=nm;localStorage.setItem('mcdevw',JSON.stringify(o));dvWatchInstall(true)}}catch(_){}}
+const dvSt=()=>window.__mcNoAuth?'noauth':'ok';
+async function dvBeat(){try{const o=dvIdent();if(!o||!o.reg)return;if(isMob()&&document.hidden)return;
+ await dvCall('/dev/beat',{st:dvSt(),info:{by:'page',v:typeof APPV!='undefined'?APPV:0,obx:(typeof OBX!='undefined'&&OBX.length)||0,on:navigator.onLine?1:0,na:window.__mcNoAuth?String(window.__mcNoAuth.why).slice(0,40):''}})}catch(_){}}
+/* office PC: the page writes its heartbeat file every 30s for the hidden watchdog */
+async function dvState(){try{if(!dvDesk()||!dvIdent())return;await DESK.fs.mkdir('~/AppData/Local/MarassiWatch',{recursive:true});await DESK.fs.writeFile('~/AppData/Local/MarassiWatch/state.json',JSON.stringify({at:new Date().toISOString(),st:dvSt()}))}catch(_){}}
+const DV_PS1=String.raw`# Marassi Club office watchdog (2026-12-14). Runs hidden every 2 minutes from Task Scheduler (this Windows user only, no admin).
+# - Marassi Club not running -> starts it and tells the server "noapp".
+# - Program running but its page has not written state.json for 2.5 min -> tells the server "hang"; after 10 min (and only if the internet works) restarts it.
+# - The page itself reports every 2 minutes while it is alive, so normally this script sends nothing.
+# - "off" (Windows shut-down event) -> tells the server this was a normal shut-down, so no alert.
+# Never deletes anything except trimming its own log file.
+$ErrorActionPreference = 'SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$d = Join-Path $env:LOCALAPPDATA 'MarassiWatch'
+$c = Get-Content -Raw -Encoding UTF8 (Join-Path $d 'dev.json') | ConvertFrom-Json
+if (-not $c -or -not $c.id -or -not $c.key -or -not $c.url) { exit }
+$log = Join-Path $d 'watch.log'
+function L($m) { try { Add-Content -Path $log -Value ((Get-Date).ToString('s') + ' ' + $m); if ((Get-Item $log).Length -gt 100KB) { (Get-Content $log -Tail 300) | Set-Content $log } } catch {} }
+function Beat($st, $off) {
+  try {
+    $b = @{ st = $st; off = [int]$off; info = @{ by = 'watch'; wv = 1 } } | ConvertTo-Json -Compress
+    Invoke-RestMethod -Uri ($c.url + '/dev/beat') -Method Post -Headers @{ 'x-dev' = $c.id; 'x-dev-key' = $c.key } -ContentType 'application/json' -Body $b -TimeoutSec 20 | Out-Null
+    return $true
+  } catch { return $false }
+}
+if ($args -contains 'off') { Beat 'ok' 1 | Out-Null; L 'off'; exit }
+$exe = @("$env:LOCALAPPDATA\Programs\Marassi Club\Marassi Club.exe", "$env:ProgramFiles\Marassi Club\Marassi Club.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+$p = @(Get-Process -Name 'Marassi Club' -ErrorAction SilentlyContinue)
+$sf = Join-Path $d 'state.json'; $age = 99999
+if (Test-Path $sf) { $age = ((Get-Date) - (Get-Item $sf).LastWriteTime).TotalSeconds }
+if ($p.Count -eq 0) {
+  Beat 'noapp' 0 | Out-Null
+  if ($exe) { Start-Process -FilePath $exe; L ('start ' + $exe) } else { L 'noapp, exe not found' }
+  exit
+}
+if ($age -lt 150) { exit }
+$ok = Beat 'hang' 0
+$up = ((Get-Date) - ($p | Sort-Object StartTime | Select-Object -First 1).StartTime).TotalSeconds
+L ('stale ' + [int]$age + 's up ' + [int]$up + 's net ' + $ok)
+if ($ok -and $age -gt 600 -and $up -gt 600 -and $exe) { L 'restart (page silent 10 min)'; $p | Stop-Process -Force; Start-Sleep 3; Start-Process -FilePath $exe }
+`;
+const DV_VBS=String.raw`' Marassi Club watchdog launcher: runs watch.ps1 with no window at all (never pops up on a staff PC).
+Dim a: a = ""
+If WScript.Arguments.Count > 0 Then a = " " & WScript.Arguments(0)
+CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName) & "\watch.ps1""" & a, 0, False
+`;
+const DV_WDV=1;/* raise to re-install the watchdog on every PC */
+async function dvWatchInstall(force){try{if(!dvDesk())return;const o=dvIdent();if(!o||!o.reg)return;const done=localStorage.getItem('mcwatchv')||'';
+ if(!force&&done.startsWith(DV_WDV+' ')&&Date.now()-(+done.split(' ')[1]||0)<7*864e5)return;if((await deskFull(false))!='granted')return;
+ const b=t=>btoa(unescape(encodeURIComponent(t))),cfg=JSON.stringify({id:o.id,key:o.key,url:waApiCfg().url});
+ const ps=String.raw`$ErrorActionPreference='Stop'
+$d=Join-Path $env:LOCALAPPDATA 'MarassiWatch';New-Item -ItemType Directory -Force $d|Out-Null
+$u=New-Object System.Text.UTF8Encoding $false
+[IO.File]::WriteAllText((Join-Path $d 'watch.ps1'),[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('`+b(DV_PS1)+String.raw`')),$u)
+[IO.File]::WriteAllText((Join-Path $d 'watch.vbs'),[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('`+b(DV_VBS)+String.raw`')),[Text.Encoding]::ASCII)
+[IO.File]::WriteAllText((Join-Path $d 'dev.json'),[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('`+b(cfg)+String.raw`')),$u)
+$st=New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 3)
+$a=New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('"'+$d+'\watch.vbs"')
+try{$t=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2);Register-ScheduledTask -TaskName 'MarassiWatch' -Action $a -Trigger $t -Settings $st -Description 'Marassi Club: keeps the hall program open and tells the server it is alive (2026-12-14)' -Force|Out-Null;'T1 ok'}catch{'T1 '+$_.Exception.Message}
+try{$c=Get-CimClass -ClassName MSFT_TaskEventTrigger -Namespace Root/Microsoft/Windows/TaskScheduler;$e=New-CimInstance -CimClass $c -ClientOnly;$e.Enabled=$true;$e.Subscription='<QueryList><Query Id="0" Path="System"><Select Path="System">*[System[(EventID=1074)]]</Select></Query></QueryList>'
+ $a2=New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('"'+$d+'\watch.vbs" off');Register-ScheduledTask -TaskName 'MarassiWatchOff' -Action $a2 -Trigger $e -Settings $st -Description 'Marassi Club: normal Windows shut-down = no alert to the owner (2026-12-14)' -Force|Out-Null;'T2 ok'}catch{'T2 '+$_.Exception.Message}`;
+ const r=await psRun(ps,90000);const out=String(r&&r.stdout||'').replace(/\s+/g,' ').trim()+' '+String(r&&r.stderr||'').slice(0,200);
+ localStorage.setItem('mcwatchv',(/T1 ok/.test(out)?DV_WDV:0)+' '+Date.now()+' '+out.slice(0,300));try{diagPut('watch_'+o.id,{out:out.slice(0,300),pc:dvName(),at:new Date().toISOString()})}catch(_){}}catch(e){try{localStorage.setItem('mcwatchv','0 '+Date.now()+' '+String(e&&e.message||e).slice(0,200))}catch(_){}}}
+/* signed out: try the device's own saved copy first (a short glitch), then ask the owner; the answer is polled every 10s */
+async function dvAsk(){if(!window.__mcNoAuth||DVW.busy)return;DVW.busy=1;try{const na=window.__mcNoAuth,o=dvIdent();
+ if(!window.__mcAuthHard&&Date.now()-na.at<3*60e3){if(!window.__mcBusy()&&window.__mcAuthRestore)window.__mcAuthRestore();return}
+ if(!o||!o.reg)return;
+ if(!DVW.rid||new Date(DVW.exp)<=new Date()){const r=await dvCall('/dev/ask',{});if(r&&r.ok&&r.rid){DVW.rid=r.rid;DVW.exp=r.exp;DVW.ask=Date.now();dvBar()}return}
+ const p=await dvCall('/dev/poll?rid='+DVW.rid);
+ if(p&&p.status=='approved'&&p.box)await dvImport(p.box);else if(p&&(p.status=='expired'||p.status=='used'||p.http==404))DVW.rid=''}catch(_){}finally{DVW.busy=0}}
+const dvB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function dvImport(box){const o=dvIdent();if(!o)return;
+ const pk=await crypto.subtle.importKey('jwk',o.priv,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']),ep=await crypto.subtle.importKey('jwk',box.epk,{name:'ECDH',namedCurve:'P-256'},false,[]);
+ const k=await crypto.subtle.deriveKey({name:'ECDH',public:ep},pk,{name:'AES-GCM',length:256},false,['decrypt']);
+ const txt=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:dvB64(box.iv)},k,dvB64(box.ct)));const u=JSON.parse(txt);
+ let bk=null;try{bk=JSON.parse(localStorage.getItem('mcauthbk')||'null')}catch(_){}
+ if(!u||!u.uid||!u.stsTokenManager||!u.stsTokenManager.refreshToken||(bk&&(u.uid!=bk.uid||String(u.email).toLowerCase()!=String(bk.email).toLowerCase())))return;/* only the hall account this device already had */
+ localStorage.setItem(window.__mcAKEY,txt);localStorage.setItem('mcauthbk',txt);localStorage.removeItem('mcauthrst');localStorage.setItem('mcdvok',new Date().toISOString());
+ try{toast('✅ المالك وافق — السيستم هيكمّل لوحده خلال ثواني')}catch(_){}
+ const go=()=>window.__mcBusy()?setTimeout(go,3000):location.reload();setTimeout(go,1500)}
+/* the small bar at the top while waiting (never covers the screen) */
+function dvBar(){let e=document.getElementById('dvbar');if(!window.__mcNoAuth){if(e)e.remove();return}
+ if(!e){e=document.createElement('div');e.id='dvbar';e.dir='rtl';e.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9990;background:#c9a227;color:#111;padding:6px 12px;font:700 13px Cairo,system-ui,sans-serif;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';document.body.appendChild(e)}
+ const own=!!S.owner||localStorage.getItem('mc2trust')=='1';
+ e.innerHTML='<span>⏳ الدخول وقف — السيستم شغال عادي، وأي حفظ بيتخزن على الجهاز ويتبعت لوحده أول ما '+(own?'توافق من كمبيوتر المكتب (الجرس) أو تدخل بكلمة السر':'المالك يوافق')+'.'+(DVW.rid?' (الطلب اتبعت للمالك)':'')+(typeof OBX!='undefined'&&OBX.length?' • مستني يتبعت: '+OBX.length:'')+'</span>'+(own?'<button type="button" data-act="dvgate" style="border:1px solid #111;background:transparent;border-radius:8px;padding:2px 10px;font:inherit;cursor:pointer">دخول بكلمة السر</button>':'')}
+/* owner: open requests + device alerts from the Worker (bell / tasks) */
+async function dvStateLoad(force){try{if(!S.owner||window.__mcNoAuth||!db)return;if(!force&&Date.now()-DVSt<50e3)return;DVSt=Date.now();const r=await waApiCall('/dev/state');if(!r||!r.ok)return;
+ const had=new Set(((DVS&&DVS.requests)||[]).map(x=>x.rid));DVS=r;const nw=(r.requests||[]).filter(x=>!had.has(x.rid));if(nw.length)toast('🔑 جهاز '+nw.map(x=>x.name).join(' و')+' محتاج موافقتك على الدخول — دوس «وافق» فوق');dvOwnBar();try{refresh()}catch(_){}}catch(_){}}
+/* owner: open requests also show as a bar on top of every screen, so opening the app = one tap */
+function dvOwnBar(){let e=document.getElementById('dvown');const L=((S.owner&&DVS&&DVS.requests)||[]).filter(q=>new Date(q.exp)>new Date());if(!L.length){if(e)e.remove();return}
+ if(!e){e=document.createElement('div');e.id='dvown';e.dir='rtl';e.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9991;background:#1a1610;color:#f3e7c9;border-bottom:2px solid #c9a227;padding:8px 12px;font:700 14px Cairo,system-ui,sans-serif;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap';document.body.appendChild(e)}
+ e.innerHTML=L.map(q=>'<span>🔑 جهاز '+esc(q.name||'')+' محتاج موافقتك على الدخول (لحد '+esc(dvHm(q.exp))+')</span><button type="button" data-act="dvok" data-rid="'+esc(q.rid)+'" data-dev="'+esc(q.dev)+'" style="background:#c9a227;color:#111;border:0;border-radius:8px;padding:6px 14px;font:inherit;cursor:pointer">✅ وافق على جهاز '+esc(q.name||'')+'</button>').join('')}
+async function dvApprove(rid,dev){const q=((DVS&&DVS.requests)||[]).find(x=>x.rid==rid&&x.dev==dev);
+ if(!q||!q.pub||new Date(q.exp)<=new Date()){toast('الزرار ده خلص وقته (10 دقايق) — الجهاز هيبعت طلب جديد لوحده خلال دقيقة',true);dvStateLoad(true);return}
+ const u=window.firebase&&firebase.auth&&firebase.auth().currentUser;if(!u||window.__mcNoAuth){toast('الجهاز ده نفسه مش داخل دلوقتي — وافق من جهاز تاني داخل',true);return}
+ try{const pub=await crypto.subtle.importKey('jwk',JSON.parse(q.pub),{name:'ECDH',namedCurve:'P-256'},false,[]),eph=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'ECDH',public:pub},eph.privateKey,{name:'AES-GCM',length:256},false,['encrypt']),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(u.toJSON())))),b64=a=>{let s='';a.forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+  const r=await waApiCall('/dev/approve',{rid,dev,box:{epk:await crypto.subtle.exportKey('jwk',eph.publicKey),iv:b64(iv),ct:b64(ct)}});
+  if(r&&r.ok){toast('✅ تمام — جهاز '+q.name+' هيرجع يشتغل خلال ثواني');lg('🔑 المالك وافق على دخول جهاز '+q.name,'',{k:'in'})}else toast('ما اتبعتش: '+String((r&&(r.error||r.http))||'مفيش رد')+' — جرّب تاني',true);
+  dvStateLoad(true)}catch(e){toast('ما اتبعتش: '+String(e&&e.message||e),true)}}
+/* the app's own owner alerts (e.g. a booking saved while signed out whose date turned out taken): WhatsApp + bell, once per key */
+function dvAlert(key,what,text){try{if(window.__mcNoAuth||!db)return;waApiCall('/dev/alert',{key:String(key).replace(/[^\w|:.\-]/g,'_').slice(0,120),what,name:dvName()||'السيستم',text}).catch(()=>{})}catch(_){}}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act="dvok"],[data-act="dvgate"]');if(!a)return;if(a.dataset.act=='dvok'){if(!S.owner)return;a.disabled=true;dvApprove(a.dataset.rid,a.dataset.dev).finally(()=>{a.disabled=false})}else if(window.__mcShowGate)window.__mcShowGate()});
+addEventListener('mcnoauth',()=>{try{dvBar();dvBeat()}catch(_){}});addEventListener('mcauthback',()=>{try{dvBar();obxFlush();dvBeat()}catch(_){}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){dvBeat();dvStateLoad(true)}});
+setTimeout(()=>{dvReg();dvBeat();dvState();dvStateLoad(true);if(window.__mcNoAuth)dvBar()},20000);
+setInterval(dvReg,600e3);setInterval(dvBeat,120e3);setInterval(dvState,30e3);setInterval(()=>dvStateLoad(),60e3);setInterval(dvAsk,10e3);setInterval(()=>{if(window.__mcNoAuth)dvBar();dvOwnBar()},30e3);setTimeout(()=>dvWatchInstall(false),60e3);
+/*DEVWATCH-END*/
 setTimeout(()=>{pcBeat();setInterval(pcBeat,120e3)},8000);setInterval(pcPaint,60e3);
 function pcPaint(){try{const e=document.getElementById('pcpill');if(e)e.outerHTML=pcPill()}catch(_){}}
 function svgCalm(){if(!(typeof isMob=='function'&&isMob()))return;document.querySelectorAll('#view svg,#drawer svg,#modal svg').forEach(v=>{if(v.dataset.calm||!v.querySelector('animate,animateTransform,animateMotion')||!v.pauseAnimations)return;v.dataset.calm='1';try{v.setCurrentTime(3);v.pauseAnimations()}catch(_){}})}
@@ -3340,9 +3501,10 @@ async function wizSubmit(){const w=S.wiz;if(w.saving)return;
  {const x0=wv(w.d),ob=B.find(o=>o.id==x0.id);if(db&&x0.date&&(!ob||ob.st=='ملغي'||slotKey(ob)!=slotKey(x0))){w.saving=true;renderView();const r=await slotClaim(db,{...x0,gn:String(x0.gn||'').trim()},meName());w.saving=false;renderView();
   if(r&&r!=='ok'&&r!=='net'){const m='الفترة ال'+perN(x0.per)+'ة يوم '+x0.date+' في '+HALLS[x0.hall||'m'].n+' اتحجزت من جهاز تاني'+(r.no?' (حجز '+r.no+(r.gn?' – '+r.gn:'')+')':'')+'.';if(!S.owner){await ask('الميعاد اتحجز',m+'\nاختاري فترة أو يوم تاني.','تمام','btn-p','رجوع');return}if(!await ask('👑 الميعاد محجوز',m+'\nإنت المالك — تحفظ حجز تاني على نفس الفترة؟','احفظ برضه','btn-s','رجوع'))return;lg('👑 المالك حفظ حجز على فترة محجوزة: '+slotKey(x0)+(r.no?' مع '+r.no:''),r.no||'')}
   else if(r==='perm'){/* server rules don't cover slots/ yet: save as before the lock, no false «النت ضعيف» */try{Promise.resolve(db.doc('diag/slotperm').set({at:new Date().toISOString(),u:meName()})).catch(()=>{})}catch(_){}}
+  else if(r==='net'&&window.__mcNoAuth){/* 2026-12-14 owner: saved while the device waits for sign-in approval → «مبدئي», slot confirmed after approval; taken → owner alert */w._sp=1;w._na=1;lg('⏳ حجز اتحفظ والجهاز مستني موافقة الدخول — مستني تأكيد الميعاد: '+HALLS[x0.hall||'m'].n+' '+x0.date+' '+perN(x0.per)+' – '+String(x0.gn||''),x0.no||'');toast('الحجز اتحفظ «مبدئي» على الجهاز — هيتأكد ميعاده ويتبعت لوحده أول ما المالك يوافق على الدخول')}
   else if(r==='net'){/* 2026-12-13 owner: weak internet never blocks the save — the booking is saved «مبدئي – مستني تأكيد الميعاد» (slotPend) and slotPendTick confirms it as soon as the server answers; a taken slot → owner alert */w._sp=1;lg('⏳ حجز اتحفظ والنت ضعيف — مستني تأكيد الميعاد من السيرفر: '+HALLS[x0.hall||'m'].n+' '+x0.date+' '+perN(x0.per)+' – '+String(x0.gn||''),x0.no||'');toast('النت ضعيف — الحجز اتحفظ «مبدئي – مستني تأكيد الميعاد» وهيتأكد لوحده أول ما النت يرجع')}
   else if(r==='ok'){w._ok=1}}}
- w.saving=true;renderView();const x=wv(w.d);if(w._sp){x.slotPend=new Date().toISOString();delete x.slotClash}else if(w._ok){delete x.slotPend;delete x.slotClash}delete w._sp;delete w._ok;x.gn=x.gn.trim();x.bn=x.bn.trim();x.gp=x.gp.trim();x.bp=x.bp.trim();x.gi=x.gi.trim();x.wano=(x.wano||'').trim();
+ w.saving=true;renderView();const x=wv(w.d);if(w._sp){x.slotPend=new Date().toISOString();delete x.slotClash;if(w._na&&x.st!='ملغي'){x.slotNa=1;if(x.st&&x.st!='مبدئي')x.slotSt0=x.st;x.st='مبدئي'}}else if(w._ok){delete x.slotPend;delete x.slotClash}delete w._sp;delete w._ok;delete w._na;x.gn=x.gn.trim();x.bn=x.bn.trim();x.gp=x.gp.trim();x.bp=x.bp.trim();x.gi=x.gi.trim();x.wano=(x.wano||'').trim();
  try{const saved=B.some(o=>o.id==x.id);
   if(x.no&&w.orig&&saved){const ob=B.find(o=>o.id==x.id);if(ob&&(ob.hall||'m')!=(x.hall||'m')&&!OFF()){const hh=x.hall||'m';x.prevNo=x.no;x.no=(hh=='l'?'LM-':'MC-')+String(Math.max(0,...B.filter(o=>(o.hall||'m')==hh).map(o=>+String(o.no||'').slice(3)||0))+1).padStart(4,'0')}}
   if(!x.no&&OFF()){const hh=x.hall||'m';SEQ.kb=(+SEQ.kb||0)+1;x.no=(hh=='l'?'LM-K':'MC-K')+String(SEQ.kb).padStart(3,'0')}
@@ -3868,7 +4030,7 @@ const GO={elc:'electricity',fls:'flash'};
 function vTsk(){if(!finB())return lockView('المهام');const all=tasks(),open=all.filter(x=>x.wk||!tkDone(x.k)),dn=all.filter(x=>!x.wk&&tkDone(x.k)),grp={};open.forEach(x=>{(grp[x.g]=grp[x.g]||[]).push(x)});
  const btns=x=>{const lk=(x.sid||x.slg)?taskLink(x):'#',wa=lk!='#'?`<a class="btn btn-s btn-sm" href="${esc(lk)}" target="_blank" rel="noopener" data-tkwa="${esc(x.k)}">${I('wa')}${x.slg?'طلب القائمة من العميل':x.sls?'إرسال إلى الدي جي':x.cfm?'التواصل مع المورد':'واتساب للمورد'}</a>`:((x.sid&&!lk.startsWith('http'))?'<span class="muted small">لا يوجد رقم للمورد — يُرجى إضافته من صفحة الموردين</span>':'');
   if(x.cus)return `<button class="btn btn-p btn-sm" data-open="${esc(x.bid)}">📞 فتح الحجز (اتصال / واتساب)</button><button class="btn btn-s btn-sm" data-act="tkdone" data-k="${esc(x.k)}">${I('check')}تم التواصل</button>`;
-  return wa+(x.clsd?`<button class="btn btn-p btn-sm" data-act="clsgo" data-d="${esc(x.clsd)}">🔐 افتح الخزنة واقفل اليوم ده</button>`:x.offd?`<button class="btn btn-p btn-sm" data-act="offdl">${I('upload')}تحميل النسخة</button>`:x.wakok?`<button class="btn btn-p btn-sm" data-act="wakok" data-ph="${esc(x.wakok)}">✓ الرقم عليه واتساب</button><button class="btn btn-s btn-sm" data-open="${esc(x.bid)}">فتح الحجز</button>`:x.frq?(S.owner?(String(x.k).startsWith('rq|')?`<button class="btn btn-p btn-sm" data-act="rqshow" data-id="${esc(x.bid)}">✏️ افتح الطلب ووافق / ارفض</button>`:`<button class="btn btn-p btn-sm" data-open="${esc(x.bid)}">فتح الحجز واتخاذ القرار</button>`):'<span class="muted small">بانتظار المالك</span>'):x.bufc?(fin()?`<button class="btn btn-p btn-sm" data-act="bufpay" data-id="${esc(x.bid)}">${I('coin')}تسجيل المبلغ المدفوع</button>`:''):x.sde?(fin()?`<button class="btn btn-p btn-sm" data-act="sdemp" data-id="${esc(x.bid)}" data-e="${esc(x.eid)}" data-a="${x.amt}">${I('coin')}تسجيل الصرف</button>`:'<span class="muted small">يُسجَّل الصرف بواسطة المالك أو المحاسبة</span>'):x.sdp?(fin()?`<button class="btn btn-p btn-sm" data-act="sdpay" data-id="${esc(x.bid)}" data-s="${esc(x.sid2)}" data-a="${x.amt}">${I('coin')}تسجيل الدفع</button>`:'<span class="muted small">يُسجَّل الدفع بواسطة المالك أو المحاسبة</span>'):x.cfm?`<button class="btn btn-p btn-sm" data-act="tkcf" data-id="${esc(x.bid)}" data-k="${esc(x.iid)}">${I('check')}أكّد المورد الحجز</button>`:x.cap?`<button class="btn btn-p btn-sm" data-act="tkcap" data-id="${esc(x.bid)}">${I('check')}تم إبلاغ كابتن الأوردر</button>`:x.slg?`<button class="btn btn-p btn-sm" data-act="tkslg" data-id="${esc(x.bid)}">${I('check')}تم استلام القائمة</button>`:x.sls?`<button class="btn btn-p btn-sm" data-act="tksls" data-id="${esc(x.bid)}">${I('check')}تم الإرسال</button>`:`<button class="btn btn-p btn-sm" data-act="tkdone" data-k="${esc(x.k)}">${I('check')}تم</button>`)+(x.prep?`<button class="btn btn-g btn-sm" data-act="store" data-id="${esc(x.bid)}">${I('print')}إذن صرف المخزن</button>`:'')+(x.go&&GO[x.go]?`<a class="btn btn-g btn-sm" href="#${GO[x.go]}">فتح الشاشة</a>`:'')};
+  return wa+(x.dva?`<button class="btn btn-p btn-sm" data-act="dvok" data-rid="${esc(x.dva)}" data-dev="${esc(x.dvd)}">✅ وافق على جهاز ${esc(x.dvn)}</button>`:x.clsd?`<button class="btn btn-p btn-sm" data-act="clsgo" data-d="${esc(x.clsd)}">🔐 افتح الخزنة واقفل اليوم ده</button>`:x.offd?`<button class="btn btn-p btn-sm" data-act="offdl">${I('upload')}تحميل النسخة</button>`:x.wakok?`<button class="btn btn-p btn-sm" data-act="wakok" data-ph="${esc(x.wakok)}">✓ الرقم عليه واتساب</button><button class="btn btn-s btn-sm" data-open="${esc(x.bid)}">فتح الحجز</button>`:x.frq?(S.owner?(String(x.k).startsWith('rq|')?`<button class="btn btn-p btn-sm" data-act="rqshow" data-id="${esc(x.bid)}">✏️ افتح الطلب ووافق / ارفض</button>`:`<button class="btn btn-p btn-sm" data-open="${esc(x.bid)}">فتح الحجز واتخاذ القرار</button>`):'<span class="muted small">بانتظار المالك</span>'):x.bufc?(fin()?`<button class="btn btn-p btn-sm" data-act="bufpay" data-id="${esc(x.bid)}">${I('coin')}تسجيل المبلغ المدفوع</button>`:''):x.sde?(fin()?`<button class="btn btn-p btn-sm" data-act="sdemp" data-id="${esc(x.bid)}" data-e="${esc(x.eid)}" data-a="${x.amt}">${I('coin')}تسجيل الصرف</button>`:'<span class="muted small">يُسجَّل الصرف بواسطة المالك أو المحاسبة</span>'):x.sdp?(fin()?`<button class="btn btn-p btn-sm" data-act="sdpay" data-id="${esc(x.bid)}" data-s="${esc(x.sid2)}" data-a="${x.amt}">${I('coin')}تسجيل الدفع</button>`:'<span class="muted small">يُسجَّل الدفع بواسطة المالك أو المحاسبة</span>'):x.cfm?`<button class="btn btn-p btn-sm" data-act="tkcf" data-id="${esc(x.bid)}" data-k="${esc(x.iid)}">${I('check')}أكّد المورد الحجز</button>`:x.cap?`<button class="btn btn-p btn-sm" data-act="tkcap" data-id="${esc(x.bid)}">${I('check')}تم إبلاغ كابتن الأوردر</button>`:x.slg?`<button class="btn btn-p btn-sm" data-act="tkslg" data-id="${esc(x.bid)}">${I('check')}تم استلام القائمة</button>`:x.sls?`<button class="btn btn-p btn-sm" data-act="tksls" data-id="${esc(x.bid)}">${I('check')}تم الإرسال</button>`:`<button class="btn btn-p btn-sm" data-act="tkdone" data-k="${esc(x.k)}">${I('check')}تم</button>`)+(x.prep?`<button class="btn btn-g btn-sm" data-act="store" data-id="${esc(x.bid)}">${I('print')}إذن صرف المخزن</button>`:'')+(x.go&&GO[x.go]?`<a class="btn btn-g btn-sm" href="#${GO[x.go]}">فتح الشاشة</a>`:'')};
  return head('المهام','تُحدَّث مهام اليوم تلقائيًا — '+today())+(open.length?Object.keys(grp).map(g=>`<div class="card" style="margin-bottom:16px"><div class="sech"><h2 class="sec" style="font-size:20px">${esc(g.replace(/^[^؀-ۿa-zA-Z]+/,''))}</h2><span class="muted small">${grp[g].length}</span></div>${grp[g].map(x=>`<div class="task"><div><b>${esc(x.t)}</b>${x.urg?' <span class="bd p-unpaid">عاجل</span>':''}<div class="muted small">${x.s}</div>${x.wk?`<div class="money" style="margin-top:8px">${x.days.map(z=>`<div class="r"><span>${esc(z.wd+' '+z.d+' – '+z.h)}</span><span class="small">${esc(z.it.join(' • '))}</span></div>`).join('')}</div>`:''}</div><div class="acts2" style="margin-top:8px">${btns(x)}</div></div>`).join('')}</div>`).join(''):`<div class="card">${empty('check','لا توجد مهام ناقصة اليوم','تمت قراءة العدادات وتجهيز المخزن وإبلاغ الموردين.')}</div>`)
  +(dn.length?`<div class="card"><details class="svc" style="background:none;border:0;padding:0"><summary>المنجَز اليوم (${dn.length})</summary>${dn.map(x=>`<div class="alr" style="cursor:default"><span class="small">${esc(x.t)} <span class="muted">– ${esc((TSK[x.k]||{}).u||'')}</span></span><button class="btn btn-g btn-sm" data-act="tkundo" data-k="${esc(x.k)}">تراجع</button></div>`).join('')}</details></div>`:'')}
 
