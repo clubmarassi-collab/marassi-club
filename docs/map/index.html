@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Marassi Map</title>
 <style>
-html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#fff}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#fff}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0}
 canvas{display:block}
-.h{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #ffd76a;border-radius:50%;background:rgba(255,215,106,.25);display:none;z-index:5;color:#000;font:bold 16px Arial;text-align:center;line-height:34px;touch-action:none}
+.h{position:absolute;width:50px;height:50px;margin:-25px 0 0 -25px;border:3px solid #ffd76a;border-radius:50%;background:rgba(255,215,106,.25);display:none;z-index:5;color:#000;font:bold 16px Arial;text-align:center;line-height:50px;font-size:20px;touch-action:none}
 .h.sel{background:#ffd76a}
-#help{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.75);border:1px solid #ffd76a;border-radius:8px;padding:8px 12px;font-size:15px;line-height:1.6;z-index:6;display:none;direction:rtl}
-body.edit .h,body.edit #help{display:block}
+#help{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;background:rgba(0,0,0,.8);border:1px solid #ffd76a;border-radius:8px;padding:8px 12px;font-size:14px;line-height:1.6;z-index:6;display:none;direction:rtl;pointer-events:none}
+#rot{position:fixed;inset:0;background:#000;color:#ffd76a;z-index:9;display:none;align-items:center;justify-content:center;text-align:center;font-size:26px;line-height:1.7;padding:20px}
+@media (orientation:portrait){#rot{display:flex}}
+body.edit .h{display:block}body.edit.hlp #help{display:block}
 #outline{position:absolute;inset:0;border:2px dashed #ffd76a;display:none;pointer-events:none}
 body.edit #outline{display:block}
 </style>
@@ -19,11 +21,8 @@ body.edit #outline{display:block}
 <body class="edit">
 <div id="stage"><canvas id="c"></canvas><div id="outline"></div></div>
 <div class="h" id="h0">1</div><div class="h" id="h1">2</div><div class="h" id="h2">3</div><div class="h" id="h3">4</div>
-<div id="help">
-<b>ظبط الماب:</b> زرار <b>OK</b> يختار ركن (1 ← 2 ← 3 ← 4)، و<b>الأسهم</b> تحرّكه لحد ما يقعد على حرف الكوشة/الحيطة.<br>
-<b>من الآيفون:</b> اسحب الدواير 1-4 بصباعك على أركان الحيطة، وبعدين <b>دبل تاب</b> ⇐ العرض يبدأ. في العرض: <b>تاب واحدة</b> = المشهد اللي بعده (14 مشهد)، <b>دبل تاب</b> = رجوع للظبط.<br>
-<span id="st"></span>
-</div>
+<div id="rot">📱↻<br>اقلب التليفون بالعرض<br><small style="font-size:16px;color:#ccc">(لو مش بيتقلب: افتح مركز التحكم وشيل قفل الدوران 🔒)</small></div>
+<div id="help"><b>اسحب الدواير 1 و2 و3 و4</b> على أركان الحيطة.<br><b>دبل تاب</b> = ابدأ العرض. في العرض: <b>تاب</b> = المشهد اللي بعده، <b>دبل تاب</b> = رجوع للظبط.</div>
 <script>
 (function(){
 var W=854,H=480; // content size (Nebula Apollo native 854x480)
@@ -32,10 +31,14 @@ var NAMES=q.n||'العريس ❤ العروسة';
 var HALL=q.h||'Marassi Club';
 var c=document.getElementById('c'),x=c.getContext('2d'),stage=document.getElementById('stage');
 c.width=W;c.height=H;stage.style.width=W+'px';stage.style.height=H+'px';
-var KEY='mcmap1';
+var KEY='mcmap2';
 var vw=window.innerWidth,vh=window.innerHeight;
 var P;try{P=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!P||P.length!=4)P=[[vw*.1,vh*.1],[vw*.9,vh*.1],[vw*.9,vh*.9],[vw*.1,vh*.9]];
+function dflt(){vw=window.innerWidth;vh=window.innerHeight;return[[vw*.15,vh*.15],[vw*.85,vh*.15],[vw*.85,vh*.85],[vw*.15,vh*.85]]}
+function clampP(){var m=30,w=window.innerWidth,h=window.innerHeight,bad=false;P.forEach(function(p){if(p[0]<m||p[1]<m||p[0]>w-m||p[1]>h-m)bad=true;p[0]=Math.max(m,Math.min(w-m,p[0]));p[1]=Math.max(m,Math.min(h-m,p[1]))});return bad}
+if(!P||P.length!=4)P=dflt();clampP();
+var hlpT=Date.now();setInterval(function(){document.body.classList.toggle('hlp',Date.now()-hlpT<5000)},500);
+window.addEventListener('resize',function(){setTimeout(function(){if(window.innerWidth>window.innerHeight){if(clampP()&&P[0][0]==30&&P[2][0]==window.innerWidth-30)P=dflt();clampP();save();apply()}},300)});
 var sel=0,edit=true,scene=+(q.s||0)||0,NS=14,lblT=0;function showLbl(){lblT=Date.now()}
 var hs=[0,1,2,3].map(function(i){return document.getElementById('h'+i)});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
@@ -50,8 +53,8 @@ function apply(){
  var m=[t[0],t[3],0,t[6],t[1],t[4],0,t[7],0,0,1,0,t[2],t[5],0,t[8]];
  var str='matrix3d('+m.join(',')+')';stage.style.webkitTransform=str;stage.style.transform=str;
  hs.forEach(function(h,i){h.style.left=P[i][0]+'px';h.style.top=P[i][1]+'px';h.className='h'+(edit&&i==sel?' sel':'')});
- document.body.className=edit?'edit':'';
- document.getElementById('st').textContent=edit?('الركن المختار: '+(sel+1)):'';
+ document.body.classList.toggle('edit',edit);
+ 
 }
 apply();
 var step=4,last=0;
@@ -71,13 +74,13 @@ document.addEventListener('keydown',function(e){
 });
 // touch / mouse drag fallback
 hs.forEach(function(h,i){
- function mvT(ev){var t=ev.touches?ev.touches[0]:ev;P[i]=[t.clientX,t.clientY];apply();ev.preventDefault()}
+ function mvT(ev){var t=ev.touches?ev.touches[0]:ev;P[i]=[t.clientX,t.clientY];clampP();apply();ev.preventDefault()}
  function up(){save();document.removeEventListener('mousemove',mvT);document.removeEventListener('touchmove',mvT)}
  function dn(ev){sel=i;apply();document.addEventListener('mousemove',mvT);document.addEventListener('touchmove',mvT,{passive:false});document.addEventListener('mouseup',up,{once:true});document.addEventListener('touchend',up,{once:true});ev.preventDefault()}
  h.addEventListener('mousedown',dn);h.addEventListener('touchstart',dn,{passive:false});
 });
-document.addEventListener('dblclick',function(){edit=!edit;if(!edit){save();goFull()}apply()});
-var lastTap=0;document.addEventListener('touchend',function(ev){var n=Date.now();if(n-lastTap<350){edit=!edit;if(!edit)save();apply();lastTap=0;return}lastTap=n;
+document.addEventListener('dblclick',function(){if('ontouchend' in window)return;edit=!edit;if(!edit){save();goFull()}apply()});
+var lastTap=0;document.addEventListener('touchend',function(ev){var n=Date.now();if(ev.target&&ev.target.className&&String(ev.target.className).indexOf('h')==0){lastTap=0;return}if(n-lastTap<350){edit=!edit;if(!edit)save();else hlpT=Date.now();apply();lastTap=0;return}lastTap=n;
  setTimeout(function(){if(lastTap==n&&!edit){scene=(scene+1)%NS;showLbl()}},360)});
 document.addEventListener('click',function(ev){if(!('ontouchend' in window)&&!edit){scene=(scene+1)%NS;showLbl()}});
 function goFull(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;try{f&&f.call(d)}catch(e){}}
