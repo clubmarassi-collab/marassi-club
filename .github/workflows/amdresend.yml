@@ -1,0 +1,39 @@
+name: Amendment resend
+# Resend one booking's contract + amendment(s) once to the groom (manual run). Backs up the booking doc first; prints codes only.
+on:
+  workflow_dispatch:
+    inputs:
+      no:
+        description: "Booking no (MC-0000 / LM-0000)"
+        required: true
+      am:
+        description: "Amendment numbers, comma (e.g. 2)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  amdresend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup booking, then awQ3
+        working-directory: tools/amdresend
+        env:
+          NO: ${{ inputs.no }}
+          AM: ${{ inputs.am }}
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          node amdresend.mjs "booking-before-amdresend-$STAMP.json" "$NO" "$AM" > res.json
+          gzip -9 "booking-before-amdresend-$STAMP.json"
+          gcloud storage cp "booking-before-amdresend-$STAMP.json.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f booking-before-amdresend-*.json.gz
+          cat res.json
+          python3 -c "import json;d=json.load(open('res.json'));print('::notice title=amdresend::'+json.dumps(d,ensure_ascii=False))"
