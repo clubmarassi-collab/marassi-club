@@ -16,9 +16,9 @@ await db.runTransaction(async (tx) => {
   if (typeof raw !== 'string') throw new Error('costs/ntf has no j');
   writeFileSync(out, JSON.stringify({ path: 'costs/ntf', data: s.data(), at: new Date().toISOString() }));
   const N = JSON.parse(raw);
-  if (!N.mrep || !N.mrep.on) throw new Error('report is off');
+  if (!N.mrep || !(N.mrep.on || N.mrep.on2)) throw new Error('report is off');
   const old = N.mrep.rs; N.mrep = Object.assign({}, N.mrep, { rs2: { d, id, ts: new Date().toISOString() } }); if (old) delete N.mrep.rs; // rs = older code's field; drop it so an un-updated PC can't resend the old picture
   tx.set(ref, { j: JSON.stringify(N) }, { merge: true });
 });
 const N = JSON.parse((await ref.get()).data().j);
-console.log(JSON.stringify({ resend_day: N.mrep.rs2.d, resend_id: N.mrep.rs2.id, old_rs_left: !!N.mrep.rs, report_on: !!N.mrep.on, already_resent: !!N['mrepr|' + id] }));
+console.log(JSON.stringify({ resend_day: N.mrep.rs2.d, resend_id: N.mrep.rs2.id, old_rs_left: !!N.mrep.rs, report_on: !!(N.mrep.on || N.mrep.on2), already_resent: !!N['mrepr|' + id] }));
