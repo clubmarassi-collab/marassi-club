@@ -1,0 +1,23 @@
+name: Supplier numbers confirm (one-time)
+on:
+  push:
+    branches: [claude/project-thread-68d04s]
+    paths: ['tools/suppend/confirm.mjs']
+permissions:
+  contents: read
+jobs:
+  confirm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Confirm
+        working-directory: tools/suppend
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          r=$(node confirm.mjs 2>&1 | tail -1); echo "::notice title=confirm::$r"
