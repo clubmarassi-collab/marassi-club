@@ -5179,7 +5179,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797209222;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797209509;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devId().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -5756,14 +5756,15 @@ async function awTick(){if(AWBUSY||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(type
   A refused post (e.g. kind 'report' not in the Worker's ALLOWED_KINDS) is retried every 30 min for 3 days, not dropped.
   Sent once per day (NTF['mrep|'+D]); an edit of the closing later is not re-sent. Worker idem 'mrep|D' stops doubles between owner devices. */
 const MREP_TPL='marassi_daily_report';
-const mrepOn=()=>!!(NTF&&NTF.mrep&&NTF.mrep.on);
+/* owner order 2026-12-14 «متروحش غلط تاني ولا مقصوصة ولا القديمة»: the switch is mrep.on2 — older app copies only know mrep.on (now 0), so they can never send */
+const mrepOn=()=>!!(NTF&&NTF.mrep&&NTF.mrep.on2);
 const mrepTo=()=>dg((NTF&&NTF.mrep&&NTF.mrep.to)||CFG.tel||'');
 function mrepHtml(D){/* owner 2026-12-13 «ليه مش مفصّل»: every movement of the day, like «💰 الوارد والمنصرف» in تقرير يوم (drMoney). Display only — same insAll/outsAll/CUS/HOME/TRF/drawerCash/cusBal/chBal figures. */
  const sum=L=>L.reduce((t,x)=>t+(+x.a||0),0),P0=addD(D,-1);
  const I0=mergeSp(insAll().filter(x=>x.d==D)).sort((a,c)=>String(a.ts||'').localeCompare(c.ts||'')),O0=outsAll().filter(x=>x.d==D).sort((a,c)=>String(a.ts||'').localeCompare(c.ts||''));
  const F='font-family:Tahoma,Arial,sans-serif',TD='padding:6px 6px;border-top:1px solid #e5e0d6;vertical-align:top',AM='white-space:nowrap;font-weight:bold;direction:ltr;text-align:left',
   Sec=(h,body,c)=>'<div style="border:2px solid '+(c||'#b69a6a')+';border-radius:10px;margin:0 0 14px;overflow:hidden"><div style="padding:8px 12px;background:#f5efe3;font-size:20px;font-weight:bold">'+h+'</div>'+body+'</div>',
-  R=(t,a,st)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 12px;font-size:18px;border-top:1px solid #eee;'+(st||'')+'"><span>'+t+'</span><b dir="ltr" style="white-space:nowrap">'+money(a)+'</b></div>',
+  R=(t,a,st)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 12px;font-size:18px;border-top:1px solid #eee;'+(st||'')+'"><span>'+t+'</span><b data-amt dir="ltr" style="white-space:nowrap">'+money(a)+'</b></div>',
   T=(t,a)=>R(t,a,'font-weight:bold;background:#fafafa'),E=t=>'<div style="padding:7px 12px;font-size:16px;color:#777;border-top:1px solid #eee">'+t+'</div>',
   whr=(x,o)=>(x.mt||'cash')!='cash'?(PAYM[x.mt]||x.mt):(o&&x.fs?'كاش — خزنة المكتب':'كاش — المحاسبة'),
   bk=x=>{const b=x.ref&&B.find(z=>z.no==x.ref);return b?drBkT(b)+(x.both&&x.ref2?' + '+x.ref2:''):((x.who||'')+(x.ref?' — '+refW(x.ref):''))};
@@ -5780,7 +5781,7 @@ function mrepHtml(D){/* owner 2026-12-13 «ليه مش مفصّل»: every movem
   if(x.no)L.push('إيصال '+x.no+(x.no2?' + '+x.no2:''));if(x.u)L.push('سجّلها '+x.u);return L.join(' · ')};
  const TH='padding:4px 5px;color:#777;font-size:14px;white-space:nowrap';
  /* owner 2026-12-14: Mahmoud got the picture cut on the left (1100px page in an 820px render box) — amounts lost. Now 780px wide, one block per movement: amount on the left of the first line, everything else under it. Plain divs (app table CSS added borders). */
- const tbl=(L,o)=>L.map(x=>'<div style="border-top:1px solid #e5e0d6;padding:8px 12px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font-size:17px"><b>'+esc(typ(x,o))+'</b>'+(nam(x,o)?' — <b>'+esc(nam(x,o))+'</b>':'')+'</span><b dir="ltr" style="white-space:nowrap;font-size:18px;color:'+(o?'#b3261e':'#1e7b34')+'">'+(o?'−':'+')+esc(money(x.a))+'</b></div><div style="font-size:14px;color:#555;margin-top:3px">'+esc(dd(x.d))+' الساعة '+esc(x.ts?drHM(x.ts):'—')+' · '+esc(whr(x,o))+(bay(x,o)?' · '+esc(bay(x,o)):'')+'</div></div>').join('');
+ const tbl=(L,o)=>L.map(x=>'<div style="border-top:1px solid #e5e0d6;padding:8px 12px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font-size:17px"><b>'+esc(typ(x,o))+'</b>'+(nam(x,o)?' — <b>'+esc(nam(x,o))+'</b>':'')+'</span><b data-amt dir="ltr" style="white-space:nowrap;font-size:18px;color:'+(o?'#b3261e':'#1e7b34')+'">'+(o?'−':'+')+esc(money(x.a))+'</b></div><div style="font-size:14px;color:#555;margin-top:3px">'+esc(dd(x.d))+' الساعة '+esc(x.ts?drHM(x.ts):'—')+' · '+esc(whr(x,o))+(bay(x,o)?' · '+esc(bay(x,o)):'')+'</div></div>').join('');
  const grp=L=>{const g={};L.forEach(x=>{const k=(x.cat=='مرتب شهري'||x.cat=='يومية')?(kind(x)||x.cat):(x.cat||'—');g[k]=(g[k]||0)+(+x.a||0)});return Object.entries(g).sort((a,c)=>c[1]-a[1]).map(([k,v])=>R(esc(k),v)).join('')};
  const byMt=(L,o)=>{const m={};L.forEach(x=>{const k=whr(x,o);m[k]=(m[k]||0)+(+x.a||0)});return Object.keys(m).map(k=>esc(k)+' '+money(m[k])).join(' · ')};
  const mv=[];CUS.filter(x=>x.d==D&&!x.pend).forEach(x=>mv.push(x.k=='out'?['المحاسبة ورّدت كاش لخزنة المكتب',x.a,(x.u?'سجّلها '+x.u:'')+(x.ts?' · الساعة '+drHM(x.ts):'')]:['خزنة المكتب سلّمت كاش للمحاسبة',x.a,(x.u?'سجّلها '+x.u:'')+(x.ts?' · الساعة '+drHM(x.ts):'')]));
@@ -5802,9 +5803,14 @@ function mrepHtml(D){/* owner 2026-12-13 «ليه مش مفصّل»: every movem
  return h+'<div style="text-align:center;color:#777;font-size:14px;margin-top:8px">بالتاريخ المكتوب على كل حركة · اتعمل تلقائي بعد حفظ إقفال اليوم'+(cl&&cl.u?' · '+esc(cl.u):'')+'</div></div>'}
 let MREPBUSY=false,MREPNEXT=0,MREPSAVED=0;
 /* render once and post to the Worker → 'queued' | 'retry' | 'fail' */
+/* self-check before any picture leaves: nothing wider than the page, every amount fully inside it, the totals present → '' ok, else the reason */
+function mrepCheck(el){try{const R=el.getBoundingClientRect();if(el.scrollWidth>782)return 'wide '+el.scrollWidth;const A=[...el.querySelectorAll('[data-amt]')];if(A.length<8)return 'few amounts '+A.length;
+ for(const a of A){const r=a.getBoundingClientRect();if(r.width<8||r.left<R.left-1||r.right>R.right+1)return 'amount outside '+Math.round(r.left-R.left)+'/'+Math.round(r.right-R.left)}
+ if(!/الصافي/.test(el.textContent)||!/خزنة المكتب/.test(el.textContent))return 'missing totals';return ''}catch(e){return 'check error'}}
 async function mrepRender(html){const PR=$('#pr');if(!PR||PR.className.includes('show')||!window.html2canvas)return null;
  PR.style.cssText='position:fixed;left:0;top:0;width:780px;height:auto;overflow:visible;z-index:-5;padding:0;background:#fff;direction:rtl';PR.className='show';PR.innerHTML='<div class="ct" style="width:780px;padding:0;margin:0">'+html+'</div>';
- try{await new Promise(r=>setTimeout(r,300));PR.scrollTo(0,0);const el=PR.querySelector('.ct');const cv=await html2canvas(el,{scale:1.6,backgroundColor:'#ffffff',scrollX:0,scrollY:0,width:780,windowWidth:780});return [await new Promise(r=>cv.toBlob(r,'image/png'))].filter(Boolean)}finally{PR.className='';PR.innerHTML='';PR.style.cssText=''}}
+ try{await new Promise(r=>setTimeout(r,300));PR.scrollTo(0,0);const el=PR.querySelector('.ct');const bad=mrepCheck(el);if(bad){awDiag('mrep.bad',bad);return null}
+ const cv=await html2canvas(el,{scale:1.6,backgroundColor:'#ffffff',scrollX:0,scrollY:0,width:780,windowWidth:780});if(Math.abs(cv.width-Math.round(780*1.6))>2||cv.height<400){awDiag('mrep.bad','canvas '+cv.width+'x'+cv.height);return null}return [await new Promise(r=>cv.toBlob(r,'image/png'))].filter(Boolean)}finally{PR.className='';PR.innerHTML='';PR.style.cssText=''}}
 async function mrepSend(D,to,test,idem){const imgs=await mrepRender(mrepHtml(D));if(!imgs||!imgs.length)return 'retry';
  return await waApiPost({idem:idem||(test?('mrept|'+D+'|'+Date.now().toString(36)):('mrep|'+D)),to,kind:'report',ref:'report '+D,name:MREP_TPL,body:[nD(D)],imgs})}
 setInterval(async()=>{if(MREPBUSY||Date.now()<MREPNEXT)return;try{if(!S.ready||!S.owner||OFF()||!db||!mrepOn())return;
@@ -5829,7 +5835,7 @@ document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=
  const on=k=='mrepon',to=mrepTo();
  if(on&&to.length<10){toast('اكتب رقم محمود الأول',true);return}
  if(!await ask(on?'تشغّل تقرير اليوم لمحمود؟':'تقفل تقرير اليوم؟',on?'بعد كل «إقفال يوم» هيتبعت تقرير على '+to+' من الرقم الرسمي. بيبدأ من إقفال النهارده.':'مفيش تقرير هيتبعت.',on?'شغّل':'اقفل',on?'btn-p':'btn-dd','لأ'))return;
- try{NTF.mrep=Object.assign({},NTF.mrep||{},{on:on?1:0,ts:new Date().toISOString()},on?{from:today()}:{});await sv('ntf',NTF);toast(on?'✅ اشتغل':'⏸️ اتقفل');try{refresh()}catch(_){}}catch(x){toast('ما اتحفظش — جرّب تاني',true)}});
+ try{NTF.mrep=Object.assign({},NTF.mrep||{},{on:0,on2:on?1:0,ts:new Date().toISOString()},on?{from:today()}:{});await sv('ntf',NTF);toast(on?'✅ اشتغل':'⏸️ اتقفل');try{refresh()}catch(_){}}catch(x){toast('ما اتحفظش — جرّب تاني',true)}});
 /*MREP-END*/
 function officeHours(d){const m=+(String(d||today()).slice(5,7));return (m>=5&&m<=10)?'من 4 العصر لحد 11 بالليل':'من 4 العصر لحد 10 بالليل'}
 function flReadyText(b){return ['مبروك يا أستاذ '+(b.gn||'')+' 🌹','','فلاشة تصوير فرحكم وصلت '+HALLS[b.hall||'m'].n+' وجاهزة للاستلام.','تقدر تستلمها من مكتب القاعة يومياً '+officeHours()+'.','','ملحوظة: المصوّر بيحتفظ بنسخة لمدة شهر من الفرح بس — انسخوا الفلاشة أول ما تستلموها.',(CFG.wa?'للتواصل: '+CFG.wa:''),'Marassi Club & Lamour'].filter(x=>x!=='').join('\n')}
