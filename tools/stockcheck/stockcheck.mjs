@@ -15,7 +15,7 @@ const LIST = ['home', 'ads', 'sup', 'emp', 'bsv', 'usr', 'fix', 'exg', 'elc', 'a
 const html = fs.readFileSync('../../index.html', 'utf8').split('\n');
 const at = html.findIndex((s) => s.startsWith('const PKI=it=>'));
 if (at < 0) throw new Error('PKI not found');
-html.splice(at + 1, 0, 'window.__T={stock,needOf,stockStart,today,PKI,getB:()=>B,getSUP:()=>SUP,getADJ:()=>ADJ};');
+html.splice(at + 1, 0, 'window.__T={MQ,stock,needOf,stockStart,today,PKI,getB:()=>B,getSUP:()=>SUP,getADJ:()=>ADJ};');
 fs.writeFileSync('/tmp/st.html', html.join('\n').replace('<head>', '<head><script>window.claude={};</script>'));
 const br = await chromium.launch();
 const pg = await br.newPage();
@@ -29,6 +29,7 @@ const r = await pg.evaluate(() => { const T = window.__T, o = { today: T.today()
     const used = T.getB().filter((b) => b.st != 'ملغي' && st && b.date >= st && b.date <= T.today()).map((b) => [b.date, b.no, +T.needOf(b)[it] || 0]).filter((x) => x[2]).sort();
     const next = T.getB().filter((b) => b.st != 'ملغي' && b.date > T.today()).map((b) => [b.date, b.no, +T.needOf(b)[it] || 0]).filter((x) => x[2]).sort().slice(0, 8);
     o[it] = { ...s, start: st, per: pk.per, packs: s.bal / pk.per, buys: buys.sort(), adj, used, next }; });
+  o.meals = T.getB().filter((b) => b.st != 'ملغي' && b.date >= '2026-12-01' && b.date <= '2027-01-01').map((b) => [b.date, b.no, JSON.stringify(T.MQ(b)), +b.wat || 0, +b.cans || 0]).sort();
   return o; });
 await br.close();
 console.log(JSON.stringify(r, null, 1));
