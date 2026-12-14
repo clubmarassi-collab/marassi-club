@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'on | off | on2'
+        description: 'on | off | on2 | pdf1 | pdf0'
         required: false
         default: 'on'
 permissions:

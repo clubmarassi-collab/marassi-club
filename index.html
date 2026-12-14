@@ -1939,7 +1939,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
     set: v => ref.set(v),
     update: v => ref.update(v),
     delete: () => ref.delete(),
-    get: async () => wrapDoc(await ref.get()),
+    get: async o => wrapDoc(await (o ? ref.get(o) : ref.get())),   // {source:'server'} reaches Firestore (the merge of a waited save needs the real server copy)
     onSnapshot: (cb, er) => ref.onSnapshot(d => cb(wrapDoc(d)), er)
   });
   function dbShim(fs) {
@@ -4945,8 +4945,8 @@ async function waSentImg(k){const v=NTF[k];if(!v)return;const[,sid,ym]=k.split('
 /* owner 2026-12-13: Mahmoud's report shows here (owner-only screen; no log line, staff read the log). The picture is rebuilt from today's figures. */
 /* owner 2026-12-14: 🖼️ shows the EXACT picture that goes to Mahmoud (same mrepRender), so he approves it before any send */
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=mrepimg]');if(!a||!S.owner)return;e.preventDefault();e.stopPropagation();try{closeModal(false)}catch(_){}
- toast('بيجهّز الصورة…');let im=null;try{im=await mrepRender(mrepHtml(a.dataset.d))}catch(_){}if(!im||!im[0]){toast('معرفتش أطلّع الصورة — جرّب تاني',true);return}const url=URL.createObjectURL(im[0]);
- modal(`<h2 id="mttl">🖼️ تقرير يوم ${esc(nD(a.dataset.d))}</h2><p class="muted small" style="margin:0 0 10px">دي بالظبط الصورة اللي بتتبعت لمحمود.</p><img src="${url}" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line2)"><div class="mact"><a class="btn btn-s" href="${url}" download="${esc('تقرير-'+a.dataset.d+'.png')}">⬇️ تحميل</a><button type="button" class="btn btn-s" data-act="wasent">رجوع</button></div>`)},true);
+ toast('بيجهّز الصورة…');let im=null;try{im=await mrepRender(mrepHtml(a.dataset.d))}catch(_){}if(!im||!im[0]){toast('معرفتش أطلّع الصورة — جرّب تاني',true);return}const url=URL.createObjectURL(im[0]);let pu='';try{const pf=await mrepPdf(im[0],im.cuts);if(pf)pu=URL.createObjectURL(pf)}catch(_){}
+ modal(`<h2 id="mttl">🖼️ تقرير يوم ${esc(nD(a.dataset.d))}</h2><p class="muted small" style="margin:0 0 10px">دي بالظبط الصورة اللي بتتبعت لمحمود${mrepPdfOn()?' (بتتبعت PDF — دوس 📄 PDF تشوفه)':''}.</p><img src="${url}" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line2)"><div class="mact"><a class="btn btn-s" href="${url}" download="${esc('تقرير-'+a.dataset.d+'.png')}">⬇️ تحميل</a>${pu?`<a class="btn btn-s" href="${pu}" target="_blank" download="${esc('تقرير-'+a.dataset.d+'.pdf')}">📄 PDF</a>`:''}<button type="button" class="btn btn-s" data-act="wasent">رجوع</button></div>`)},true);
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act=wasent],[data-act=wasimg]');if(!a)return;e.preventDefault();e.stopPropagation();if(!S.owner)return;if(a.dataset.act=='wasent')waSentModal();else waSentImg(a.dataset.k)},true);
 function bellModal(){const L=bellList().slice(0,100),s=bellSeen();modal(`<h2 id="mttl">${I('bell')} الإشعارات</h2><p class="muted small" style="margin:0 0 10px">الحجوزات والدفعات والمصروفات اللي عملتها نسمة أو غادة، وكل حاجة اتبعتت على الواتساب (عقد، إيصال، طلبية مورد). دوس على أي إشعار يفتحلك تفاصيله والصورة.</p><button type="button" class="btn btn-s" data-act="wasent" style="width:100%;justify-content:center;margin:0 0 12px">📲 الرسايل اللي اتبعتت على الواتساب + صور الطلبيات</button>${L.length?L.map((l,ix)=>`<button type="button" class="alr nrow ${!s||String(l.t)>s?'new':''}" data-nt="${esc(l.t)}" ${ix?'':'autofocus'}><span><i class="ldot ${BELLK[l.n.k]||'lg-oth'}"></i><b>${esc(l.n.ti||'')}</b><br><span class="small">${esc(l.n.bd||l.a||'')}</span><br><span class="muted small">${esc(DT(l.t))}</span></span></button>`).join(''):'<p class="muted">لسه مفيش إشعارات.</p>'}<div class="mact"><button class="btn btn-dk" data-act="mno">تمام</button></div>`);try{if(L.length)localStorage.setItem('mc2bell',String(L[0].t))}catch(e){}paintBell()}
 document.addEventListener('click',e=>{const r=e.target.closest('.nrow[data-nt]');if(r&&S.owner){const l=bellList().find(x=>String(x.t)==r.dataset.nt);if(l)bellGo(l)}});
@@ -5502,7 +5502,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\nforeach($x in $j){if(\"$($x.JobStatus)\" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}\n'PRINTED '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797285731;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797287386;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devKey().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -5893,7 +5893,7 @@ function waApiFoot(){return '<div style="margin-top:12px;padding:8px 10px;border
 async function waJpeg(blob){const u=URL.createObjectURL(blob);try{const im=await new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=x;i.src=u});const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0);let q=0.9,d=c.toDataURL('image/jpeg',q);while(d.length>6.5e6&&q>0.55){q-=0.1;d=c.toDataURL('image/jpeg',q)}return d.split(',')[1]}finally{URL.revokeObjectURL(u)}}
 async function waApiCall(path,body){const c=waApiCfg(),tk=(await fbTok())||c.key;if(!tk)return {ok:false,retryable:true,error:'not signed in'};try{const r=await tmo(fetch(c.url+path,{method:body?'POST':'GET',headers:Object.assign({authorization:'Bearer '+tk},body?{'content-type':'application/json'}:{}),body:body?JSON.stringify(body):undefined}),60000);let j=null;try{j=await r.json()}catch(_){}return Object.assign({http:r.status},j||{ok:false,error:'bad reply '+r.status})}catch(e){return {ok:false,retryable:true,error:String(e&&(e.message||e.code)||e)}}}
 /* the PC that saved: render once, post every page in one /enqueue → 'queued' | 'retry' | 'fail' */
-async function waApiPost(o){const items=[];for(let i=0;i<o.imgs.length;i++){const b64=await waJpeg(o.imgs[i]);items.push({idem:(o.idem+'|p'+(i+1)).slice(0,200),grp:o.idem,to:o.to,kind:o.kind,ref:String(o.ref||'').slice(0,60),msg:Object.assign({type:'template',name:o.name,lang:'ar',header_image:{b64,mime:'image/jpeg'}},o.body&&o.body.length?{body:o.body}:{})})}
+async function waApiPost(o){const items=[];/* owner 2026-12-15: Mahmoud's report goes as ONE PDF (document header); o.imgs are only the checked pages */if(o.doc&&o.doc.blob){const b64=await new Promise((r,x)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=x;f.readAsDataURL(o.doc.blob)});items.push({idem:(o.idem+'|p1').slice(0,200),grp:o.idem,to:o.to,kind:o.kind,ref:String(o.ref||'').slice(0,60),msg:Object.assign({type:'template',name:o.name,lang:'ar',header_doc:{b64,mime:'application/pdf',filename:o.doc.filename||'report.pdf'}},o.body&&o.body.length?{body:o.body}:{})})}else for(let i=0;i<o.imgs.length;i++){const b64=await waJpeg(o.imgs[i]);items.push({idem:(o.idem+'|p'+(i+1)).slice(0,200),grp:o.idem,to:o.to,kind:o.kind,ref:String(o.ref||'').slice(0,60),msg:Object.assign({type:'template',name:o.name,lang:'ar',header_image:{b64,mime:'image/jpeg'}},o.body&&o.body.length?{body:o.body}:{})})}
  const r=await waApiCall('/enqueue',{items});const st=(r.items||[]).map(x=>x.status).join(',');
  awDiag('api.enq',String(o.ref||'')+' '+items.length+'p '+(r.ok?'ok':((r.http||'')+' '+(st||'')+' '+String(r.error||'')).slice(0,90)));
  if(r.ok)return 'queued';if(r.retryable||r.http==423||r.http==401||!r.http||r.http>=500||(r.items||[]).some(x=>x.status=='retry'))return 'retry';return 'fail'}
@@ -6023,7 +6023,7 @@ setInterval(()=>{if(S&&S.ready&&SUP&&SUP.length&&!SUPPH)SUPPH=obxSupSnap()},5e3)
 /* Worker bell lines (failed / waiting / not delivered / 22:00 summary / 09:00 self-check) → the owner's bell, with the same fix buttons */
 /* owner review: every Worker line (messages AND devices) shows in the bell itself; plus one line if the Worker on Cloudflare is still the old one */
 let OBXOLD=null;try{OBXOLD=JSON.parse(localStorage.getItem('mcobxold')||'null')}catch(_){}
-async function obxWorkerVer(){try{if(!S.owner||!db||OFF())return;const c=waApiCfg();if(!c||!c.url)return;const r=await tmo(fetch(c.url+'/health',{cache:'no-store'}),15000);let j=null;try{j=await r.json()}catch(_){}
+async function obxWorkerVer(){try{if(!S.owner||!db||OFF())return;const j=await waApiCall('/health');if(!j||!j.http||j.http==401||j.http>=500||j.retryable)return;/* no answer / not signed in → say nothing */
  const old=!(j&&j.v==WORKER_NEED);
  if(old&&!OBXOLD){OBXOLD={t:new Date().toISOString(),v:String((j&&j.v)||'قديم')};localStorage.setItem('mcobxold',JSON.stringify(OBXOLD));try{bellCheck()}catch(_){}}
  else if(!old&&OBXOLD){OBXOLD=null;localStorage.removeItem('mcobxold')}}catch(_){}}
@@ -6220,7 +6220,18 @@ async function awTick(){if(AWBUSY||DESK_SEND_OFF||(typeof WKQBUSY!='undefined'&&
   Switch NTF.mrep.on — default OFF. NTF.mrep.to = Mahmoud's number (default CFG.tel). NTF.mrep.from = first day to send (the day it was switched on).
   A refused post (e.g. kind 'report' not in the Worker's ALLOWED_KINDS) is retried every 30 min for 3 days, not dropped.
   Sent once per day (NTF['mrep|'+D]); an edit of the closing later is not re-sent. Worker idem 'mrep|D' stops doubles between owner devices. */
-const MREP_TPL='marassi_daily_report';
+const MREP_TPL='marassi_daily_report';const MREP_TPL_PDF='marassi_daily_report_pdf';/* switch NTF.mrep.pdf=1 only after Meta approves this template */
+const mrepPdfOn=()=>!!(NTF&&NTF.mrep&&NTF.mrep.pdf);
+/* owner 2026-12-15 «بي دي اف علشان ينزل ويشوف كل حاجة من غير ما يكبّر»: the SAME checked picture as a PDF at phone width.
+   One long page (scrolls like a chat, nothing cut). Only if it is taller than a PDF page can be, it is split ONLY at a line boundary (cuts from mrepRender), never through a line.
+   Check: every page is the full picture width and the pages add up to the whole picture height — else null (nothing sent). */
+async function mrepPdf(png,cuts){if(!png||!window.jspdf)return null;const u=URL.createObjectURL(png);try{const im=await new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=x;i.src=u});
+ const W=im.width,H=im.height,PW=595,MAXP=Math.floor(14000*W/PW),C=(cuts||[]).filter(y=>y>0&&y<H).sort((a,b)=>a-b),parts=[];let y=0;
+ while(y<H){let e=Math.min(H,y+MAXP);if(e<H){const c=C.filter(z=>z>y+200&&z<=e).pop();if(!c)return null;e=c}parts.push([y,e]);y=e}
+ if(parts.reduce((t,p)=>t+(p[1]-p[0]),0)!==H)return null;
+ const {jsPDF}=window.jspdf;let pdf=null;for(const [a,b] of parts){const h=b-a,sl=document.createElement('canvas');sl.width=W;sl.height=h;const g=sl.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,h);g.drawImage(im,0,a,W,h,0,0,W,h);
+  if(sl.width!==W)return null;const ph=h*PW/W,o=ph>PW?'p':'l';if(!pdf)pdf=new jsPDF({orientation:o,unit:'pt',format:[PW,ph],compress:true});else pdf.addPage([PW,ph],o);pdf.addImage(sl.toDataURL('image/jpeg',.9),'JPEG',0,0,PW,ph)}
+ const n=pdf.getNumberOfPages();if(n!==parts.length)return null;const b=pdf.output('blob');b.pages=n;return b}catch(e){awDiag('mrep.pdf',String(e&&e.message||e));return null}finally{URL.revokeObjectURL(u)}}
 /* owner order 2026-12-14 «متروحش غلط تاني ولا مقصوصة ولا القديمة»: the switch is mrep.on2 — older app copies only know mrep.on (now 0), so they can never send */
 const mrepOn=()=>!!(NTF&&NTF.mrep&&NTF.mrep.on2);
 const mrepTo=()=>dg((NTF&&NTF.mrep&&NTF.mrep.to)||CFG.tel||'');
@@ -6275,9 +6286,11 @@ function mrepCheck(el){try{const R=el.getBoundingClientRect();if(el.scrollWidth>
 async function mrepRender(html){const PR=$('#pr');if(!PR||PR.className.includes('show')||!window.html2canvas)return null;
  PR.style.cssText='position:fixed;left:0;top:0;width:780px;height:auto;overflow:visible;z-index:-5;padding:0;background:#fff;direction:rtl';PR.className='show';PR.innerHTML='<div class="ct" style="width:780px;padding:0;margin:0">'+html+'</div>';
  try{await new Promise(r=>setTimeout(r,300));PR.scrollTo(0,0);const el=PR.querySelector('.ct');const bad=mrepCheck(el);if(bad){awDiag('mrep.bad',bad);return null}
- const cv=await html2canvas(el,{scale:1.6,backgroundColor:'#ffffff',scrollX:0,scrollY:0,width:780,windowWidth:780});if(Math.abs(cv.width-Math.round(780*1.6))>2||cv.height<400){awDiag('mrep.bad','canvas '+cv.width+'x'+cv.height);return null}return [await new Promise(r=>cv.toBlob(r,'image/png'))].filter(Boolean)}finally{PR.className='';PR.innerHTML='';PR.style.cssText=''}}
-async function mrepSend(D,to,test,idem){const imgs=await mrepRender(mrepHtml(D));if(!imgs||!imgs.length)return 'retry';
- return await waApiPost({idem:idem||(test?('mrept|'+D+'|'+Date.now().toString(36)):('mrep|'+D)),to,kind:'report',ref:'report '+D,name:MREP_TPL,body:[nD(D)],imgs,src:{ph:to,who:'محمود',html:mrepHtml(D)}})}
+ const cv=await html2canvas(el,{scale:1.6,backgroundColor:'#ffffff',scrollX:0,scrollY:0,width:780,windowWidth:780});if(Math.abs(cv.width-Math.round(780*1.6))>2||cv.height<400){awDiag('mrep.bad','canvas '+cv.width+'x'+cv.height);return null}const top=el.getBoundingClientRect().top,k=cv.height/el.getBoundingClientRect().height,cuts=[...el.querySelectorAll('div,tr')].map(x=>Math.round((x.getBoundingClientRect().bottom-top)*k));const out=[await new Promise(r=>cv.toBlob(r,'image/png'))].filter(Boolean);out.cuts=cuts;return out}finally{PR.className='';PR.innerHTML='';PR.style.cssText=''}}
+async function mrepSend(D,to,test,idem){const html=mrepHtml(D),imgs=await mrepRender(html);if(!imgs||!imgs.length)return 'retry';
+ const o={idem:idem||(test?('mrept|'+D+'|'+Date.now().toString(36)):('mrep|'+D)),to,kind:'report',ref:'report '+D,name:MREP_TPL,body:[nD(D)],imgs,src:{ph:to,who:'محمود',html}};
+ if(mrepPdfOn()){const pdf=await mrepPdf(imgs[0],imgs.cuts);if(!pdf){awDiag('mrep.bad','pdf');return 'retry'}o.name=MREP_TPL_PDF;o.doc={blob:pdf,mime:'application/pdf',filename:'تقرير-حسابات-'+D+'.pdf'}}
+ return await waApiPost(o)}
 setInterval(async()=>{if(MREPBUSY||Date.now()<MREPNEXT)return;try{if(!S.ready||!S.owner||OFF()||!db||!mrepOn())return;
  /* owner 2026-12-14: resend one day's report once (NTF.mrep.rs2={d,id}, set by the server workflow «Mahmoud report resend»), from ANY owner session on this code (phone too) — new idem so the Worker doesn't treat it as the old one.
     (rs2, not rs: a PC still on the older code read rs and resent the old cut picture) */

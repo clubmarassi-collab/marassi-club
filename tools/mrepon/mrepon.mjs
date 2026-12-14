@@ -20,10 +20,11 @@ await db.runTransaction(async (tx) => {
   writeFileSync(out, JSON.stringify({ path: 'costs/ntf', data: d.data(), at: new Date().toISOString() }));
   const N = JSON.parse(raw);
   before = !!(N.mrep && N.mrep.on);
-  if (mode === 'off') N.mrep = Object.assign({}, N.mrep || {}, { on: 0, on2: 0, ts: new Date().toISOString() });
+  if (mode === 'pdf1' || mode === 'pdf0') N.mrep = Object.assign({}, N.mrep || {}, { pdf: mode === 'pdf1' ? 1 : 0, ts: new Date().toISOString() }); // PDF instead of picture (only after Meta approved marassi_daily_report_pdf)
+  else if (mode === 'off') N.mrep = Object.assign({}, N.mrep || {}, { on: 0, on2: 0, ts: new Date().toISOString() });
   else if (mode === 'on2') N.mrep = Object.assign({}, N.mrep || {}, { on: 0, on2: 1, ts: new Date().toISOString(), from: today });
   else N.mrep = Object.assign({}, N.mrep || {}, { on: 1, ts: new Date().toISOString() }, before ? {} : { from: today });
   tx.set(ref, { j: JSON.stringify(N) }, { merge: true });
 });
 const N = JSON.parse((await ref.get()).data().j);
-console.log(JSON.stringify({ report_on_before: before, report_on_now: !!(N.mrep && N.mrep.on), guarded_on_now: !!(N.mrep && N.mrep.on2), mode, from: N.mrep && N.mrep.from, custom_number_set: !!(N.mrep && N.mrep.to), official_switch_on: !!(N.waApi && N.waApi.on), reports_sent: Object.keys(N).filter((k) => k.startsWith('mrep|')).length }));
+console.log(JSON.stringify({ report_on_before: before, report_on_now: !!(N.mrep && N.mrep.on), guarded_on_now: !!(N.mrep && N.mrep.on2), mode, pdf_on: !!(N.mrep && N.mrep.pdf), from: N.mrep && N.mrep.from, custom_number_set: !!(N.mrep && N.mrep.to), official_switch_on: !!(N.waApi && N.waApi.on), reports_sent: Object.keys(N).filter((k) => k.startsWith('mrep|')).length }));
