@@ -25,7 +25,7 @@ await pg.goto('file:///tmp/st.html'); await pg.waitForFunction(() => window.__T,
 const r = await pg.evaluate(() => { const T = window.__T, o = { today: T.today(), nB: T.getB().length };
   ['can', 'water'].forEach((it) => { const s = T.stock(it), st = T.stockStart(it), pk = T.PKI(it);
     const buys = []; T.getSUP().forEach((x) => (x.l || []).forEach((y) => { if (y.k == 'b' && y.it == it) buys.push([y.d, +y.q || 0]); }));
-    const adj = T.getADJ().filter((a) => a.it == it).map((a) => [a.d, +a.q || 0]);
+    const adj = T.getADJ().filter((a) => a.it == it).map((a) => [a.d, +a.q || 0, a.ofc ? 'OFFICE' : 'count', a.pk || '', a.ts || '']);
     const used = T.getB().filter((b) => b.st != 'ملغي' && st && b.date >= st && b.date <= T.today()).map((b) => [b.date, b.no, +T.needOf(b)[it] || 0]).filter((x) => x[2]).sort();
     const next = T.getB().filter((b) => b.st != 'ملغي' && b.date > T.today()).map((b) => [b.date, b.no, +T.needOf(b)[it] || 0]).filter((x) => x[2]).sort().slice(0, 8);
     o[it] = { ...s, start: st, per: pk.per, packs: s.bal / pk.per, buys: buys.sort(), adj, used, next }; });
