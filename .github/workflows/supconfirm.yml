@@ -20,4 +20,4 @@ jobs:
         working-directory: tools/suppend
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          r=$(node confirm.mjs 2>&1 | tail -1); echo "::notice title=confirm::$r"
+          node confirm.mjs > o.txt 2>&1 || true; python3 -c "import re;t=open('o.txt').read();t=re.sub(r'01\d{9}','<n>',t);print('::notice title=confirm::'+t[-1500:].replace(chr(10),' | '))"

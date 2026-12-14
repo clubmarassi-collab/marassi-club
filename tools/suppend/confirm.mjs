@@ -30,3 +30,4 @@ const out = await fs.runTransaction(async (tx) => {
   return 'OK confirmed ' + n + ' of ' + nums.length + ', backup saved';
 });
 console.log(out);
+// rerun
