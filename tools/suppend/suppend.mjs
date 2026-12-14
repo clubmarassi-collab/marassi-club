@@ -60,3 +60,4 @@ const det = { BK, sweet, DG, today, orders, sendOff: NTF.sendOff, keyFlags, sups
 const ak = cr.randomBytes(32), iv = cr.randomBytes(12), c = cr.createCipheriv('aes-256-gcm', ak, iv); const ct2 = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(det))), c.final()]);
 const enc = [cr.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, ak), iv, c.getAuthTag(), ct2].map((b) => b.toString('base64')).join('.');
 console.log(JSON.stringify({ n_sup: SUP.length, n_pend: sups.reduce((t, s) => t + s.pend.length, 0), n_worker_sup: WM.length, enc }));
+// run 1797283035
