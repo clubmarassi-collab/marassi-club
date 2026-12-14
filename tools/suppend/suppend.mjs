@@ -3,7 +3,7 @@
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { readFileSync } from 'node:fs'; import cr from 'node:crypto';
+import { readFileSync } from 'node:fs'; import cr from 'node:crypto'; import zlib from 'node:zlib';
 initializeApp({ credential: applicationDefault() });
 const fs = getFirestore();
 const J = async (k) => { const d = (await fs.collection('costs').doc(k).get()).data(); try { return JSON.parse(d && d.j || 'null'); } catch { return null; } };
@@ -55,8 +55,8 @@ const sups = SUP.map((s) => {
 const keyFlags = Object.fromEntries(Object.entries(NTF).filter(([k]) => /^(sendOff|waApi|api)/.test(k)).map(([k, v]) => [k, v]));
 const BK = B.filter((b) => ['MC-0015','MC-0014','LM-0014'].includes(b.no)).map((b) => ({ no: b.no, date: b.date, hall: b.hall, st: b.st, keys: Object.keys(b), amd: b.amd, wal: b.wal, ts: b.ts, uts: b.uts, ets: b.ets, mts: b.mts }));
 const sweet = SUP.filter((s) => /ملط|حلو/.test((s.n || '') + (s.cn || ''))).map((sp) => ({ n: sp.n, kind: sp.kind, nmode: sp.nmode, mimg: sp.mimg, mhalf: sp.mhalf, rows: (() => { try { return L.monRows(sp, '2026-12').filter((z) => z.d >= '2026-12-14' && z.d <= '2026-12-18').map((z) => z.d + ' ' + z.h + ': ' + L.smTxt(z)); } catch (e) { return String(e); } })(), prevRows: ((NTF['mon|' + sp.id + '|2026-12'] || {}).rows || []).filter((z) => z.d >= '2026-12-14' && z.d <= '2026-12-18').map((z) => z.d + ' ' + z.h + ': ' + L.smTxt(z)) }));
-let DG = {}; try { (await fs.collection('diag').get()).docs.forEach((d) => { const x = JSON.stringify(d.data()); DG[d.id] = x.length > 20000 ? x.slice(-20000) : x; }); } catch (e) { DG = String(e); }
+let DG = {}; try { (await fs.collection('diag').get()).docs.forEach((d) => { const x = JSON.stringify(d.data()); if (/sup|mon\|/.test(x)) DG[d.id] = (x.match(/[^"]{0,40}(sup\.|mon\|)[^"]{0,120}/g) || []).slice(-60); }); } catch (e) { DG = String(e); }
 const det = { BK, sweet, DG, today, orders, sendOff: NTF.sendOff, keyFlags, sups, worker: WM };
-const ak = cr.randomBytes(32), iv = cr.randomBytes(12), c = cr.createCipheriv('aes-256-gcm', ak, iv); const ct2 = Buffer.concat([c.update(JSON.stringify(det)), c.final()]);
+const ak = cr.randomBytes(32), iv = cr.randomBytes(12), c = cr.createCipheriv('aes-256-gcm', ak, iv); const ct2 = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(det))), c.final()]);
 const enc = [cr.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, ak), iv, c.getAuthTag(), ct2].map((b) => b.toString('base64')).join('.');
 console.log(JSON.stringify({ n_sup: SUP.length, n_pend: sups.reduce((t, s) => t + s.pend.length, 0), n_worker_sup: WM.length, enc }));
