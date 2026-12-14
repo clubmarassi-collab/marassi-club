@@ -1,0 +1,35 @@
+name: Mahmoud report resend
+# Resend one day's report to Mahmoud once (manual run, input day). Backs up costs/ntf first; prints flags only.
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Day YYYY-MM-DD"
+        required: true
+permissions:
+  contents: read
+jobs:
+  mrepresend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup costs/ntf, then mrep.rs
+        working-directory: tools/mrepresend
+        env:
+          DAY: ${{ inputs.day }}
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          node mrepresend.mjs "ntf-before-mrepresend-$STAMP.json" "$DAY" > res.json
+          gzip -9 "ntf-before-mrepresend-$STAMP.json"
+          gcloud storage cp "ntf-before-mrepresend-$STAMP.json.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f ntf-before-mrepresend-*.json.gz
+          cat res.json
+          { echo "### إعادة إرسال تقرير محمود"; echo; echo '```'; cat res.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
