@@ -1,0 +1,25 @@
+name: Amendment send check
+# READ-ONLY: was C-00087's amendment sent on WhatsApp? Codes/times/statuses only.
+on:
+  push:
+    branches: [claude/project-thread-u568xz]
+    paths: ['tools/amdchk/**', '.github/workflows/amdchk.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Check
+        working-directory: tools/amdchk
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node amdchk.mjs > res.json
+          python3 -c "import json;d=json.load(open('res.json'));print('::notice title=amdchk::'+json.dumps(d,ensure_ascii=False).replace('%','%25').replace('\n','%0A'))"
