@@ -4735,7 +4735,7 @@ function waSyn(){const lg0=S.logs||[],sig=lg0.length+'|'+Object.keys(NTF||{}).le
  const old=lg0.filter(l=>l&&l.t&&!l.n&&/^(📤|📲)/.test(String(l.a||''))).map(l=>({...l,n:waInfer(l),syn:1}));
  const trf=Object.entries(NTF||{}).filter(([k,v])=>k.startsWith('awt|')&&v&&v.ts).map(([k,v])=>{const[,bid,no]=k.split('|'),b=B.find(z=>z.id==bid);if(!b)return null;const p=P(b).find(x=>x.no==no||x.ts==no);let cap='';try{cap=p?trfText(b,p):''}catch(_){}return {t:v.ts,a:'',syn:1,n:{k:'wa',ti:'📲 اتبعتلك تنبيه تحويل'+(p?': '+(PAYM[p.mt]||p.mt)+' '+money(+p.a):''),bd:waBk(b)+(p&&p.no?' · '+p.no:''),bid:b.id,wa:{t:'trf',bid:b.id,no:p&&p.no,cap}}}}).filter(Boolean);
  WAC={k:sig,v:old.concat(trf)};return WAC.v}
-const bellList=()=>(S.logs||[]).filter(l=>l&&l.t&&l.n&&l.n.k&&(l.n.k=='wa'||(l.un&&l.un!='المالك'))).concat(S.owner?waSyn():[]).sort((x,y)=>String(y.t).localeCompare(x.t));
+const bellList=()=>(S.logs||[]).filter(l=>l&&l.t&&l.n&&l.n.k&&(l.n.k=='wa'||(l.un&&l.un!='المالك'))).concat(S.owner?waSyn():[]).concat(S.owner&&typeof obxBellRows=='function'?obxBellRows():[]).sort((x,y)=>String(y.t).localeCompare(x.t));
 const bellSeen=()=>{try{return localStorage.getItem('mc2bell')||''}catch(e){return ''}};
 const bellUnread=()=>{const s=bellSeen();return bellList().filter(l=>!s||String(l.t)>s).length};
 function bellBtn(){const n=bellUnread();return `<button class="ib bellb" data-act="bell" aria-label="الإشعارات">${I('bell')}${n?`<b class="bellc">${n>99?'99+':n}</b>`:''}</button>`}
@@ -4783,10 +4783,11 @@ function nInfo(l){try{const n=l.n||{},w=n.wa||{},a=String(l.a||''),ti=String(n.t
  if(b){const pt=typeof isParty=='function'&&isParty(b);let wd=b.date||'';try{wd=new Date(b.date+'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(_){}
   row('الحجز',ltr(b.no||''));row(pt?'الاسم':'العريس والعروسة',esc((b.gn||'')+(!pt&&b.bn&&b.bn!='لا يوجد'?' و'+b.bn:'')));row('القاعة',(b.hall||'m')=='l'?'لامور':'مراسي');row('ميعاد الفرح',esc(wd))}
  if(n.k=='wa'||/^(📤|📲)/.test(a)){
-  if(sp)row('اتبعت لـ',esc(sp.n)+(sp.p?'<br>'+ltr(sp.p):''));else if(b){const ph=(String(n.bd||'').match(/على رقم\s*([+\d]+)/)||[])[1]||waPh(b)||'';row('اتبعت لـ',esc(b.gn||'العميل')+(ph?'<br>'+ltr(ph):''))}
+  const OB=n.obx;const lbT=OB?'المستلم':'اتبعت لـ';
+  if(sp)row(lbT,esc(sp.n)+(sp.p?'<br>'+ltr(sp.p):''));else if(b){const ph=(OB&&n.ph)||(String(n.bd||'').match(/على رقم\s*([+\d]+)/)||[])[1]||waPh(b)||'';row(lbT,esc(b.gn||'العميل')+(ph?'<br>'+ltr(ph):''))}
   const wh=[];if(w.c)wh.push('صورة العقد');(w.rs||[]).forEach(no=>{const p=b&&P(b).find(x=>x.no==no);wh.push('صورة إيصال '+no+(p?' ('+money(+p.a||0)+')':''))});if(w.t=='trf'&&w.no)wh.push('إيصال '+w.no);if(w.t=='mon')wh.push('صورة الطلبية');if(w.t=='sv'&&w.e)wh.push('إيصال صرف '+(w.e.no||'')+' ('+money(+w.e.a||0)+')');
   if(!wh.length){if(/العقد/.test(a))wh.push('صورة العقد');if(/إيصال الدفع/.test(a))wh.push('صورة إيصال الدفع');if(/طلبية/.test(a))wh.push('صورة الطلبية')}
-  row('اللي اتبعت',esc(wh.join(' + ')));row('الحالة',/إعادة إرسال/.test(ti)?'⏳ مستني يتبعت تاني':/اتبعت/.test(ti)?'✅ اتبعت':'')}
+  if(!OB)row('اللي اتبعت',esc(wh.join(' + ')));row('الحالة',OB?(/^⛔/.test(ti)?'⛔ متوقفة — ماتبعتتش':/^❌/.test(ti)?'❌ ماتبعتتش':/^⏳/.test(ti)?'⏳ مستنية':/^📵/.test(ti)?'📵 اتبعتت ومحدش استلمها':''):/إعادة إرسال/.test(ti)?'⏳ مستني يتبعت تاني':/اتبعت/.test(ti)?'✅ اتبعت':'')}
  else row('اللي عمله',esc(l.un||''));
  row('الوقت',ltr(DT(l.t)));return {b,html:R.length?`<div class="kv" style="margin:0 0 10px">${R.join('')}</div>`:''}}catch(_){return {b:null,html:''}}}
 /* print notification details: who / when / what + booking money + receipts + contract, and buttons that open the contract and every receipt picture (drawn from the booking as it is now) */
@@ -4803,7 +4804,7 @@ function supUvHtml(l){try{const n=l.n||{};if(!(n.k=='wa'&&/رقم مورد مح�
  const J=sp?supApiPayJobs().filter(j=>j.s.id==sp.id):[];
  const wl=J.map(j=>'<li>'+(j.e.k=='b'?'كشف حساب بعد استلام بضاعة'+(j.e.i?': '+esc(String(j.e.i).slice(0,60)):''):'إيصال دفعة '+money(+j.e.a||0))+' · '+esc(j.e.d||'')+'</li>').join('');
  return `<div class="small" style="margin:0 0 10px;line-height:1.9">السيستم مش بيبعت أي رسالة لمورد قبل ما يتأكد إن رقمه صح وعليه واتساب. رقم ${esc(sp?sp.n:'المورد')} لسه ما اتأكدش، فرسايله مستنية.${wl?`<div style="margin-top:6px"><b>المستني يتبعت له:</b><ul style="margin:4px 0 0;padding-inline-start:20px">${wl}</ul></div>`:''}<div class="muted" style="margin-top:6px">لو الرقم ده صح وعليه واتساب، دوس الزرار تحت والرسايل هتتبعت لوحدها من الرقم الرسمي.</div></div><button type="button" class="btn btn-p" data-act="wakok" data-ph="${esc(ph)}" data-sup="${esc(sp?sp.n:'المورد')}">✓ الرقم صح وعليه واتساب — أكّده</button>`}catch(_){return ''}}
-function nDet(l,back){const n=l.n||{};if(n.k=='pr'){prnDet(l,back);return}const NI=nInfo(l),b=NI.b,UV=supUvHtml(l);
+function nDet(l,back){const n=l.n||{};if(n.k=='pr'){prnDet(l,back);return}const NI=nInfo(l),b=NI.b,UV=supUvHtml(l)+(typeof obxBtns=='function'?obxBtns(l):'');
  modal(`<h2 id="mttl">${esc(n.ti||String(l.a||'').slice(0,60)||'تفاصيل')}</h2>${n.bd||l.a?`<div class="card" style="margin:0 0 10px;padding:10px 12px"><div class="small" style="line-height:1.9">${esc(n.bd||l.a)}</div></div>`:''}${NI.html}<div style="display:flex;flex-direction:column;gap:8px">${UV}${b?`<button type="button" class="btn btn-p" data-act="wadoc" data-k="b" data-id="${esc(b.id)}">فتح الحجز</button>`:n.r?`<button type="button" class="btn btn-p" data-act="ngo" data-r="${esc(n.r)}">افتح الصفحة</button>`:''}</div><div class="mact"><button type="button" class="btn btn-s" data-act="${back||'bell'}">رجوع</button><button type="button" class="btn btn-dk" data-act="mno">إغلاق</button></div>`)}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-act=ngo]');if(!a||!S.owner)return;e.preventDefault();try{closeModal(false)}catch(_){}go(a.dataset.r)});
 let WSL=[];document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('[data-wi]');if(!r||!S.owner)return;const l=WSL[+r.dataset.wi];if(!l)return;e.preventDefault();if(l.n&&l.n.k=='wa')waView(l,'wasent');else nDet(l,'wasent')});
@@ -5868,6 +5869,7 @@ async function awApiJob(id,gk,savedAt,post,done){const rr=APIR[id];if(rr&&Date.n
  if(st.s=='failed'){await apiSafeGiveUp(id,gk,'worker '+st.why);return false}
  if(st.s=='queued'){APIR[id]={t:Date.now(),q:1,n:rr&&rr.n||0};return false}
  const res=st.s=='err'?'retry':await post();
+ if(res=='held'){APIR[id]={t:Date.now()+3*60e3,n:0};return true}
  if(res=='queued'){APIR[id]={t:Date.now(),q:1,n:0};return true}
  const n=(rr&&rr.n||0)+1;APIR[id]={t:Date.now(),n};if(res=='fail'||n>=5)await apiSafeGiveUp(id,gk,res+' '+n);return st.s!='err'}
 /* owner 2026-12-13: the office PC takes a message back from the official number ONLY when the Worker itself confirms that no page of it went out
@@ -5882,6 +5884,89 @@ async function apiSafeGiveUp(id,gk,why){let st=await waApiState(id);
  await apiGiveUp(gk,why);return true}
 const APIR={};let AWAPIBUSY=false;
 async function apiGiveUp(id,why){NTF['apif|'+id]={ts:new Date().toISOString(),why:String(why||'')};try{await sv('ntf',NTF)}catch(_){}awDiag('api.fallback',id)}
+/*OUTBOX-BEGIN owner 2026-12-14 «حل من الأساس»: ONE outbox. Every message (contract, receipt, supplier, Mahmoud report) leaves ONLY through waApiPost → the Worker's /enqueue,
+  and right before that this code (not Claude) checks it in well under a second:
+   1) the number is confirmed (checked / confirmed by the owner / already received a message from us),
+   2) the number, name, booking/receipt no., amount and date match the booking or order AS IT IS NOW,
+   3) every picture is whole (size + dimensions; awRender/mrepRender already refuse a cut page),
+   4) not sent before (the Worker keeps one row per event id = fingerprint, plus its same-picture lock).
+  Anything wrong → NOT sent: the Worker records it «متوقفة» with the reason, and the bell gets a line at once with the fix button.
+  Desktop WhatsApp sending is off for good (DESK_SEND_OFF); the office PCs only CHECK numbers. Nothing here deletes data. */
+const DESK_SEND_OFF=true;
+let NUMOK=new Set(),NUMOKT=0,OBXL=null;const OBXH={};
+const obxIntl=d=>{d=wakNum(d)||dg(d);return d&&d[0]=='0'?'2'+d:d};
+const obxTxt=h=>{try{const t=new DOMParser().parseFromString('<div>'+String(h||'')+'</div>','text/html').body.textContent||'';return dg2(t)}catch(_){return ''}};
+const dg2=t=>String(t||'').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/\s+/g,' ');
+function obxNumOk(to){const d=wakNum(to)||dg(to);if(!d)return false;const w=WAKS(d);if(w&&w.ok)return true;if(w&&w.ok===false)return false;return NUMOK.has(d)}
+/* the numbers that already got a «وصلت» from the Worker (first delivered message = confirmed) → marked green in the system once */
+async function obxSync(force){try{if(!db||OFF()||!waApiOn())return;if(!force&&Date.now()-NUMOKT<5*60e3)return;NUMOKT=Date.now();const r=await waApiCall('/outbox');if(!r||!r.ok)return;OBXL=r;
+ NUMOK=new Set((r.numok||[]).map(x=>wakNum(x.num)).filter(Boolean));let ch=0;
+ NUMOK.forEach(d=>{const w=NTF['wak|'+d];if(w&&w.ok)return;if(w&&w.ok===false&&w.st!='UNK')return;NTF['wak|'+d]={ok:true,st:'DELIVERED',by:'أول رسالة وصلت',ts:new Date().toISOString()};ch++;
+  Object.keys(NTF).forEach(z=>{if((z.startsWith('awuv|')||z.startsWith('supuv|'))&&NTF[z]&&wakNum(NTF[z].ph)==d){delete NTF[z]}})});
+ if(ch){await sv('ntf',NTF);awDiag('obx.numok',String(ch))}}catch(_){}}
+setInterval(()=>{if(S&&S.ready)obxSync()},60e3);
+/* the check. o = waApiPost's message; o.src = what the caller read fresh from the booking / supplier / day: {ph, who, no, name, date, amt, html, rows, gone, b} */
+async function obxCheck(o){const s=o.src||{},why=[],ref=String(o.ref||''),d=wakNum(o.to)||dg(o.to);
+ if(!d)return ['مفيش رقم صالح','open:'+ref];
+ if(s.gone)return [s.gone,'open:'+ref];
+ if(s.ph!==undefined&&(wakNum(s.ph)||dg(s.ph))!==d)return ['الرقم مش هو رقم '+(s.who||'صاحب الرسالة')+' المتسجل دلوقتي (اتغيّر بعد ما الرسالة اتجهزت)','open:'+ref];
+ if(!obxNumOk(d))return ['رقم '+(s.who||'')+' ('+d+') لسه متأكدش إن عليه واتساب','confirm:'+obxIntl(d)];
+ if(s.html!==undefined){const t=obxTxt(s.html);if(t.length<40)return ['الصورة فاضية تقريبًا','open:'+ref];
+  const has=x=>!x||t.includes(dg2(x));
+  if(s.name&&!has(String(s.name).trim()))return ['الاسم «'+s.name+'» مش موجود في الصورة','open:'+ref];
+  if(s.no&&!has(s.no))return ['رقم '+s.no+' مش موجود في الصورة','open:'+ref];
+  if(s.date){const D=String(s.date).slice(0,10),ok=[D,dmy(D),D.slice(8,10)+'/'+D.slice(5,7),(+D.slice(8,10))+'/'+(+D.slice(5,7))].some(x=>t.includes(x))||(()=>{try{return t.includes(dg2(nD(D)))}catch(_){return false}})();if(!ok)return ['تاريخ '+dmy(D)+' مش موجود في الصورة','open:'+ref]}
+  if(s.amt!==undefined&&s.amt!==null){const A=[].concat(s.amt).map(v=>Math.round(+v||0)),ok=A.some(a=>[mn(a),String(a)].some(x=>t.includes(x)));if(A.length&&!ok)return ['المبلغ '+mn(A[0])+' مش موجود في الصورة','open:'+ref]}}
+ if(s.rows!==undefined&&!(s.rows&&s.rows.length))return ['الطلبية فاضية','open:'+ref];
+ if(o.txt)return null;
+ if(!o.imgs||!o.imgs.length)return ['مفيش صورة','open:'+ref];
+ for(const im of o.imgs){if(!im||!(im.size>6000))return ['الصورة ناقصة (حجمها صغير جدًا)','open:'+ref];
+  try{const bm=await createImageBitmap(im);const w=bm.width,h=bm.height;try{bm.close()}catch(_){}if(w<700||h<250)return ['الصورة مقصوصة ('+w+'×'+h+')','open:'+ref]}catch(_){return ['الصورة مش بتتفتح','open:'+ref]}}
+ return null}
+async function obxHold(o,bad){const k=o.idem+'|'+bad[0];if(OBXH[k]&&Date.now()-OBXH[k]<30*60e3)return;OBXH[k]=Date.now();const s=o.src||{},b=s.b;
+ const lbl={contract:'عقد',receipt:'إيصال',sup_pay:'إيصال مورد',sup_stmt:'كشف حساب مورد',sup_new:'طلبية مورد',sup_upd:'تعديل طلبية مورد',sup_cancel:'إلغاء طلبية مورد',sup_month:'طلبية الشهر',report:'تقرير محمود',remind:'تذكير',cancel:'إلغاء حجز',flash:'رسالة الفلاشة',loc:'إيصال لوكيشن'}[o.kind]||'رسالة';
+ const where=b?' — '+(b.no||'')+' — '+ntHall(b)+' '+dmy(b.date):'';
+ try{lg('⛔ '+lbl+' ماتبعتتش: '+bad[0]+where,b?b.no||'':String(o.ref||''),{k:'wa',ti:'⛔ '+lbl+' متوقفة — '+(s.who||o.ref||''),bd:bad[0]+where,obx:{act:bad[1],idem:o.idem},bid:b?b.id:undefined,ph:bad[1].startsWith('confirm:')?wakNum(bad[1].slice(8)):undefined,sid:s.sid},'obx_'+waHash(k))}catch(_){}
+ try{bellCheck()}catch(_){}
+ try{await waApiCall('/outbox/hold',{idem:o.idem,to:o.to,kind:o.kind,ref:String(o.ref||'').slice(0,60),name:String(s.who||'').slice(0,40),reason:bad[0]+where,act:bad[1]})}catch(_){}
+ awDiag('obx.held',String(o.ref||'')+' '+bad[0].slice(0,60))}
+{const post0=waApiPost;waApiPost=async function(o){const t0=performance.now();let bad=null;try{bad=await obxCheck(o)}catch(e){bad=['خطأ في المراجعة: '+String(e&&e.message||e).slice(0,60),'open:'+(o.ref||'')]}
+ const ms=Math.round(performance.now()-t0);if(bad){await obxHold(o,bad);awDiag('obx.check',ms+'ms held');return 'held'}awDiag('obx.check',ms+'ms ok');return post0.apply(this,arguments)}}
+/* owner: no message goes around the outbox — the old «hand back to the office PC» is now a held line with the reason */
+apiGiveUp=async function(id,why){if(NTF['apih|'+id])return;NTF['apih|'+id]={ts:new Date().toISOString(),why:String(why||'')};try{await sv('ntf',NTF)}catch(_){}awDiag('obx.giveup',id);
+ try{lg('⛔ رسالة من الرقم الرسمي ماتبعتتش بعد كذا محاولة ('+String(id).split('|')[1]+')','',{k:'wa',ti:'⛔ رسالة متوقفة',bd:'السبب: '+String(why||'').slice(0,160),obx:{act:'open:',idem:id}},'obx_'+waHash('give|'+id))}catch(_){}
+ try{await waApiCall('/outbox/hold',{idem:id,to:'-',kind:'other',ref:String(id).split('|')[1]||'',reason:'ماتبعتتش بعد كذا محاولة: '+String(why||'').slice(0,120),act:'open:'})}catch(_){}};
+/* supplier added / number changed → «أكّد الرقم» in the bell AT ONCE (not when an order gets stuck), and the idle office PC checks it */
+let SUPPH=null;function obxSupSnap(){const m={};(SUP||[]).forEach(s=>{if(s&&s.id)m[s.id]=phOk(s.p)?phK(s.p):''});return m}
+function obxSupWatch(){try{const now=obxSupSnap();if(!SUPPH){SUPPH=now;return}const old=SUPPH;SUPPH=now;
+ Object.keys(now).forEach(id=>{const ph=now[id];if(!ph||old[id]===ph)return;const s=SUP.find(z=>z.id==id);if(!s||supIsClient(s))return;if(obxNumOk(ph))return;
+  try{wkqAsk(ph)}catch(_){}
+  try{lg('🔔 أكّد رقم المورد '+s.n+' ('+ph+')'+(old[id]?' — الرقم اتغيّر':' — مورد جديد'),'',{k:'wa',ti:'⚠️ رقم مورد محتاج تأكيد',bd:s.n+' — '+ph,ph,sid:s.id},'supuv_'+String(s.id).replace(/[^\w.\-]/g,'_')+'_'+ph)}catch(_){}
+  try{bellCheck()}catch(_){}})}catch(_){}}
+{const sv1=sv;sv=async function(k){const r=await sv1.apply(this,arguments);if(k=='sup')obxSupWatch();return r}}
+setInterval(()=>{if(S&&S.ready&&SUP&&SUP.length&&!SUPPH)SUPPH=obxSupSnap()},5e3);
+/* Worker bell lines (failed / waiting / not delivered / 22:00 summary / 09:00 self-check) → the owner's bell, with the same fix buttons */
+function obxBellRows(){try{return ((typeof DVS!='undefined'&&DVS&&DVS.log)||[]).filter(x=>x&&x.dev=='outbox'&&x.at).map(x=>{const a=String(x.act||''),ph=a.startsWith('confirm:')?wakNum(a.slice(8)):undefined,b=x.ref?B.find(z=>z.no==x.ref):null;
+ const tx=String(x.text||''),ci=tx.indexOf(':');return {t:x.at,a:tx,syn:1,n:{k:'wa',ti:(ci>0&&ci<60?tx.slice(0,ci):tx.slice(0,40)).replace(/ بعد \d+ محاولات/,'').replace(/ من أكتر من 15 دقيقة/,'').replace(/ اتبعتت من ساعة.*$/,' ماوصلتش'),bd:String(x.text||'')+(b?' — '+ntHall(b)+' '+dmy(b.date):''),obx:{act:a,idem:x.idem||''},ph,bid:b?b.id:undefined}}})}catch(_){return []}}
+/* the fix buttons inside a bell line */
+function obxBtns(l){try{const n=l.n||{},o=n.obx;if(!o)return '';const a=String(o.act||''),out=[];
+ if(a.startsWith('confirm:')){const ph=wakNum(a.slice(8));if(ph&&!obxNumOk(ph))out.push(`<button type="button" class="btn btn-p" data-act="wakok" data-ph="${esc(ph)}" data-sup="${esc((n.sid&&(SUP.find(z=>z.id==n.sid)||{}).n)||'')}">✓ أكّد الرقم ${esc(ph)}</button>`);else if(ph)out.push(`<p class="small" style="color:var(--ok);margin:0">✓ الرقم ده اتأكد — الرسالة هتتبعت لوحدها</p>`)}
+ if(a.startsWith('retry:'))out.push(`<button type="button" class="btn btn-p" data-act="obxretry" data-id="${esc(a.slice(6))}">↻ ابعت تاني</button>`);
+ if(o.idem&&!a.startsWith('retry:'))out.push(`<button type="button" class="btn btn-s" data-act="obxnow" data-id="${esc(o.idem)}">📤 ابعت دلوقتي (بعد ما صلّحت)</button>`);
+ return out.join('')}catch(_){return ''}}
+document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('[data-act="obxretry"],[data-act="obxnow"]');if(!a)return;e.preventDefault();a.disabled=true;
+ try{if(a.dataset.act=='obxretry'){const r=await waApiCall('/outbox/retry',{idem:a.dataset.id});toast(r&&r.ok?'اتحطت تاني في الطابور وهتتبعت دلوقتي':'مش قادر: '+String(r&&r.error||'').slice(0,80),!(r&&r.ok))}
+  else{const id=a.dataset.id;Object.keys(APIR).forEach(k=>{if(k==id||k.startsWith(id))delete APIR[k]});Object.keys(OBXH).forEach(k=>{if(k.startsWith(id+'|'))delete OBXH[k]});Object.keys(SUPAH||{}).forEach(k=>{delete SUPAH[k]});await obxSync(true);
+   toast('بيراجعها تاني دلوقتي — لو كله سليم تتبعت، ولو لسه فيه غلطة هيجيلك السبب في الجرس');setTimeout(()=>{try{awApiTick()}catch(_){}try{supApiTick()}catch(_){}try{ntApiTick()}catch(_){}},300)}}catch(_){}a.disabled=false},true);
+
+/* what each message must match, read FRESH from the system at the moment of sending */
+function obxSrcB(b,j,parts){const x=B.find(z=>z.id==b.id);if(!x)return {gone:'الحجز مش موجود في السيستم'};if(x.st=='ملغي')return {gone:'الحجز ملغي',b:x};
+ const o={b:x,ph:awPhone(x),who:x.gn||'العريس',name:x.gn,date:x.date,html:(parts||[]).join(' ')};
+ if(j&&j.needC)o.no=x.cno||x.no;else if(j&&j.rs&&j.rs.length==1){const p=P(x)[j.rs[0]];if(!p)return {gone:'الإيصال مش موجود في الحجز',b:x};o.no=p.no;o.amt=[p.a,p.tot].filter(v=>+v>0)}
+ return o}
+function obxSrcS(sp,x){const f=SUP.find(z=>z.id==sp.id);if(!f)return {gone:'المورد مش موجود في السيستم'};return Object.assign({ph:phOk(f.p)?phK(f.p):'',who:f.n,sid:f.id,name:x&&x.html!==undefined?(f.cn||f.n):undefined},x||{})}
+function obxSrcN(J,h){if(J.b){const x=B.find(z=>z.id==J.b.id);if(!x)return {gone:'الحجز مش موجود في السيستم'};if(x.st=='ملغي'&&J.kind!='cancel')return {gone:'الحجز ملغي',b:x};return {b:x,ph:J.kind=='cancel'?undefined:awPhone(x),who:x.gn||'العريس',html:h,no:h?x.no:undefined}}return {who:'العميل',html:h}}
+/*OUTBOX-END*/
 /* ===== suppliers from the official number (owner 2026-12-13 «اه»: the 5 approved supplier templates) =====
    Desktop WhatsApp stays held for suppliers (SUP_HOLD). A supplier gets a message only if his number is CHECKED as WhatsApp (WAKS ok, the office PC check or the staff's manual confirm); otherwise the number is queued for the check and the item waits (flag supuv|<sid>).
    Never a client's number (supIsClient), never a goods supplier's order or a goods-received note (Al-Hajj Hamdy: only his payment + statement/balance), orders month by month (supMonYms), same «no change on coming days → nothing» + server fingerprint lock as the desktop.
@@ -5908,6 +5993,7 @@ async function supApiJob(id0,key,savedAt,post,done,ti,bd){if(SUPAH[key]&&Date.no
  if(st.s=='queued'){APIR[id]={t:Date.now(),q:1,n:rr&&rr.n||0};return false}
  const res=st.s=='err'?'retry':await post(id);
  if(res=='skip'){delete APIR[id];return false}
+ if(res=='held'){APIR[id]={t:Date.now()+3*60e3,n:0};return true}
  if(res=='queued'){APIR[id]={t:Date.now(),q:1,n:0};return true}
  const n=(rr&&rr.n||0)+1;APIR[id]={t:Date.now(),n};if(res=='fail'||n>=5){SUPAH[key]=Date.now();delete APIR[id];awDiag('sup.hold',id+' '+res+' '+n);if(n>=5)supWarn(key,ti+' ما اتبعتتش من الرقم الرسمي',bd)}return st.s!='err'}
 /* the order picture + the «send only» line under it (drawn on the same picture) */
@@ -5924,7 +6010,7 @@ async function supApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
  /* payments → voucher (or statement for a goods supplier) */
  for(const J of supApiPayJobs()){const {s,e,ph,key}=J;if(!supVer(ph)){await supNoVer(s,ph);continue}const id0=key.replace(/[^\w|:.\-]/g,'');
   const heavy=await supApiJob(id0,key,SAVEDS,async id=>{const {html}=supPayDoc(s,e);const imgs=await awRender(html+waApiFoot());
-    const st=supGoods(s);return imgs&&imgs.length?await waApiPost({idem:id,to:ph,kind:st?'sup_stmt':'sup_pay',ref:e.no||s.n,name:st?WAAPI_TPL.sup_stmt:WAAPI_TPL.sup_pay,body:st?[waP(s.cn||s.n),waP('لحد يوم '+dmy(today()))]:[waP(mn(e.a)),waP(e.d||today())],imgs}):'retry'},
+    const st=supGoods(s);return imgs&&imgs.length?await waApiPost({idem:id,to:ph,kind:st?'sup_stmt':'sup_pay',ref:e.no||s.n,name:st?WAAPI_TPL.sup_stmt:WAAPI_TPL.sup_pay,body:st?[waP(s.cn||s.n),waP('لحد يوم '+dmy(today()))]:[waP(mn(e.a)),waP(e.d||today())],imgs,src:obxSrcS(s,{html,amt:st?null:e.a,no:st?'':e.no})}):'retry'},
    async id=>{const {bal,cap}=supPayDoc(s,e);await supMark(s,e,key,e.k=='b',bal,cap+'\n(من رقم الواتساب الرسمي)',false,id)},(e.k=='b'?'كشف حساب ':'إيصال دفعة ')+s.n,money(+e.a)+' · '+(e.d||''));
   if(heavy)return true}
  /* monthly orders + their changes */
@@ -5940,7 +6026,7 @@ async function supApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
     let pv=null;try{const d=await db.doc('costs/ntf').get({source:'server'});pv=(JSON.parse((d.data()||{}).j||'{}')||{})[key]||null}catch(e){return 'retry'}
     if(pv&&(pv.h===hh||(pv.rows&&supHash(pv.rows,T)===hh))){NTF[key]={...pv,sig,rows,h:pv.h||hh};try{await sv('ntf',NTF)}catch(_){}awDiag('sup.samehash',sp.n+' '+ym);return 'skip'}
     const img=await monImage(sp,ym,rows,prev);if(!img)return 'retry';const im2=await supFoot(img);
-    return await waApiPost({idem:id,to:ph,kind:tp.kind,ref:sp.n+' '+ym,name:WAAPI_TPL[tp.kind],body:tp.body,imgs:[im2]})},
+    return await waApiPost({idem:id,to:ph,kind:tp.kind,ref:sp.n+' '+ym,name:WAAPI_TPL[tp.kind],body:tp.body,imgs:[im2],src:obxSrcS(sp,{rows})})},
    async id=>{NTF[key]={sig,rows,h:hh,pr:!!sp.mprice,ts:new Date().toISOString(),u:'السيستم',api:id};await sv('ntf',NTF);
     try{const cp=monCap(sp,ym,rows,prev);let t=ym.slice(0,7);try{t=monLbl(ym.slice(0,7))}catch(_){}lg('📤 اتبعت لـ'+sp.n+' صورة طلبية '+ym+(prev?' (تعديل)':'')+' (من رقم الواتساب الرسمي)','',{k:'wa',ti:'📤 طلبية '+(prev?'معدّلة ':'')+'اتبعتت لـ'+sp.n,bd:'طلبية '+t+(ym.endsWith('a')?' (النص الأول)':ym.endsWith('b')?' (النص التاني)':'')+' — '+tp.body.join(' · ').slice(0,300),wa:{t:'mon',key,cap:cp,api:id}},'wa_'+String(id).replace(/[^\w.\-]/g,'_'))}catch(_){}},
    'طلبية '+sp.n,ym);
@@ -5991,7 +6077,7 @@ async function ntApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
  for(const J of ntJobs()){if(!ntVer(J.ph)){try{wkqAsk(J.ph)}catch(_){}continue}
   const heavy=await supApiJob(J.id0.slice(0,180),J.key,J.b?SAVEDB[J.b.id]:0,async id=>{
     let imgs=null;if(J.img){const h=J.img();if(!h)return 'retry';imgs=await awRender(h+waApiFoot());if(!imgs||!imgs.length)return 'retry'}
-    if(imgs)return await waApiPost({idem:id,to:J.ph,kind:J.kind,ref:(J.b?J.b.no:J.l.no)||'',name:J.name,body:J.body,imgs});
+    const src=obxSrcN(J,imgs&&J.img?J.img():undefined);if(imgs)return await waApiPost({idem:id,to:J.ph,kind:J.kind,ref:(J.b?J.b.no:J.l.no)||'',name:J.name,body:J.body,imgs,src});{const bad=await obxCheck({idem:id,to:J.ph,kind:J.kind,ref:(J.b?J.b.no:J.l.no)||'',src,txt:1});if(bad){await obxHold({idem:id,to:J.ph,kind:J.kind,ref:(J.b?J.b.no:J.l.no)||'',src},bad);return 'held'}}
     const r=await waApiCall('/enqueue',{items:[{idem:(id+'|p1').slice(0,200),grp:id,to:J.ph,kind:J.kind,ref:String((J.b?J.b.no:J.l.no)||'').slice(0,60),msg:{type:'template',name:J.name,lang:'ar',body:J.body}}]});
     awDiag('api.enq',String(J.kind)+' '+(r.ok?'ok':((r.http||'')+' '+String(r.error||'')).slice(0,60)));
     if(r.ok)return 'queued';if(r.retryable||r.http==423||r.http==401||!r.http||r.http>=500||(r.items||[]).some(x=>x.status=='retry'))return 'retry';return 'fail'},
@@ -6006,13 +6092,13 @@ async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SM
    const heavy=await awApiJob(id,id,SAVEDB[b.id],async()=>{const parts=awParts(b,j);if(!parts.length)return 'retry';
      const imgs=await awRender(parts.map(x=>x+waApiFoot()).join('<div style="page-break-before:always;height:0"></div>'));
      const am=j.needC&&j.am&&j.am.length?ntAmdBody(b,j):null;
-     return imgs&&imgs.length?await waApiPost({idem:id,to:j.ph,kind:j.needC?'contract':'receipt',ref:b.no||b.id,name:am?WAAPI_TPL.amended:j.needC?WAAPI_TPL.contract:WAAPI_TPL.receipt,body:am||(j.needC?[String(b.no||'')]:null),imgs}):'retry'},
+     return imgs&&imgs.length?await waApiPost({idem:id,to:j.ph,kind:j.needC?'contract':'receipt',ref:b.no||b.id,name:am?WAAPI_TPL.amended:j.needC?WAAPI_TPL.contract:WAAPI_TPL.receipt,body:am||(j.needC?[String(b.no||'')]:null),imgs,src:obxSrcB(b,j,parts)}):'retry'},
     async()=>{await awMarkNtf(b,j);awLog(b,j,'(من رقم الواتساب الرسمي)',id)});
    if(heavy)return}
   if(await supApiTick())return
   if(await ntApiTick())return
  }catch(err){awDiag('api.err',String(err&&err.message||err))}finally{AWAPIBUSY=false;AWBUSY=false}}
-async function awTick(){if(AWBUSY||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY))return;try{if(!(DESK&&DESK.childProcess&&DESK.fs&&DESK.permissions))return;if(!/Windows/i.test(navigator.userAgent))return;if(typeof OFF=='function'&&OFF())return;if((NTF&&NTF.sendOff)||!(await waLease()))return;if(!B.length||!window.html2canvas)return}catch(_){return}
+async function awTick(){if(AWBUSY||DESK_SEND_OFF||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY))return;try{if(!(DESK&&DESK.childProcess&&DESK.fs&&DESK.permissions))return;if(!/Windows/i.test(navigator.userAgent))return;if(typeof OFF=='function'&&OFF())return;if((NTF&&NTF.sendOff)||!(await waLease()))return;if(!B.length||!window.html2canvas)return}catch(_){return}
  const jobs=awJobs();for(const j of jobs){const b=j.b,key='aw|'+b.id;
   if(!j.ph){if(!NTF['awno|'+b.id]){NTF['awno|'+b.id]={ts:new Date().toISOString()};try{await sv('ntf',NTF)}catch(_){}}continue}
   {const w=WAKS(j.ph)||((b.wal||[]).some(x=>x&&phK(x.ph||'')==j.ph)?{ok:true,st:'SENT'}:null);if(w&&w.ok===false){if(!NTF['awno|'+b.id]){NTF['awno|'+b.id]={ts:new Date().toISOString(),bad:j.ph};try{await sv('ntf',NTF)}catch(_){}}continue}if(!w&&wakNum(j.ph)){const q=(WKQ||{})[j.ph];if(q&&q.st=='UNK'&&(q.r||0)>=WKQ_MAXR){if(!NTF['awuv|'+b.id]||NTF['awuv|'+b.id].ph!=j.ph){NTF['awuv|'+b.id]={ts:new Date().toISOString(),ph:j.ph};try{await sv('ntf',NTF)}catch(_){}}continue}
@@ -6104,7 +6190,7 @@ async function mrepRender(html){const PR=$('#pr');if(!PR||PR.className.includes(
  try{await new Promise(r=>setTimeout(r,300));PR.scrollTo(0,0);const el=PR.querySelector('.ct');const bad=mrepCheck(el);if(bad){awDiag('mrep.bad',bad);return null}
  const cv=await html2canvas(el,{scale:1.6,backgroundColor:'#ffffff',scrollX:0,scrollY:0,width:780,windowWidth:780});if(Math.abs(cv.width-Math.round(780*1.6))>2||cv.height<400){awDiag('mrep.bad','canvas '+cv.width+'x'+cv.height);return null}return [await new Promise(r=>cv.toBlob(r,'image/png'))].filter(Boolean)}finally{PR.className='';PR.innerHTML='';PR.style.cssText=''}}
 async function mrepSend(D,to,test,idem){const imgs=await mrepRender(mrepHtml(D));if(!imgs||!imgs.length)return 'retry';
- return await waApiPost({idem:idem||(test?('mrept|'+D+'|'+Date.now().toString(36)):('mrep|'+D)),to,kind:'report',ref:'report '+D,name:MREP_TPL,body:[nD(D)],imgs})}
+ return await waApiPost({idem:idem||(test?('mrept|'+D+'|'+Date.now().toString(36)):('mrep|'+D)),to,kind:'report',ref:'report '+D,name:MREP_TPL,body:[nD(D)],imgs,src:{ph:to,who:'محمود',html:mrepHtml(D)}})}
 setInterval(async()=>{if(MREPBUSY||Date.now()<MREPNEXT)return;try{if(!S.ready||!S.owner||OFF()||!db||!mrepOn())return;
  /* owner 2026-12-14: resend one day's report once (NTF.mrep.rs2={d,id}, set by the server workflow «Mahmoud report resend»), from ANY owner session on this code (phone too) — new idem so the Worker doesn't treat it as the old one.
     (rs2, not rs: a PC still on the older code read rs and resent the old cut picture) */
