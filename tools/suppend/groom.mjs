@@ -31,9 +31,10 @@ const u = await getAuth().getUserByEmail('clubmarassi@gmail.com');
 const ct = await getAuth().createCustomToken(u.uid);
 const sr = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=AIzaSyDrLgodZdSEDSpzzuKdRlnzWOA8bBqoeqM', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: ct, returnSecureToken: true }) });
 const tk = (await sr.json()).idToken;
-let WM = []; try { const r = await fetch('https://marassi-whatsapp.clubmarassi.workers.dev/messages?limit=500', { headers: { authorization: 'Bearer ' + tk } }); const j = await r.json(); WM = (j.messages || []).filter((m) => !/^sup_/.test(m.kind) && !['sent', 'delivered', 'read'].includes(m.status)).map((m) => ({ idem: m.idem, kind: m.kind, ref: m.ref, st: m.status, at: m.created_at, err: m.err_code || m.err_text || '' })); } catch (e) { WM = [{ err: String(e) }]; }
+let WM = []; try { const r = await fetch('https://marassi-whatsapp.clubmarassi.workers.dev/messages?limit=500', { headers: { authorization: 'Bearer ' + tk } }); const j = await r.json(); WM = (j.messages || []).filter((m) => (m.kind == 'remind' || ['LM-0014', 'LM-0033', 'LM-0013', 'MC-0013'].includes(m.ref))).map((m) => ({ idem: m.idem, kind: m.kind, ref: m.ref, st: m.status, at: m.created_at, err: m.err_code || m.err_text || '' })); } catch (e) { WM = [{ err: String(e) }]; }
 const awuv = Object.keys(NTF).filter((k) => k.startsWith('awuv|')).map((k) => ({ k, ...NTF[k] }));
-const det = { today, res, WM, awuv };
+const ntk = Object.fromEntries(Object.entries(NTF).filter(([k]) => /^(aww|awc|awq)\|/.test(k) && B.some((b) => ['LM-0014', 'LM-0033', 'LM-0013', 'MC-0013'].includes(b.no) && k.includes(b.id))).map(([k, v]) => [k + ' ' + (B.find((b) => k.includes(b.id)) || {}).no, v]));
+const det = { today, res, WM, awuv, ntk };
 const ak = cr.randomBytes(32), iv = cr.randomBytes(12), c = cr.createCipheriv('aes-256-gcm', ak, iv); const ct2 = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(det))), c.final()]);
 const enc = [cr.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, ak), iv, c.getAuthTag(), ct2].map((b) => b.toString('base64')).join('.');
 console.log(JSON.stringify({ n: res.length, enc }));
