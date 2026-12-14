@@ -1,0 +1,32 @@
+name: Fix 14 Dec closing after home move
+# One-off: 14/12 closing cash after 200k went to home safe. Backs up costs docs to the private bucket first; prints flags only.
+on:
+  push:
+    branches: [claude/project-thread-gak3bw]
+    paths: ['tools/cls14/**', '.github/workflows/cls14.yml']
+permissions:
+  contents: read
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup, then add
+        working-directory: tools/cls14
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="costs-before-cls14-$STAMP.json"
+          node cls14.mjs "$F" > res.json || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet 2>/dev/null; exit 1; }
+          gzip -9 "$F"
+          gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f costs-before-cls14-*.json.gz
+          cat res.json
+          echo "::notice title=res::$(cat res.json)"
