@@ -1,7 +1,7 @@
 name: Supplier messages pending (read-only)
 on:
   push:
-    branches: [claude/project-thread-0d7tw4]
+    branches: [claude/project-thread-68d04s]
     paths: ['tools/suppend/**', '.github/workflows/suppend.yml']
 permissions:
   contents: read
