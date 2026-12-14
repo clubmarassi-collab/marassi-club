@@ -3,7 +3,7 @@ name: Amendment resend
 on:
   workflow_dispatch:
     inputs:
-      no:
+      booking:
         description: "Booking no (MC-0000 / LM-0000)"
         required: true
       am:
@@ -26,7 +26,7 @@ jobs:
       - name: Backup booking, then awQ3
         working-directory: tools/amdresend
         env:
-          NO: ${{ inputs.no }}
+          NO: ${{ inputs.booking }}
           AM: ${{ inputs.am }}
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
