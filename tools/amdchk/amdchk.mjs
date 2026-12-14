@@ -16,7 +16,7 @@ const r = await fetch(W + '/messages?limit=500', { headers: { authorization: 'Be
 const M = (await r.json()).messages || [];
 const out = hits.map((b) => ({
   no: b.no, cno: b.cno || null, hall: b.hall, date: b.date, st: b.st,
-  amd: (b.amd || []).map((a) => ({ n: a.n, d: a.d, at: cairo(a.ts), gift_line: (a.chg || []).some((x) => +x[5] === 0 && +x[3] > 0) })),
+  amd: (b.amd || []).map((a) => ({ n: a.n, d: a.d, at: cairo(a.ts), gift_line: (a.chg || []).some((x) => +x[5] === 0 && +x[3] > 0), shape: { chgT: typeof a.chg, isArr: Array.isArray(a.chg), rows: (Array.isArray(a.chg) ? a.chg : Object.values(a.chg || {})).map((x) => ({ t: typeof x, arr: Array.isArray(x), keys: x && typeof x === 'object' ? Object.keys(x).join(',') : String(x).slice(0, 0), zero: x && typeof x === 'object' ? Object.entries(x).filter(([k, v]) => +v === 0).map(([k]) => k).join(',') : '' })), keys: Object.keys(a).join(',') } })),
   worker: M.filter((m) => m.ref === b.id || m.ref === b.no || String(m.idem || '').includes(b.id) || String(m.idem || '').includes(b.no || '§'))
     .map((m) => ({ kind: m.kind, status: m.status, at: cairo(m.created_at), idem: String(m.idem || '').replace(b.id, 'ID') })),
 }));
