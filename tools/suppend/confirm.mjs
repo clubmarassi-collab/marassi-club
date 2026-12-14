@@ -4,7 +4,7 @@
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-initializeApp({ credential: applicationDefault(), storageBucket: 'marassi-app.firebasestorage.app' });
+initializeApp({ credential: applicationDefault(), storageBucket: 'marassi-app-backups' });
 const fs = getFirestore();
 const dg = (s) => String(s || '').replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 1632).replace(/[^0-9]/g, '');
 const wakNum = (d) => { d = dg(d); if (d.startsWith('00')) d = d.slice(2); if (d.length == 12 && d.startsWith('201')) d = '0' + d.slice(2); if (d.length == 11 && d.startsWith('01')) return d != '01000577739' ? d : ''; return d.length >= 8 && d.length <= 15 && /^[1-9]/.test(d) ? d : ''; };
