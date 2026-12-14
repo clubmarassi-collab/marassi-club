@@ -3171,7 +3171,7 @@ async function dvReg(){try{if(window.__mcNoAuth||!db)return;const nm=dvName();if
  if(r&&r.ok){o.reg=Date.now();o.regName=nm;localStorage.setItem('mcdevw',JSON.stringify(o));dvWatchInstall(true)}}catch(_){}}
 const dvSt=()=>window.__mcNoAuth?'noauth':'ok';
 async function dvBeat(){try{const o=dvIdent();if(!o||!o.reg)return;if(isMob()&&document.hidden)return;
- await dvCall('/dev/beat',{st:dvSt(),info:{by:'page',v:typeof APPV!='undefined'?APPV:0,obx:(typeof OBX!='undefined'&&OBX.length)||0,on:navigator.onLine?1:0,na:window.__mcNoAuth?String(window.__mcNoAuth.why).slice(0,40):''}})}catch(_){}}
+ await dvCall('/dev/beat',{st:dvSt(),info:{by:'page',v:typeof APPV!='undefined'?APPV:0,obx:(typeof OBX!='undefined'&&OBX.length)||0,on:navigator.onLine?1:0,na:window.__mcNoAuth?String(window.__mcNoAuth.why).slice(0,40):'',prn:typeof OBXPRN!='undefined'&&OBXPRN.at&&Date.now()-OBXPRN.at<15*60e3?OBXPRN.st:undefined}})}catch(_){}}
 /* office PC: the page writes its heartbeat file every 30s for the hidden watchdog */
 async function dvState(){try{if(!dvDesk()||!dvIdent())return;await DESK.fs.mkdir('~/AppData/Local/MarassiWatch',{recursive:true});await DESK.fs.writeFile('~/AppData/Local/MarassiWatch/state.json',JSON.stringify({at:new Date().toISOString(),st:dvSt()}))}catch(_){}}
 const DV_PS1=String.raw`# Marassi Club office watchdog (2026-12-14). Runs hidden every 2 minutes from Task Scheduler (this Windows user only, no admin).
@@ -5985,6 +5985,9 @@ function obxSrcB(b,j,parts){const x=B.find(z=>z.id==b.id);if(!x)return {gone:'ا
  return o}
 function obxSrcS(sp,x){const f=SUP.find(z=>z.id==sp.id);if(!f)return {gone:'المورد مش موجود في السيستم'};return Object.assign({ph:phOk(f.p)?phK(f.p):'',who:f.n,sid:f.id,name:x&&x.html!==undefined?(f.cn||f.n):undefined},x||{})}
 function obxSrcN(J,h){if(J.b){const x=B.find(z=>z.id==J.b.id);if(!x)return {gone:'الحجز مش موجود في السيستم'};if(x.st=='ملغي'&&J.kind!='cancel')return {gone:'الحجز ملغي',b:x};return {b:x,ph:J.kind=='cancel'?undefined:awPhone(x),who:x.gn||'العريس',html:h,no:h?x.no:undefined}}return {who:'العميل',html:h}}
+/* printer for the 09:00 self-check: an office PC pings the RICOH (192.168.8.107) every 5 minutes and reports it in its beat (no printing, nothing sent) */
+const OBXPRN={st:'',at:0};async function obxPrn(){try{if(typeof DESK=='undefined'||!DESK||!DESK.childProcess||!/Windows/i.test(navigator.userAgent))return;const o=await DESK.childProcess.exec('ping -n 2 -w 1500 192.168.8.107',{timeout:9000});OBXPRN.st=/TTL=/i.test(String(o&&o.stdout||''))?'ok':'off';OBXPRN.at=Date.now()}catch(_){OBXPRN.st='off';OBXPRN.at=Date.now()}}
+setTimeout(obxPrn,20e3);setInterval(obxPrn,5*60e3);
 /*OUTBOX-END*/
 /* ===== suppliers from the official number (owner 2026-12-13 «اه»: the 5 approved supplier templates) =====
    Desktop WhatsApp stays held for suppliers (SUP_HOLD). A supplier gets a message only if his number is CHECKED as WhatsApp (WAKS ok, the office PC check or the staff's manual confirm); otherwise the number is queued for the check and the item waits (flag supuv|<sid>).
