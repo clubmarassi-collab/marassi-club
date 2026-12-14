@@ -1888,7 +1888,15 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
     }
     w.style.display = 'flex';
   }
-  function showGate() { if (location.protocol === 'file:' || !navigator.onLine) { weakNet(); return } const g = gateEl(); g.style.display = 'flex' }
+  /* 2026-12-14 (Nesma's PC, weak USB Wi-Fi: 40-60% loss to the router): the device-registration (Gmail) screen came up although this device's
+     sign-in copy (mcauthbk) was still saved — Google's sign-in check didn't answer, the one-per-2-minutes restore had already been used, and
+     navigator.onLine was still true. Staff don't know the hall Gmail, so the desk was stuck with clients waiting.
+     Now: while this device still has its saved sign-in and Google never said it is invalid (no hard error, no explicit sign-out), the
+     Gmail screen is never shown; the copy is put back and «النت ضعيف» retries by itself every 15s until the line answers.
+     Who may sign in and what each account sees is unchanged; a real invalidation or «تسجيل خروج» still shows the normal screen. */
+  function showGate() { if (location.protocol === 'file:' || !navigator.onLine) { weakNet(); return }
+    try { const bk = localStorage.getItem('mcauthbk'); if (bk && !window.__mcAuthHard) { try { if (!localStorage.getItem(AKEY)) localStorage.setItem(AKEY, bk) } catch (_) {} window.__mcStage = 'gate-kept'; weakNet(); return } } catch (_) {}
+    const g = gateEl(); g.style.display = 'flex' }
   /* 2026-12-11 audit log: the owner reads one booking's changes */
   window.__mcAudit = async (d, n) => { const q = await fb.fs.collection('audit').where('d', '==', String(d)).limit(n || 300).get(); return q.docs.map(x => x.data()).sort((a, b) => String(b.t).localeCompare(String(a.t))) };
   function hideGate() { const g = document.getElementById('mcgate'); if (g) g.style.display = 'none' }
