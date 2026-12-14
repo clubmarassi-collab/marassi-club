@@ -1,0 +1,32 @@
+name: Confirm sweets supplier number
+# One-off: confirm sweets supplier WhatsApp number. Backs up costs docs to the private bucket first; prints flags only.
+on:
+  push:
+    branches: [claude/project-thread-gak3bw]
+    paths: ['tools/wak14/**', '.github/workflows/wak14.yml']
+permissions:
+  contents: read
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup, then add
+        working-directory: tools/wak14
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="ntf-before-wak14-$STAMP.json"
+          node wak14.mjs "$F" > res.json || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet 2>/dev/null; exit 1; }
+          gzip -9 "$F"
+          gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f ntf-before-wak14-*.json.gz
+          cat res.json
+          echo "::notice title=res::$(cat res.json)"
