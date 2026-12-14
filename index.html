@@ -5929,7 +5929,7 @@ function mrepHtml(D){/* owner 2026-12-13 «ليه مش مفصّل»: every movem
  h+=Sec('كاش مع المحاسبة',R('أول اليوم',c0)+R('آخر اليوم',c1,'font-weight:bold;background:#fafafa'));
  if(cnt!==null)h+=Sec('إقفال اليوم',R('الكاش اللي اتعدّ (الخزنة + المحاسبة)',cnt)+R('الكاش في السيستم',cb)+(Math.abs(cnt-cb)>0.5?R('<b style="color:#b3261e">فرق</b>',cnt-cb,'color:#b3261e'):E('✓ مطابق'))+(cl.note?E('ملاحظة: '+esc(cl.note)):''));
  const el=CH.filter(c=>c!='cash').map(c=>[c,chBal(c,D)]).filter(x=>Math.abs(x[1])>0.5);
- h+=Sec('كل الفلوس آخر اليوم',R('الكاش (الخزنة + مع المحاسبة)',cb)+el.map(x=>R(esc(PAYM[x[0]]||x[0]),x[1])).join('')+T('الإجمالي',trzTotal(D)));
+ h+=Sec('كل الفلوس آخر اليوم',R('الكاش (الخزنة + مع المحاسبة)',cb)+el.map(x=>R(esc(PAYM[x[0]]||x[0]),x[1])).join('')+T('الإجمالي',trzTotal(D))+R('🏠 خزنة البيت آخر اليوم (برّه الإجمالي)',homeBal(D),'font-weight:bold'));
  return h+'<div style="text-align:center;color:#777;font-size:14px;margin-top:8px">بالتاريخ المكتوب على كل حركة · اتعمل تلقائي بعد حفظ إقفال اليوم'+(cl&&cl.u?' · '+esc(cl.u):'')+'</div></div>'}
 let MREPBUSY=false,MREPNEXT=0,MREPSAVED=0;
 /* render once and post to the Worker → 'queued' | 'retry' | 'fail' */
