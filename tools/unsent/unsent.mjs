@@ -76,7 +76,9 @@ const sups = SUP.map((s) => {
   return { id: s.id, n: s.n, kind: s.kind, nmode: s.nmode, mimg: s.mimg, mhalf: s.mhalf, ph, phRaw: s.p, client: isClient(s), wak: w, supuv: NTF['supuv|' + s.id] || null, pend, months, comingBookings: use, its: s.its };
 }).filter((s) => s.pend.length || s.months.length || s.supuv || /عفيف/.test(s.n || '') || !s.ph || !s.wak);
 const keyFlags = Object.fromEntries(Object.entries(NTF).filter(([k]) => /^(sendOff|waApi|api|mrep|smblk)/.test(k)).map(([k, v]) => [k, v]));
-const det = { today, keyFlags, groom, sups, WS, sentOnly, obToday: ob.today, obRows: (ob.rows || []).filter((r) => r.status != 'sent'), recentAll };
+const afi = SUP.filter((x) => /عفيف/.test(x.n || '')).map((sp) => ({ n: sp.n, p: sp.p, rows: B.filter((b) => b && b.st != 'ملغي' && String(b.date || '') >= today).flatMap((b) => { try { return L.monRows(sp, String(b.date).slice(0, 7)).filter((z) => z.d == b.date).map((z) => ({ no: b.no, date: b.date, hall: b.hall, t: L.smTxt(z) })); } catch (e) { return [String(e)]; } }) }));
+const xb = B.filter((b) => ['MC-0017', 'MC-0027', 'LM-0028'].includes(b.no)).map((b) => ({ no: b.no, date: b.date, hall: b.hall, gn: b.gn, gp: b.gp, bp: b.bp, wano: b.wano, pays: (b.pays || []).map((p) => ({ no: p.no, a: p.a, d: p.d, ts: p.ts })) }));
+const det = { afi, xb, today, keyFlags, groom, sups, WS, sentOnly, obToday: ob.today, obRows: (ob.rows || []).filter((r) => r.status != 'sent'), recentAll };
 const ak = cr.randomBytes(32), iv = cr.randomBytes(12), c = cr.createCipheriv('aes-256-gcm', ak, iv); const ct2 = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(det))), c.final()]);
 const enc = [cr.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, ak), iv, c.getAuthTag(), ct2].map((b) => b.toString('base64')).join('.');
 console.log(JSON.stringify({ n_groom: groom.length, n_sup: sups.length, enc }));
