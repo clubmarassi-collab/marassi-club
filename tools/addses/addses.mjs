@@ -20,14 +20,12 @@ await db.runTransaction(async (tx) => {
   if (ADS.some((x) => x.n === N)) res.add = 'already';
   else { const i = ADS.reduce((m, x, k) => (x.sp === s.id ? k : m), -1); ADS.splice(i < 0 ? ADS.length : i + 1, 0, { id: uid(), n: N, p: 3000, c: 1000, sh: 0, opts: [], g: G, sp: s.id }); res.add = 'added'; }
   const o = ADS.find((x) => x.id === 'c_pho');
-  if (!o || o.n !== 'فوتوسيشن' || o.sp !== 'i1796078191809r1k2') res.hide = 'skipped';
-  else if (Array.isArray(o.mo) && o.mo.length === 1 && o.mo[0] === 13) res.hide = 'already';
-  else if (o.mo && o.mo.length) res.hide = 'skipped-has-months';
-  else { o.mo = [13]; res.hide = 'hidden'; }
+  // owner 21:11 «ده حاجه وده حاجه»: K&K session stays offered — undo the hide.
+  if (o && Array.isArray(o.mo) && o.mo.length === 1 && o.mo[0] === 13) { delete o.mo; res.hide = 'unhidden'; } else res.hide = 'nothing';
   tx.set(rA, { j: JSON.stringify(ADS) }, { merge: true });
 });
 const A2 = JSON.parse((await rA.get()).data().j);
-res.ok = A2.some((x) => x.n === N && +x.p === 3000 && +x.c === 1000 && x.g === G);
-await db.collection('log').doc('addses_' + Date.now()).set({ t: new Date().toISOString(), a: '📸 إضافة «فوتوسيشن – أحمد عفيفي» بيع 3,000 / تكلفة 1,000 في قسمه، وإخفاء «فوتوسيشن» بتاع خالد وكريم من الحجوزات الجديدة بس (الحجوزات القديمة زي ما هي)', ref: '', u: '', un: 'السيستم (بطلب المالك)', dv: 'server' });
+res.ok = !(A2.find((x) => x.id === 'c_pho') || {}).mo && A2.some((x) => x.n === N && +x.p === 3000 && +x.c === 1000 && x.g === G);
+await db.collection('log').doc('unhide_' + Date.now()).set({ t: new Date().toISOString(), a: '📸 رجوع «فوتوسيشن» بتاع خالد وكريم يظهر في الحجوزات الجديدة (الاتنين موجودين: خالد وكريم وأحمد عفيفي)', ref: '', u: '', un: 'السيستم (بطلب المالك)', dv: 'server' });
 console.log(JSON.stringify(res));
 if (!res.ok) process.exit(1);
