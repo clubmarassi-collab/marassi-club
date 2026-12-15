@@ -3184,12 +3184,15 @@ async function dvMake(){let o=dvIdent();if(o)return o;if(!(window.crypto&&crypto
 async function dvCall(path,body){const o=dvIdent();if(!o||!o.reg)return {ok:false,error:'not registered'};const c=waApiCfg();
  try{const r=await tmo(fetch(c.url+path,{method:body?'POST':'GET',headers:Object.assign({'x-dev':o.id,'x-dev-key':o.key},body?{'content-type':'application/json'}:{}),body:body?JSON.stringify(body):undefined,cache:'no-store'}),20000);let j=null;try{j=await r.json()}catch(_){}return Object.assign({http:r.status},j||{ok:false})}catch(e){return {ok:false,error:String(e&&e.message||e)}}}
 /* register (or rename) this device — needs the hall sign-in, so only while signed in */
-async function dvReg(){try{if(window.__mcNoAuth||!db)return;const nm=dvName();if(!nm)return;const o=await dvMake();if(!o)return;
+/* 2026-12-15: the owner's iPhone is opened for a few seconds at a time (iOS stops timers in the background), so registering only 20s after load never
+   happened → it also runs 4s after load and every time the app comes to the front; a failed try is logged once (diag aw 'dv.reg') */
+const dvRegLog=w=>{try{if(DVW.rl!==w){DVW.rl=w;awDiag('dv.reg',w)}}catch(_){}};
+async function dvReg(){try{if(DVW.rg)return;if(window.__mcNoAuth||!db){dvRegLog('wait '+(window.__mcNoAuth?'noauth':'nodb'));return}const nm=dvName();if(!nm){dvRegLog('not one of the 4 (desk '+(dvDesk()?1:0)+' mob '+(isMob()?1:0)+' own '+(S.owner?1:0)+')');return}DVW.rg=1;const o=await dvMake();if(!o){dvRegLog('no crypto/storage');return}
  if(o.reg&&o.regName==nm&&Date.now()-o.reg<7*864e5)return;
- const r=await waApiCall('/dev/register',{id:o.id,name:nm,kind:dvDesk()?'pc':'phone',key:o.key,pub:o.pub});
+ const r=await waApiCall('/dev/register',{id:o.id,name:nm,kind:dvDesk()?'pc':'phone',key:o.key,pub:o.pub});dvRegLog(r&&r.ok?'ok '+nm:'fail '+String((r&&(r.http||''))+' '+(r&&r.error||'')).slice(0,60));
  if(r&&r.ok){o.reg=Date.now();o.regName=nm;localStorage.setItem('mcdevw',JSON.stringify(o));dvWatchInstall(true)}
  /* owner review: the Worker never re-keys a device it knows. 409 = this id is taken by another key → make a fresh identity (the old row stays, retired by name) */
- else if(r&&r.http==409&&!DVW.rekey){DVW.rekey=1;localStorage.removeItem('mcdevw');await dvMake();return dvReg()}}catch(_){}}
+ else if(r&&r.http==409&&!DVW.rekey){DVW.rekey=1;localStorage.removeItem('mcdevw');await dvMake();DVW.rg=0;return dvReg()}}catch(e){dvRegLog('err '+String(e&&e.message||e).slice(0,60))}finally{DVW.rg=0}}
 const dvSt=()=>window.__mcNoAuth?'noauth':'ok';
 async function dvBeat(){try{const o=dvIdent();if(!o||!o.reg)return;if(isMob()&&document.hidden)return;
  await dvCall('/dev/beat',{st:dvSt(),info:{by:'page',v:typeof APPV!='undefined'?APPV:0,obx:(typeof OBX!='undefined'&&OBX.length)||0,on:navigator.onLine?1:0,na:window.__mcNoAuth?String(window.__mcNoAuth.why).slice(0,40):'',prn:typeof OBXPRN!='undefined'&&OBXPRN.at&&Date.now()-OBXPRN.at<15*60e3?OBXPRN.st:undefined}})}catch(_){}}
@@ -3322,8 +3325,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-act="dvcla
  (a.dataset.act=='dvclaim'?dvClaim():dvConfirm((document.getElementById('dvcode')||{}).value)).finally(()=>{a.disabled=false})});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act="dvok"],[data-act="dvgate"]');if(!a)return;if(a.dataset.act=='dvok'){if(!S.owner)return;a.disabled=true;dvApprove(a.dataset.rid,a.dataset.dev).finally(()=>{a.disabled=false})}else if(window.__mcShowGate)window.__mcShowGate()});
 addEventListener('mcnoauth',()=>{try{dvBar();dvBeat()}catch(_){}});addEventListener('mcauthback',()=>{try{dvBar();obxFlush();dvBeat()}catch(_){}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){dvBeat();dvStateLoad(true)}});
-setTimeout(()=>{dvReg();dvBeat();dvState();dvStateLoad(true);if(window.__mcNoAuth)dvBar()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){dvReg();dvBeat();dvStateLoad(true)}});
+setTimeout(()=>{dvReg();dvBeat()},4000);setTimeout(()=>{dvReg();dvBeat();dvState();dvStateLoad(true);if(window.__mcNoAuth)dvBar()},20000);
 setInterval(dvReg,600e3);setInterval(dvLease,300e3);setInterval(dvBeat,120e3);setInterval(dvState,30e3);setInterval(()=>dvStateLoad(),60e3);setInterval(dvAsk,10e3);setInterval(()=>{if(window.__mcNoAuth)dvBar();dvOwnBar()},30e3);setTimeout(()=>dvWatchInstall(false),60e3);
 /*DEVWATCH-END*/
 setTimeout(()=>{pcBeat();setInterval(pcBeat,120e3)},8000);setInterval(pcPaint,60e3);
