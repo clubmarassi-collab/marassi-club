@@ -1,0 +1,30 @@
+name: Add Afifi session item
+# One-off (owner 2026-12-15). Runs on push to the thread branch. Backs up costs/ads to the private bucket first; prints flags only.
+on:
+  push:
+    branches: [claude/project-thread-ww6cw9]
+    paths: [tools/addses/**, .github/workflows/addses.yml]
+permissions:
+  contents: read
+jobs:
+  addses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup costs/ads, then add
+        working-directory: tools/addses
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="ads-before-addses-$STAMP.json"
+          node addses.mjs "$F" > res.json || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://marassi-app-backups/manual/" --quiet 2>/dev/null; exit 1; }
+          gzip -9 "$F"
+          gcloud storage cp "$F.gz" "gs://marassi-app-backups/manual/" --quiet
+          cat res.json
