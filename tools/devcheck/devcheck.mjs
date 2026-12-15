@@ -19,5 +19,7 @@ const out = {
 };
 const fs = getFirestore();
 const av = await fs.doc('diag/appver').get(); out.appver = av.exists ? { v: av.data().v, at: av.data().at } : null;
-const dg = await fs.collection('diag').get(); out.diagDocs = dg.docs.map((d) => d.id).slice(0, 40);
+const dg = await fs.collection('diag').get();
+const clip = (v) => String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/\+?\d[\d ]{8,}\d/g, '#num').slice(0, 260);
+out.diag = Object.fromEntries(dg.docs.filter((d) => /^(appv_|err_|obxstuck_)/.test(d.id)).map((d) => [d.id.replace(/_+/g, '_'), Object.fromEntries(Object.entries(d.data() || {}).slice(0, 12).map(([k, v]) => [k, clip(v)]))]));
 console.log(JSON.stringify(out));
