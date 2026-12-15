@@ -1,0 +1,25 @@
+name: WhatsApp template status (report)
+# READ-ONLY: Meta approval status of each template (names/status only).
+on:
+  push:
+    branches: [claude/project-thread-nt125f]
+    paths: ['tools/watpl/**', '.github/workflows/watpl.yml']
+permissions:
+  contents: read
+jobs:
+  tpl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: List
+        working-directory: tools/watpl
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node watpl.mjs > res.json
+          echo "::notice title=watpl::$(cat res.json)"
