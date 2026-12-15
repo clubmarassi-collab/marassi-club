@@ -17,9 +17,14 @@ const out = {
   requests: (s.requests || []).length,
   log: (s.log || []).filter((x) => x.dev !== 'outbox').slice(0, 15).map((x) => x.what + ' ' + lab(x.name) + ' ' + x.at),
 };
+// probe /dev/register without creating anything (bad pub → 400 'bad pub' means the route + tables work)
+{ const r = await fetch(W + '/dev/register', { method: 'POST', headers: { authorization: 'Bearer ' + tk, 'content-type': 'application/json', origin: 'https://marassi-app.web.app' }, body: JSON.stringify({ id: 'phprobe00000000', name: 'probe', kind: 'phone', key: 'a'.repeat(64), pub: { kty: 'EC' } }) });
+  out.probeRegister = r.status + ' ' + (await r.text()).slice(0, 120) + ' acao=' + r.headers.get('access-control-allow-origin');
+  const o = await fetch(W + '/dev/register', { method: 'OPTIONS', headers: { origin: 'https://marassi-app.web.app', 'access-control-request-method': 'POST', 'access-control-request-headers': 'authorization,content-type' } });
+  out.probePreflight = o.status + ' ' + o.headers.get('access-control-allow-headers'); }
 const fs = getFirestore();
 const av = await fs.doc('diag/appver').get(); out.appver = av.exists ? { v: av.data().v, at: av.data().at } : null;
 const dg = await fs.collection('diag').get();
-const clip = (v) => String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/\+?\d[\d ]{8,}\d/g, '#num').slice(0, 260);
+const clip = (v) => String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/\+?0?1\d{9}|\+?20\d{10}/g, '#num').slice(0, 260);
 out.diag = Object.fromEntries(dg.docs.filter((d) => /^(appv_|err_|obxstuck_)/.test(d.id)).map((d) => [d.id.replace(/_+/g, '_'), Object.fromEntries(Object.entries(d.data() || {}).slice(0, 12).map(([k, v]) => [k, clip(v)]))]));
 console.log(JSON.stringify(out));
