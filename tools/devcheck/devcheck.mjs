@@ -1,0 +1,23 @@
+// READ-ONLY: which office devices the WhatsApp Worker knows (registration, last beat, version) + the app's diag/appver marker.
+// Public repo: prints device kind + id tail + whether the name is the owner's iPhone, never staff names or phones.
+import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
+initializeApp({ credential: applicationDefault() });
+const API_KEY = 'AIzaSyDrLgodZdSEDSpzzuKdRlnzWOA8bBqoeqM', W = 'https://marassi-whatsapp.clubmarassi.workers.dev';
+const u = await getAuth().getUserByEmail('clubmarassi@gmail.com');
+const sr = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=' + API_KEY, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: await getAuth().createCustomToken(u.uid), returnSecureToken: true }) });
+const tk = (await sr.json()).idToken; if (!tk) throw new Error('sign-in failed ' + sr.status);
+const H = { headers: { authorization: 'Bearer ' + tk } };
+const s = await (await fetch(W + '/dev/state', H)).json();
+const h = await (await fetch(W + '/health', H)).json();
+const lab = (n) => /آيفون|iphone/i.test(String(n || '')) ? 'iphone' : /كمبيوتر/.test(String(n || '')) ? 'pc' : 'other';
+const out = {
+  worker: h.v, devices: (s.devices || []).map((d) => { let i = {}; try { i = JSON.parse(d.info || '{}') } catch (_) {} return { k: lab(d.name), id: String(d.id).slice(-4), st: d.st, last: d.last_at, owner: d.owner, retired: d.retired ? 1 : 0, v: i.v, by: i.by, na: i.na ? 1 : 0 } }),
+  requests: (s.requests || []).length,
+  log: (s.log || []).filter((x) => x.dev !== 'outbox').slice(0, 15).map((x) => x.what + ' ' + lab(x.name) + ' ' + x.at),
+};
+const fs = getFirestore();
+const av = await fs.doc('diag/appver').get(); out.appver = av.exists ? { v: av.data().v, at: av.data().at } : null;
+const dg = await fs.collection('diag').get(); out.diagDocs = dg.docs.map((d) => d.id).slice(0, 40);
+console.log(JSON.stringify(out));
