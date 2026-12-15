@@ -1,0 +1,37 @@
+name: Supplier statement data (read only, encrypted)
+# READ-ONLY: dumps bookings + costs, encrypts with tools/supdump/pub.pem (only the holder of the private key can read it), uploads a 1-day artifact.
+on:
+  push:
+    branches: [claude/project-thread-rssa8n]
+    paths: ['tools/supdump/**', '.github/workflows/supdump.yml']
+permissions:
+  contents: read
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Dump and encrypt
+        working-directory: tools/supdump
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          umask 077
+          node dump.mjs /tmp/d.json
+          gzip -9 /tmp/d.json
+          openssl rand -hex 32 > /tmp/k
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in /tmp/d.json.gz -out d.enc -pass file:/tmp/k
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/k -out k.enc
+          shred -u /tmp/k /tmp/d.json.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: supdump
+          path: |
+            tools/supdump/d.enc
+            tools/supdump/k.enc
+          retention-days: 1
