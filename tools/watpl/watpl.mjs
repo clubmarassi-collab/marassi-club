@@ -10,3 +10,4 @@ const tk = (await sr.json()).idToken; if (!tk) throw new Error('sign-in failed '
 const r = await fetch(W + '/templates', { headers: { authorization: 'Bearer ' + tk } });
 const j = await r.json(); if (!j.ok) throw new Error('worker ' + r.status + ' ' + (j.code || '') + ' ' + String(j.error || '').slice(0, 200));
 console.log(JSON.stringify(j.templates.map((t) => [t.name, t.language, t.category, t.status]).sort()));
+// check 2026-12-15T10:00:34Z
