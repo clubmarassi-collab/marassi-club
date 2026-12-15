@@ -8,7 +8,7 @@ const i = html.indexOf('/* 2026-12-13 slotPend:'), j = html.indexOf('\nsetInterv
 const blk = html.slice(i, j);
 function mk(B, claim) {
   const logs = [], puts = [];
-  const env = { B, db: {}, OFF: () => false, navigator: { onLine: true }, clean: (o) => JSON.parse(JSON.stringify(o)),
+  const env = { B, db: {}, window: {}, dvAlert: async () => {}, OFF: () => false, navigator: { onLine: true }, clean: (o) => JSON.parse(JSON.stringify(o)),
     slotKey: (x) => (x.hall || 'm') + '_' + x.date + '_' + (x.per == 'd' ? 'd' : 'e'),
     slotClaim: async (db, b) => claim(b), HALLS: { m: { n: 'M' }, l: { n: 'L' } }, perN: (p) => (p == 'd' ? 'نهاري' : 'مسائي'),
     put: async (b) => { puts.push(b); const k = B.findIndex((x) => x.id == b.id); B[k] = b; }, lg: (a) => logs.push(a) };
