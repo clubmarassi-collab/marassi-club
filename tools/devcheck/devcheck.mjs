@@ -27,4 +27,5 @@ const av = await fs.doc('diag/appver').get(); out.appver = av.exists ? { v: av.d
 const dg = await fs.collection('diag').get();
 const clip = (v) => String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/\+?0?1\d{9}|\+?20\d{10}/g, '#num').slice(0, 260);
 out.diag = Object.fromEntries(dg.docs.filter((d) => /^(appv_|err_|obxstuck_)/.test(d.id)).map((d) => [d.id.replace(/_+/g, '_'), Object.fromEntries(Object.entries(d.data() || {}).slice(0, 12).map(([k, v]) => [k, clip(v)]))]));
-console.log(JSON.stringify(out));
+try { const a = JSON.parse((await fs.doc('diag/aw').get()).data().j); out.aw = { at: a.at, ua: String(a.ua || '').slice(0, 60), log: (a.log || []).slice(-25).map((x) => x.map((y) => String(y).replace(/\+?0?1\d{9}|\+?20\d{10}/g, '#num').slice(0, 90)).join(' ')) }; } catch (e) { out.aw = String(e) }
+delete out.diag; console.log(JSON.stringify(out));
