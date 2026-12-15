@@ -12,3 +12,4 @@ const j = await r.json(); if (!j.ok) throw new Error('worker ' + r.status + ' ' 
 console.log(JSON.stringify(j.templates.map((t) => [t.name, t.language, t.category, t.status]).sort()));
 // check 2026-12-15T10:00:34Z
 // check 2026-12-15T16:00:38Z
+// check 2026-12-15T21:57:47Z
