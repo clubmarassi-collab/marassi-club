@@ -6,6 +6,8 @@ name: Backup
 # Actions > Backup > Run workflow.
 on:
   workflow_dispatch:
+  push:   # owner rule: a backup with every deploy (the app update can change data, e.g. closings)
+    branches: [main]
   schedule:
     - cron: '0 1 * * *'
 permissions:
