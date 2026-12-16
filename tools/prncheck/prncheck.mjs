@@ -20,6 +20,7 @@ const ps = await fs.collection('prn').get();
 for (const d of ps.docs) { const x = d.data(); const h = (x.h || []).filter((y) => y.ts >= from && y.ts < to); if (h.length) out.prn.push({ id: d.id, n: x.n, pdf: x.pdf, h }); }
 const dg = await fs.collection('diag').get();
 for (const d of dg.docs) { try { const j = JSON.parse(d.data().j || '{}'); const lg = (j.log || []).filter((l) => /print/i.test(String(l[1]))); if (lg.length || d.id === 'wa') out.diag[d.id] = { at: j.at, ua: String(j.ua || '').slice(0, 80), print: lg }; } catch (_) {} }
+try { const bs = await fs.collection('bookings').get(); out.bk = bs.docs.map((d) => d.data()).filter((b) => /LM-0038/.test(JSON.stringify(b).slice(0, 4000))).map((b) => ({ no: b.no, hall: b.hall, date: b.date })); } catch (e) { out.bk = String(e) }
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(JSON.stringify(out)), c.final()]);
 const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
