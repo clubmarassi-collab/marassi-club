@@ -12,12 +12,12 @@ const sups = (C.sup || []).filter((x) => re.test(String(x.n || '') + ' ' + Strin
 const out = { sups: sups.map((s) => ({ ...s, l: (s.l || []).slice(-12) })) };
 const NTF = C.ntf || {};
 const ids = sups.map((s) => String(s.id));
-out.ntf = Object.fromEntries(Object.entries(NTF).filter(([k, v]) => ids.some((i) => k.includes('|' + i + '|') || k.endsWith('|' + i)) || /V-0017/.test(k + JSON.stringify(v))));
+out.ntf = Object.fromEntries(Object.entries(NTF).filter(([k, v]) => ids.some((i) => k.includes('|' + i + '|') || k.endsWith('|' + i)) || /V-001(7|9)/.test(k + JSON.stringify(v))));
 out.exgV = (C.exg || []).filter((e) => /V-0017/.test(String(e.no)));
 const lg = await db.collection('log').orderBy('ts', 'desc').limit(1500).get().catch(() => null);
-out.log = lg ? lg.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => /V-0017|شكري|شكرى/.test(JSON.stringify(x))).slice(0, 40) : 'nolog';
+out.log = lg ? lg.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => /V-001(70|95)|شكري|شكرى/.test(JSON.stringify(x))).slice(0, 40) : 'nolog';
 const dg = await db.collection('diag').get().catch(() => null);
-out.diag = dg ? dg.docs.map((d) => [d.id, JSON.stringify(d.data()).match(/[^"]{0,80}V-0017[^"]{0,120}/g)]).filter((x) => x[1]) : 'nodiag';
+out.diag = dg ? dg.docs.map((d) => [d.id, JSON.stringify(d.data()).match(/[^"]{0,80}(V-001(70|95)|i179607408207481ls|شكري)[^"]{0,160}/g)]).filter((x) => x[1]) : 'nodiag';
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv);
 const ct = Buffer.concat([c.update(JSON.stringify(out)), c.final()]);
