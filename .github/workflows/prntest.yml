@@ -27,6 +27,8 @@ jobs:
           $b=New-Object System.Drawing.Bitmap 600,200; $g=[System.Drawing.Graphics]::FromImage($b); $g.Clear([System.Drawing.Color]::White); $b.Save((Join-Path $d 'marassi-test.png')); $g.Dispose(); $b.Dispose()
           $o = powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools\prncheck\test-print2.ps1 2>&1 | Out-String
           Write-Host "OUT: $o"
+          Start-Sleep -Seconds 8
+          Get-PrintJob -PrinterName 'RICOH MP C307 PCL 6' | Format-Table Id,DocumentName,JobStatus -AutoSize | Out-String | Write-Host
           $left=@(Get-PrintJob -PrinterName 'RICOH MP C307 PCL 6' | Where-Object { $_.DocumentName -eq 'Marassi Club' })
           Write-Host "LEFT: $($left.Count)"
           if($o -notmatch 'NOPRINT' -or $left.Count){throw 'FAIL'}
