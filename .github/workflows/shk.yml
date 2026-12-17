@@ -1,0 +1,24 @@
+name: Supplier lookup (read only, encrypted output)
+on:
+  push:
+    branches: [claude/project-thread-m4wp3n]
+    paths: [tools/shk/**, .github/workflows/shk.yml]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Read
+        working-directory: tools/shk
+        run: |
+          export GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT:-marassi-app}"
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node shk.mjs
