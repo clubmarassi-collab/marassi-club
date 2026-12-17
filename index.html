@@ -6835,7 +6835,7 @@ async function wpRun(force){if(WPBUSY)return 'busy';if(!(typeof DESK!='undefined
  let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}if(pc!=WP_PC)return 'notpc';
  if(!force){if(Date.now()-WPLAST<WP_EVERY)return 'wait';const busy=(typeof AWBUSY!='undefined'&&AWBUSY)||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof WAKBUSY!='undefined'&&WAKBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY);if(busy)return 'busy';if(await pcIdleS()<WP_IDLE)return 'notidle'}
  WPBUSY=true;WPLAST=Date.now();const out=[];try{scanSub();try{const sm=await wpSm();out.push('sm:'+(sm?1:0))}catch(_){}
-  for(const g of WPG){const since=wpSince(g.k);let o;try{o=await psRun(wpPs(g.n,since),420000,1)}catch(e){wpDiag('ps',g.k+' '+(e&&e.message||e));continue}
+  for(const g of WPG){const since=wpSince(g.k);let o;try{o=await psRun(wpPs(g.n,since),900000,1)}catch(e){wpDiag('ps',g.k+' '+(e&&e.message||e));continue}
    const txt=String(o&&o.stdout||'');const items=[];txt.split(/\r?\n/).forEach(l=>{l=l.trim();if(l[0]!='{')return;try{const j=JSON.parse(l);if(j&&j.out&&j.msgTime)items.push(j)}catch(_){}});
    const st=(txt.match(/^(ABORT|STOP|NOWA|NOCHAT|NOSCRIPT|ERR)[^\r\n]*/m)||[''])[0];if(st)wpDiag('ps',g.k+' '+st);
    items.sort((a,c)=>wpT(a.msgTime)-wpT(c.msgTime));const ctx={prev:null};let mx='',hold=false;
@@ -6843,7 +6843,7 @@ async function wpRun(force){if(WPBUSY)return 'busy';if(!(typeof DESK!='undefined
    if(mx&&!st)wpSetSince(g.k,mx);if(/^ABORT/.test(st))break}
  }finally{WPBUSY=false}if(out.length)wpDiag('run',out.join(' '));return out.join(' ')||'none'}
 window.wpRun=wpRun;
-setInterval(()=>{wpRun().catch(()=>{WPBUSY=false})},60000);
+let WPSK=0;setInterval(()=>{wpRun().then(r=>{if(r&&r!='wait'&&r!='notpc'&&r!='nodesk'&&!/:/.test(r)&&Date.now()-WPSK>15*60000){WPSK=Date.now();wpDiag('skip',r)}}).catch(()=>{WPBUSY=false})},60000);
 /* صور الواتساب اللي محتاجة ربط: بتظهر في السكانر، والمالك أو الموظفة تختار الحجز/الدفعة بدوسة */
 function wpPending(){return Object.values(SCN).filter(x=>x.k=='wain').sort((a,c)=>a.ts<c.ts?1:-1)}
 function wpBox(){if(!staff())return '';const L=wpPending();if(!L.length)return '';
