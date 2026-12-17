@@ -24,3 +24,4 @@ const ct = Buffer.concat([c.update(JSON.stringify(out)), c.final()]);
 const ek = crypto.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, key);
 console.log('ENC:' + [ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
 console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.bookings.length, out.pays.length);
+// run 2026-12-17T21:11:35
