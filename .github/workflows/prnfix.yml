@@ -1,0 +1,29 @@
+name: Print job fix test
+# Parses the app's print scripts and checks Fix-Jobs on a fake offline printer. Prints nothing real.
+on:
+  push:
+    branches: [claude/project-thread-jxsz86]
+    paths: ['tools/prnfix/**', '.github/workflows/prnfix.yml']
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Parse + run
+        shell: powershell
+        run: |
+          foreach($f in 'wake','rescue','post'){$e=$null;[void][System.Management.Automation.PSParser]::Tokenize((Get-Content "tools\prnfix\$f.ps1" -Raw),[ref]$e);if($e.Count){$e|Out-String|Write-Host;throw "PARSE $f"};Write-Host "parse ok $f"}
+          Start-Service Spooler
+          $drv=(Get-PrinterDriver | Where-Object { $_.Name -match 'Generic|PDF|XPS|PCL|Text' } | Select-Object -First 1).Name
+          Add-PrinterPort -Name 'IP_192.168.8.107' -PrinterHostAddress '192.168.8.107'
+          Add-Printer -Name 'RICOH MP C307 PCL 6' -DriverName $drv -PortName 'IP_192.168.8.107'
+          (Get-CimInstance Win32_Printer -Filter "Name='RICOH MP C307 PCL 6'") | Invoke-CimMethod -MethodName SetDefaultPrinter | Out-Null
+          'x' | Out-Printer -Name 'RICOH MP C307 PCL 6'
+          Start-Sleep 5
+          Get-PrintJob -PrinterName 'RICOH MP C307 PCL 6' | Format-Table Id,JobStatus,SubmittedTime,PagesPrinted -AutoSize | Out-String | Write-Host
+          $o = powershell -NoProfile -ExecutionPolicy Bypass -File tools\prnfix\rescue.ps1 2>&1 | Out-String
+          Write-Host "RESCUE OUT: $o"
+          if($o -match 'wakeerr'){throw 'wakeerr'}
