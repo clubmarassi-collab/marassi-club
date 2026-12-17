@@ -32,5 +32,5 @@ Start-Sleep -Seconds 5
 $j=@(Get-PrintJob -PrinterName $pn2)
 foreach($x in $j){if("$($x.JobStatus)" -match 'Error|Paused|Offline'){Resume-PrintJob -InputObject $x;Restart-PrintJob -InputObject $x}}
 $res='PRINTED'
-if($h -and -not $ok){$mine=@();for($q=0;$q -lt 3;$q++){Start-Sleep -Seconds 4;$mine=@(Get-PrintJob -PrinterName $pn2 | Where-Object { $_.DocumentName -eq 'Marassi Club' -and $_.SubmittedTime -ge $t0 -and "$($_.JobStatus)" -notmatch 'Retained|Printed|Complete' });if(-not $mine.Count){break}};if($mine.Count){foreach($x in $mine){try{Remove-PrintJob -InputObject $x}catch{}};$res='NOPRINT';$w+='removed='+$mine.Count+' '}}
+if($h -and -not $ok){$mine=@();for($q=0;$q -lt 3;$q++){Start-Sleep -Seconds 4;$mine=@(Get-PrintJob -PrinterName $pn2 | Where-Object { $_.DocumentName -eq 'Marassi Club' -and $_.SubmittedTime -ge $t0 -and "$($_.JobStatus)" -notmatch 'Printed|Complete|Deleted' });if(-not $mine.Count){break}};if($mine.Count){foreach($x in $mine){try{Remove-PrintJob -InputObject $x}catch{}};$res='NOPRINT';$w+='removed='+$mine.Count+' '}}
 $res+' '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{"$($_.JobStatus)"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus
