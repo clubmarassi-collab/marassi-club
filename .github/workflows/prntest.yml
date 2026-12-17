@@ -1,0 +1,42 @@
+name: Print fail test
+# Tests the app's printer-not-answering path on a Windows runner with a fake unreachable network printer. Prints nothing real.
+on:
+  push:
+    branches: [claude/project-thread-4cezcq]
+    paths: ['tools/prncheck/test-print2.ps1', '.github/workflows/prntest.yml']
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fake printer + run
+        shell: powershell
+        run: |
+          Start-Service Spooler
+          Get-PrinterDriver | Select Name | Format-Table -AutoSize | Out-String | Write-Host
+          $drv=(Get-PrinterDriver | Where-Object { $_.Name -match 'Generic|PDF|XPS|PCL|Text' } | Select-Object -First 1).Name
+          if(-not $drv){Add-PrinterDriver -Name 'Generic / Text Only';$drv='Generic / Text Only'}
+          Add-PrinterPort -Name 'IP_192.168.8.107' -PrinterHostAddress '192.168.8.107'
+          Add-Printer -Name 'RICOH MP C307 PCL 6' -DriverName $drv -PortName 'IP_192.168.8.107'
+          Get-Printer | Format-Table Name,PortName,DriverName -AutoSize | Out-String | Write-Host
+          Add-Type -AssemblyName System.Drawing
+          $d=Join-Path $env:USERPROFILE 'Downloads\Marassi Club\print'; New-Item -ItemType Directory -Force $d | Out-Null
+          $b=New-Object System.Drawing.Bitmap 600,200; $g=[System.Drawing.Graphics]::FromImage($b); $g.Clear([System.Drawing.Color]::White); $b.Save((Join-Path $d 'marassi-test.png')); $g.Dispose(); $b.Dispose()
+          $o = powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools\prncheck\test-print2.ps1 2>&1 | Out-String
+          Write-Host "OUT: $o"
+          Start-Sleep -Seconds 8
+          Get-PrintJob -PrinterName 'RICOH MP C307 PCL 6' | Format-Table Id,DocumentName,JobStatus -AutoSize | Out-String | Write-Host
+          $left=@(Get-PrintJob -PrinterName 'RICOH MP C307 PCL 6' | Where-Object { $_.DocumentName -eq 'Marassi Club' })
+          Write-Host "LEFT: $($left.Count)"
+          if($o -notmatch 'NOPRINT' -or $left.Count){throw 'FAIL'}
+          # health check
+          $hp=@'
+          $ErrorActionPreference='SilentlyContinue'
+          $h=$null;try{$pr=Get-CimInstance Win32_Printer | Where-Object { $_.Name -match 'RICOH|C307' -and $_.Name -notmatch 'Fax' } | Select-Object -First 1;$h=(Get-PrinterPort -Name $pr.PortName).PrinterHostAddress}catch{}
+          if(-not $h){'NOHOST';exit}
+          'host '+$h
+          '@
+          powershell -NoProfile -Command $hp

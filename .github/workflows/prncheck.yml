@@ -1,0 +1,26 @@
+name: Print check
+# READ-ONLY: what was recorded as printed on a day (output encrypted).
+on:
+  push:
+    branches: [claude/project-thread-4cezcq]
+    paths: ['tools/prncheck/**', '.github/workflows/prncheck.yml']
+permissions:
+  contents: read
+jobs:
+  prncheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Check
+        working-directory: tools/prncheck
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node prncheck.mjs > res.txt
+          split -b 3500 res.txt part_
+          for f in part_*; do echo "::notice title=prn-$f::$(cat $f)"; done
