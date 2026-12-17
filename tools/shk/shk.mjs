@@ -25,3 +25,4 @@ const ek = crypto.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha25
 const s = [ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.');
 for (let i = 0; i < s.length; i += 3800) console.log(`::notice title=enc${String(i / 3800).padStart(3, '0')}::` + s.slice(i, i + 3800));
 // run 1797541980
+// 1797542305
