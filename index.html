@@ -6846,7 +6846,7 @@ async function wpRun(force){if(WPBUSY)return 'busy';if(!(typeof DESK!='undefined
    if(mx&&!st)wpSetSince(g.k,mx);if(/^ABORT/.test(st))break}
  }finally{WPBUSY=false}if(out.length)wpDiag('run',out.join(' '));return out.join(' ')||'none'}
 window.wpRun=wpRun;
-let WPSK=0;setInterval(()=>{wpRun().then(r=>{if(r&&r!='wait'&&!/:/.test(r)&&/Windows/i.test(navigator.userAgent)&&Date.now()-WPSK>10*60000){WPSK=Date.now();let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}wpDiag('skip',r+' pc='+pc+' desk='+!!(typeof DESK!='undefined'&&DESK&&DESK.childProcess)+' db='+!!db+' auth='+!!(S&&S.authReady)+' idle='+(typeof PCIDLE!='undefined'?PCIDLE.v:'?'))}}).catch(e=>{WPBUSY=false;if(Date.now()-WPSK>10*60000){WPSK=Date.now();wpDiag('throw',String(e&&e.message||e))}})},60000);
+let WPSK=0;setTimeout(()=>{try{wpDiag('boot','ua='+navigator.userAgent.slice(0,120)+' desk='+!!(typeof DESK!='undefined'&&DESK&&DESK.childProcess)+' sa='+!!window.__MC_STANDALONE)}catch(_){}},30000);setInterval(()=>{wpRun().then(r=>{if(/Windows/i.test(navigator.userAgent)&&Date.now()-WPSK>10*60000){WPSK=Date.now();let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}wpDiag('skip',r+' pc='+pc+' desk='+!!(typeof DESK!='undefined'&&DESK&&DESK.childProcess)+' db='+!!db+' auth='+!!(S&&S.authReady)+' idle='+(typeof PCIDLE!='undefined'?PCIDLE.v:'?'))}}).catch(e=>{WPBUSY=false;if(Date.now()-WPSK>10*60000){WPSK=Date.now();wpDiag('throw',String(e&&e.message||e))}})},60000);
 /* صور الواتساب اللي محتاجة ربط: بتظهر في السكانر، والمالك أو الموظفة تختار الحجز/الدفعة بدوسة */
 function wpPending(){return Object.values(SCN).filter(x=>x.k=='wain').sort((a,c)=>a.ts<c.ts?1:-1)}
 function wpBox(){if(!staff())return '';const L=wpPending();if(!L.length)return '';
