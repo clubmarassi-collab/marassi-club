@@ -4104,7 +4104,7 @@ let SCN={},SCNsub=false,SCNP=null;
 const SCMAX=450000;
 function scanSub(){if(SCNsub)return;SCNsub=true;if(db){try{db.collection('scans').onSnapshot(s=>{const o={};s.docs.forEach(d=>{if(d.exists){const x=d.data();if(x&&okImg(x.data))o[d.id]={...x,id:d.id}}});SCN=o;refresh()},()=>{})}catch(_){}}else SCN=LS.get('mcscan',{})||{}}
 function scanMine(x){return S.owner||x.u===meName()}
-function scanGroups(){const G={};Object.values(SCN).filter(x=>x.k!='trf').filter(scanMine).forEach(x=>{(G[x.g||x.id]=G[x.g||x.id]||[]).push(x)});return Object.values(G).map(L=>L.sort((a,c)=>(a.p||1)-(c.p||1))).sort((a,c)=>(a[0].ts<c[0].ts?1:-1))}
+function scanGroups(){const G={};Object.values(SCN).filter(x=>x.k!='trf'&&x.k!='wain').filter(scanMine).forEach(x=>{(G[x.g||x.id]=G[x.g||x.id]||[]).push(x)});return Object.values(G).map(L=>L.sort((a,c)=>(a.p||1)-(c.p||1))).sort((a,c)=>(a[0].ts<c[0].ts?1:-1))}
 function scanLoad(file){return new Promise((res,rej)=>{if(!file||!/^image\//.test(file.type||'image/'))return rej();const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u})}
 /* يرسم الصورة بعد اللف والتنضيف: bw = سكانر أبيض وأسود، color = ألوان مفتّحة، orig = زي ما هي */
 function scanDraw(im,mode,rot,maxS,crop){if(crop===undefined&&SCNP)crop=SCNP.crop;maxS=maxS||1800;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,maxS/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
@@ -4155,7 +4155,7 @@ function scanView(g){const L=scanGroups().find(x=>(x[0].g||x[0].id)==g);if(!L)re
 function vScans(){if(!staff())return lockView('السكانر');scanSub();const G=scanGroups(),ro=S.readonly;
  const card=L=>{const x=L[0],g=x.g||x.id;return `<div class="card sccard"><button type="button" class="scth" data-act="scview" data-g="${esc(g)}" aria-label="فتح"><img src="${L[0].data}" alt=""></button><div class="scinfo"><b>${esc(x.t)}</b><div class="muted small">${esc(wdOf(x.d))} ${esc(x.d)} · ${L.length} ${L.length>1?'صفحات':'صفحة'}${S.owner?' · '+esc(x.u||''):''}</div>${x.r?`<div class="small">${esc(x.r)}</div>`:''}<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn btn-s btn-sm" data-act="scview" data-g="${esc(g)}">${I('print')}عرض / PDF</button>${!ro?scanPin(1,'أضف صفحة','btn-g btn-sm',g):''}${S.owner&&!ro?`<button type="button" class="btn btn-g btn-sm" data-act="scdel" data-g="${esc(g)}" aria-label="حذف">${I('trash')}</button>`:''}</div></div></div>`};
  return head('السكانر','صوّر أي ورقة بكاميرا الموبايل — السيستم بينضّفها ويشيل الضل ويحفظها هنا، وتقدر تطلعها PDF أو تطبعها.',ro?'':`<div class="row" style="gap:8px;flex-wrap:wrap">${scanPin(1,'صوّر ورقة')}${scanPin(0,'من الصور','btn-s')}${fin()?`<label class="btn btn-s scbtn">${I('ledger')}ورقة حسابات (السيستم يقراها)<input onchange="scPick(this)" type="file" accept="image/*" capture="environment" data-ldgscan class="scin"></label>`:''}${finB()?`<button type="button" class="btn btn-s" data-act="elcnew">${I('bolt')}قراءة عداد كهرباء</button>`:''}</div>`)
- +ldgCard()+(S.owner?'':'<p class="muted small" style="margin:0 0 12px">بيظهر لك هنا الورق اللي إنتي صوّرتيه — والمالك بيشوف كل الورق.</p>')
+ +ldgCard()+(typeof wpBox=='function'?wpBox():'')+(S.owner?'':'<p class="muted small" style="margin:0 0 12px">بيظهر لك هنا الورق اللي إنتي صوّرتيه — والمالك بيشوف كل الورق.</p>')
  +(G.length?`<div class="scgrid">${G.map(card).join('')}</div>`:`<div class="card">${empty('scan','لسه مفيش ورق متصوّر','دوس «صوّر ورقة» وصوّر الورقة على ترابيزة في نور كويس.')}</div>`)}
 async function scanPicked(el){const file=el.files&&el.files[0];el.value='';if(!file)return;
  try{const im=await scanLoad(file);const g=el.dataset.scan;let P;if(g){const L=Object.values(SCN).filter(x=>(x.g||x.id)==g);const t=L[0]||{};P={g,p:L.reduce((m,x)=>Math.max(m,x.p||1),0)+1,t:(SCNP&&SCNP.g==g?SCNP.t:t.t)||'',r:(SCNP&&SCNP.g==g?SCNP.r:t.r)||'',mode:SCNP&&SCNP.mode||'bw',rot:0}}else P={p:1,mode:'bw',rot:0};P.im=im;SCNP=P;scanModal()}catch(_){toast('مش قادر أفتح الصورة دي — جرّب تاني.',true)}}
@@ -5364,7 +5364,7 @@ let PCIDLE={t:0,v:0};
 /* ما نبعتش نفس الحاجة مرتين: أي إرسال طلع ولو جزء منه بيتحسب «اتبعت» */
 const psOk=o=>!!(o&&/(SENT|PARTIAL) [1-9]/.test(o.stdout||''));
 const WAIDLE=60,WKIDLE=60; // owner 2026-12-11: WhatsApp (check + send) must never open in front of someone working: only on a PC untouched for 60s   // ثواني من غير كيبورد/ماوس قبل ما السيستم يفتح الواتساب لوحده (علشان مايكتبش فوق شغل الموظفة)
-const SELFIN={s:0,e:0,i0:0};setInterval(()=>{try{const busy=(typeof AWBUSY!='undefined'&&AWBUSY)||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof WAKBUSY!='undefined'&&WAKBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY);const n=Date.now();if(busy){if(!SELFIN.on){SELFIN.on=1;if(!(SELFIN.e&&n-SELFIN.e<6000)){SELFIN.s=n;SELFIN.i0=PCIDLE.t?PCIDLE.v+Math.floor((n-PCIDLE.t)/1000):0}}SELFIN.e=n}else if(SELFIN.on){SELFIN.on=0;SELFIN.e=n}}catch(_){}},500);
+const SELFIN={s:0,e:0,i0:0};setInterval(()=>{try{const busy=(typeof AWBUSY!='undefined'&&AWBUSY)||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof WAKBUSY!='undefined'&&WAKBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY)||(typeof WPBUSY!='undefined'&&WPBUSY);const n=Date.now();if(busy){if(!SELFIN.on){SELFIN.on=1;if(!(SELFIN.e&&n-SELFIN.e<6000)){SELFIN.s=n;SELFIN.i0=PCIDLE.t?PCIDLE.v+Math.floor((n-PCIDLE.t)/1000):0}}SELFIN.e=n}else if(SELFIN.on){SELFIN.on=0;SELFIN.e=n}}catch(_){}},500);
 async function pcIdleS(){try{if(Date.now()-PCIDLE.t<15000||window.__pcIdleBusy)return PCIDLE.t?PCIDLE.v+Math.floor((Date.now()-PCIDLE.t)/1000):0;window.__pcIdleBusy=true;
  const ps="Add-Type 'using System;using System.Runtime.InteropServices;public class PI{[StructLayout(LayoutKind.Sequential)]public struct L{public uint s;public uint t;}[DllImport(\"user32.dll\")]public static extern bool GetLastInputInfo(ref L l);public static uint G(){L l=new L();l.s=(uint)Marshal.SizeOf(l);GetLastInputInfo(ref l);return ((uint)Environment.TickCount-l.t)/1000;}}';[PI]::G()";
  const o=await DESK.childProcess.exec('powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand '+psEnc(ps),{timeout:20000});let v=parseInt(String(o&&o.stdout||'').trim(),10);if(isNaN(v))v=0;/* our own WhatsApp automation presses keys (Alt/Enter/Ctrl+V); those must not count as a person working, or the PC never looks idle again */try{const li=Date.now()-v*1000;/* only input that fell inside our own busy window is ours; after it ends the PC must stay untouched 20s more (a person coming back is seen), and any later touch counts as normal */if(SELFIN.s&&!SELFIN.on&&SELFIN.e&&li>=SELFIN.s-1500&&li<=SELFIN.e+800&&Date.now()-SELFIN.e>=20000)v=Math.max(v,Math.floor(SELFIN.i0+(Date.now()-SELFIN.s)/1000))}catch(_){}PCIDLE={t:Date.now(),v};window.__pcIdleBusy=false;return PCIDLE.v}catch(_){window.__pcIdleBusy=false;return 0}}
@@ -6771,6 +6771,95 @@ try{(()=>{const pr=document.getElementById('pr'),bx=document.getElementById('prx
  document.addEventListener('touchend',e=>{if(!t0)return;const t=e.changedTouches&&e.changedTouches[0],s0=t0;t0=null;if(!t)return;const dx=t.clientX-s0.x,dy=t.clientY-s0.y;
   if(Math.abs(dx)<70||Math.abs(dy)>60)return;if(document.getElementById('modal').classList.contains('on'))(typeof closeModal=='function'&&closeModal(false));else if(s0.pr){pr.className='';sync()}},{passive:true});
 })()}catch(_){}
+</script>
+<script>
+/* 2026-12-17 (owner): صور جروبات الواتساب بتاعة القاعة بتدخل السيستم لوحدها — من 17/12 وطالع، كل يوم.
+   «بطاقة حجز» ← صورة بطاقة العريس على الحجز · «دفعات الانستاباي و المحفظة» ← صورة التحويل على الدفعة · «كروت الشحن *» ← صورة العداد + القراية في الكهربا.
+   بيشتغل على جهاز المالك بس (الواتساب بتاع القاعة عليه)، وبس لما محدش لامس الجهاز دقيقتين. مفيش أي إرسال ولا كتابة في أي شات.
+   الصورة اللي مش متأكد من مكانها بتتحط في السكانر «محتاجة ربط» ومفيش حاجة بتتربط غلط. مفيش أي مبلغ بيتسجّل لوحده. */
+const WPG=[{k:'card',n:'بطاقة حجز'},{k:'trf',n:'دفعات الانستاباي و المحفظة'},{k:'elc',n:'كروت الشحن *'}];
+const WP_FROM='2026-12-17 00:00',WP_PC='DESKTOP-UM19QKO',WP_EVERY=8*60000,WP_IDLE=120;
+let WPBUSY=false,WPLAST=0;
+/* السكريبت نفسه متسيّف على جهاز المالك: Documents\\Marassi-wa-pull\\wa-pull.ps1 (بيقرا الجروب من WA_G والوقت من WA_S) */
+const wpPs=(g,since)=>"$env:WA_G='"+btoa(unescape(encodeURIComponent(g)))+"';$env:WA_S='"+since.replace(/[^0-9: -]/g,'')+"';$f=Join-Path $env:USERPROFILE 'Documents\\Marassi-wa-pull\\wa-pull.ps1';if(-not (Test-Path $f)){'NOSCRIPT';return};& $f";
+const wpHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)};
+const wpT=x=>{const t=new Date(x).getTime();return isNaN(t)?0:t};
+const wpD=ms=>{const t=new Date(ms);return ds(t.getFullYear(),t.getMonth(),t.getDate())};
+function wpDiag(a,b){try{if(db)dbw('diag','wapull_'+Date.now().toString(36),{t:new Date().toISOString(),a:String(a||''),b:String(b||'').slice(0,1500),pc:WP_PC})}catch(_){}}
+function wpSince(k){try{return localStorage.getItem('mcwp_'+k)||WP_FROM}catch(_){return WP_FROM}}
+function wpSetSince(k,v){try{if(v>wpSince(k))localStorage.setItem('mcwp_'+k,v)}catch(_){}}
+async function wpSm(){try{const sm=window.claude&&window.claude.use?await window.claude.use('sample'):null;if(sm&&(await sm.limits()).images)return sm}catch(_){}return null}
+async function wpAsk(q,data){const sm=await wpSm();if(!sm)return null;try{const blob=await (await fetch(data)).blob();let v;if(sm.json)v=await sm.json(q,{images:[blob],modelTier:'default'});else{const r=await sm(q,{images:[blob],modelTier:'default'});v=JSON.parse(String(r.text||'').replace(/^[^{]*/,'').replace(/[^}]*$/,''))}return v||null}catch(_){return null}}
+async function wpRead(fp){const o=await DESK.childProcess.exec('powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand '+psEnc("[Convert]::ToBase64String([IO.File]::ReadAllBytes("+psQ(fp)+"))"),{timeout:60000});const b=String(o&&o.stdout||'').replace(/\s/g,'');return /^[A-Za-z0-9+/=]{1000,}$/.test(b)?b:''}
+async function wpImg(b64){const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/jpeg;base64,'+b64});return scanJpeg(scanDraw(im,'orig',0,1600,false))}
+const wpHasCard=no=>Object.values(SCN).some(x=>x.k!='trf'&&/بطاق/.test(String(x.t||''))&&String(x.r||'')==no);
+const wpNorm=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0621-\u064Aa-z ]/gi,' ').replace(/\s+/g,' ').trim();
+function wpNameHit(card,gn){const a=wpNorm(card).split(' '),b=wpNorm(gn).split(' ').filter(Boolean);if(!a[0]||!b[0])return false;return b.slice(0,2).every(w=>a.includes(w))}
+/* بطاقة ← حجز: رقم الحجز في الكلام اللي مع الصورة، وإلا الاسم اللي على البطاقة، وإلا الحجز الوحيد اللي اتعمل قريب من وقت الصورة */
+async function wpCard(it,data,prev){const T=wpT(it.msgTime),cap=String(it.caption||'');let b=null,why='';
+ const m=cap.match(/\b(MC|LM|PH)[-\s]?(\d{1,4})\b/i);if(m){const no=m[1].toUpperCase()+'-'+m[2].padStart(4,'0');b=B.find(x=>x.no==no);if(b)why='رقم الحجز مكتوب مع الصورة'}
+ if(!b&&prev&&prev.bid&&prev.ws==it.sender&&Math.abs(T-prev.T)<6*60000){b=B.find(x=>x.id==prev.bid);if(b)why='ضهر البطاقة (بعد الوش على طول)'}
+ const C=B.filter(x=>x.st!='ملغي'&&!wpHasCard(x.no)&&x.cts&&wpT(x.cts)>T-8*3600e3&&wpT(x.cts)<T+4*3600e3);
+ let nm='';if(!b){const v=await wpAsk('دي صورة بطاقة رقم قومي مصرية (الوش أو الضهر). رجّع JSON بس: {"side":"front" أو "back" أو "other","name":"الاسم الأول والتاني زي ما مكتوبين على الوش أو \"\""}. ممنوع ترجّع الرقم القومي أو أي أرقام.',data);nm=v&&v.name?String(v.name).replace(/[0-9٠-٩]/g,'').slice(0,40):'';
+  if(nm){const H=B.filter(x=>x.st!='ملغي'&&!wpHasCard(x.no)&&x.date>=today()&&(wpNameHit(nm,x.gn)||(x.gn2&&wpNameHit(nm,x.gn2))));if(H.length==1){b=H[0];why='الاسم اللي على البطاقة'}else{const H2=C.filter(x=>wpNameHit(nm,x.gn));if(H2.length==1){b=H2[0];why='الاسم + وقت الحجز'}}}
+  if(!b&&C.length==1){b=C[0];why='الحجز الوحيد اللي اتعمل قريب من وقت الصورة'}}
+ return b?{b,why,side:prev&&prev.bid==b.id?2:1}:{why:C.length?'فيه أكتر من حجز قريب من وقت الصورة ('+C.map(x=>x.no).join('، ')+')':'مفيش حجز جديد قريب من وقت الصورة',nm}}
+/* تحويل ← دفعة انستا/محفظة/بنك من غير صورة، قريبة من وقت الصورة؛ لو المبلغ اتقرا لازم يطابق */
+async function wpTrf(it,data){const T=wpT(it.msgTime),L=[];
+ B.forEach(b=>{if(b.st=='ملغي')return;P(b).forEach(p=>{if((p.mt||'cash')=='cash'||!p.ts)return;const t=wpT(p.ts);if(t<T-4*3600e3||t>T+12*3600e3)return;if(trfImgs(b.id,pKey(p)).length)return;L.push({b,p,dt:Math.abs(t-T)})})});
+ const v=await wpAsk('دي صورة شاشة تحويل فلوس (إنستاباي أو محفظة أو بنك) في مصر. رجّع JSON بس: {"amount": المبلغ المحوّل بالجنيه كرقم أو null, "ok": true لو دي فعلًا صورة تحويل}',data);
+ const amt=v&&v.amount!=null?Number(String(v.amount).replace(/[^\d.]/g,'')):NaN;
+ let M=L;if(isFinite(amt)&&amt>0)M=L.filter(x=>{const a=+x.p.a||0;return Math.abs(a-amt)<=Math.max(2,a*0.015)});
+ if(M.length==1)return{b:M[0].b,p:M[0].p,why:isFinite(amt)&&amt>0?'المبلغ ('+money(amt)+') + وقت الدفعة':'الدفعة الوحيدة اللي اتسجلت قريب من وقت الصورة',amt};
+ return{why:(isFinite(amt)&&amt>0?'المبلغ في الصورة '+money(amt)+' — ':'')+(M.length?'فيه أكتر من دفعة ممكن تكون هي':'مفيش دفعة انستا/محفظة متسجلة تطابقها لسه'),amt}}
+/* عداد ← الكهربا: العداد من الكلام اللي مع الصورة (لامور/مراسي/المكتب)، والقراية من الصورة. شحن فلوس مش بيتسجّل لوحده أبدًا */
+async function wpElc(it,data){const cap=wpNorm(it.caption);let mtr=/لامور|lamour/i.test(cap)?'l':/مراسي|marassi/i.test(cap)?'m':/مكتب/.test(cap)?'o':'';
+ const v=await wpAsk('دي صورة من جروب كروت شحن الكهربا في قاعة أفراح'+(mtr?' — '+METERS[mtr]:'')+'. لو دي شاشة عداد كهرباء مسبق الدفع اقرا الرقم الظاهر بالظبط. رجّع JSON بس: {"kind":"meter" لو شاشة عداد أو "receipt" لو إيصال/كارت شحن أو "other","value": الرقم أو null,"clear": true/false}',data);
+ const n=v&&v.kind=='meter'&&v.clear!==false&&v.value!=null?Number(String(v.value).replace(/[^\d.]/g,'')):NaN;
+ return{mtr,r:isFinite(n)&&n>0?n:null,kind:v&&v.kind||''}}
+async function wpOne(g,it,ctx){const id='wa'+wpHash(g.k+'|'+it.msgTime+'|'+(it.file||'')+'|'+(it.sender||''));
+ if(SCN[id])return 'dup';try{const ex=await db.doc('scans/'+id).get();if(ex&&ex.exists)return 'dup'}catch(_){return 'err'}
+ const b64=await wpRead(it.out);if(!b64)return 'noread';const data=await wpImg(b64);if(!data)return 'big';const T=wpT(it.msgTime),d=wpD(T),src=' (من جروب «'+g.n+'» — '+(it.sender||'')+' '+(DT?DT(it.msgTime):it.msgTime)+')';
+ const rec={data,g:id,p:1,d,ts:new Date().toISOString(),u:'واتساب تلقائي',wg:g.n,wt:it.msgTime,ws:String(it.sender||'').slice(0,40),wc:String(it.caption||'').slice(0,200)};
+ let note='';
+ if(g.k=='card'){const r=await wpCard(it,data,ctx.prev);if(r.b){Object.assign(rec,{t:'بطاقة العريس — '+r.b.no,r:r.b.no,g:r.side==2&&ctx.prev.g?ctx.prev.g:id,p:r.side==2?2:1});ctx.prev={bid:r.b.id,ws:it.sender,T,g:rec.g};note='🪪 بطاقة العريس اتحطت لوحدها على '+r.b.no+' — '+r.why}else{Object.assign(rec,{t:'صورة بطاقة من الواتساب — محتاجة ربط',r:'',k:'wain',wk:'card',why:r.why+(r.nm?' · الاسم على البطاقة: '+r.nm:'')});ctx.prev=null;note='🪪 صورة بطاقة من الواتساب محتاجة ربط — '+r.why}}
+ else if(g.k=='trf'){const r=await wpTrf(it,data);if(r.b){Object.assign(rec,{t:'صورة تحويل '+(r.p.no||'')+' — '+money(+r.p.a||0),r:r.b.no||'',k:'trf',bid:r.b.id,pno:pKey(r.p),why:r.why});note='📎 صورة تحويل اتحطت لوحدها على '+(r.b.no||'')+' · '+(r.p.no||'')+' · '+money(+r.p.a||0)+' — '+r.why}else{Object.assign(rec,{t:'صورة تحويل من الواتساب — محتاجة ربط',r:'',k:'wain',wk:'trf',wa:r.amt||'',why:r.why});note='📎 صورة تحويل من الواتساب محتاجة ربط — '+r.why}}
+ else{const r=await wpElc(it,data);rec.t='قراءة '+(METERS[r.mtr]||'عداد')+(r.r?' — '+r.r:'');rec.r='كهرباء';rec.k=r.mtr&&r.r?'elc':'wain';if(rec.k=='wain'){rec.wk='elc';rec.why=!r.mtr?'مش مكتوب مع الصورة أنهي عداد':r.kind=='receipt'?'دي صورة كارت/إيصال شحن مش شاشة عداد — الشحن بيتسجل بإيد المحاسبة':'الرقم مش واضح في الصورة'}
+  await chain('scan'+id,()=>db.doc('scans/'+id).set(rec));SCN[id]={...rec,id};
+  if(rec.k=='elc'){const same=ELC.find(x=>x.d==d&&x.mtr==r.mtr&&+x.r>0);if(same){if(!same.sc){same.sc=id;await sv('elc',ELC)}note='⚡ صورة '+METERS[r.mtr]+' اتحطت على قراية '+d+' اللي اتسجلت قبل كده ('+same.r+')'+(+same.r!=r.r?' — ⚠️ الصورة بتقول '+r.r:'')}
+   else{ELC.push({id:uid(),d,mtr:r.mtr,a:0,r:r.r,i:'من جروب «'+g.n+'» — '+String(it.sender||''),ts:it.msgTime,u:'واتساب تلقائي',mt:'cash',sc:id});await sv('elc',ELC);note='⚡ قراية '+METERS[r.mtr]+' يوم '+d+': '+r.r+' — اتسجلت لوحدها من صورة الجروب'}}
+  else note='⚡ صورة من «'+g.n+'» محتاجة مراجعة — '+rec.why;
+  try{lg(note+src)}catch(_){}return 'ok'}
+ await chain('scan'+id,()=>db.doc('scans/'+id).set(rec));SCN[id]={...rec,id};try{lg(note+src,rec.r||'')}catch(_){}return 'ok'}
+async function wpRun(force){if(WPBUSY)return 'busy';if(!(typeof DESK!='undefined'&&DESK&&DESK.childProcess)||!db||!S.authReady)return 'nodesk';
+ let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}if(pc!=WP_PC)return 'notpc';
+ if(!force){if(Date.now()-WPLAST<WP_EVERY)return 'wait';const busy=(typeof AWBUSY!='undefined'&&AWBUSY)||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof WAKBUSY!='undefined'&&WAKBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY);if(busy)return 'busy';if(await pcIdleS()<WP_IDLE)return 'notidle'}
+ WPBUSY=true;WPLAST=Date.now();const out=[];try{scanSub();try{const sm=await wpSm();out.push('sm:'+(sm?1:0))}catch(_){}
+  for(const g of WPG){const since=wpSince(g.k);let o;try{o=await psRun(wpPs(g.n,since),420000,1)}catch(e){wpDiag('ps',g.k+' '+(e&&e.message||e));continue}
+   const txt=String(o&&o.stdout||'');const items=[];txt.split(/\r?\n/).forEach(l=>{l=l.trim();if(l[0]!='{')return;try{const j=JSON.parse(l);if(j&&j.out&&j.msgTime)items.push(j)}catch(_){}});
+   const st=(txt.match(/^(ABORT|STOP|NOWA|NOCHAT|NOSCRIPT|ERR)[^\r\n]*/m)||[''])[0];if(st)wpDiag('ps',g.k+' '+st);
+   items.sort((a,c)=>wpT(a.msgTime)-wpT(c.msgTime));const ctx={prev:null};let mx='',hold=false;
+   for(const it of items){if(wpT(it.msgTime)<wpT(WP_FROM))continue;let r='err';try{r=await wpOne(g,it,ctx)}catch(e){wpDiag('one',g.k+' '+(e&&e.message||e))}out.push(g.k+':'+r);if(r!='ok'&&r!='dup')hold=true;if(!hold&&(r=='ok'||r=='dup')){const t=new Date(wpT(it.msgTime)+60000),z=n=>String(n).padStart(2,'0');const v=t.getFullYear()+'-'+z(t.getMonth()+1)+'-'+z(t.getDate())+' '+z(t.getHours())+':'+z(t.getMinutes());if(v>mx)mx=v}}
+   if(mx&&!st)wpSetSince(g.k,mx);if(/^ABORT/.test(st))break}
+ }finally{WPBUSY=false}if(out.length)wpDiag('run',out.join(' '));return out.join(' ')||'none'}
+window.wpRun=wpRun;
+setInterval(()=>{wpRun().catch(()=>{WPBUSY=false})},60000);
+/* صور الواتساب اللي محتاجة ربط: بتظهر في السكانر، والمالك أو الموظفة تختار الحجز/الدفعة بدوسة */
+function wpPending(){return Object.values(SCN).filter(x=>x.k=='wain').sort((a,c)=>a.ts<c.ts?1:-1)}
+function wpBox(){if(!staff())return '';const L=wpPending();if(!L.length)return '';
+ return `<div class="card" style="margin-bottom:14px;border:1px solid #d9a441"><h3 style="margin-top:0">📲 صور من جروبات الواتساب محتاجة ربط (${L.length})</h3><p class="muted small">السيستم مكانش متأكد 100% من مكانها، فمحطّهاش لوحده. اختار مكانها بدوسة.</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px">${L.map(x=>`<div style="border:1px solid var(--line,#ddd);border-radius:10px;padding:8px"><img src="${x.data}" style="width:100%;max-height:160px;object-fit:contain;cursor:zoom-in" data-act="wpzoom" data-id="${esc(x.id)}"><div class="small"><b>${esc(x.wg||'')}</b> — ${esc(x.ws||'')} · ${esc(DT?DT(x.wt):x.wt||'')}${x.wc?'<br>«'+esc(x.wc)+'»':''}<br><span class="muted">${esc(x.why||'')}</span></div>${S.readonly?'':`<button type="button" class="btn btn-s btn-sm" data-act="wplink" data-id="${esc(x.id)}" style="margin-top:6px">اربطها</button>`}</div>`).join('')}</div></div>`}
+document.addEventListener('click',async e=>{const z=e.target.closest&&e.target.closest('[data-act=wpzoom]');if(z){const x=SCN[z.dataset.id];if(x)printDoc('WA',`<div style="text-align:center"><img src="${x.data}" style="max-width:100%;max-height:92vh"></div>`);return}
+ const a=e.target.closest&&e.target.closest('[data-act=wplink]');if(!a)return;e.preventDefault();const x=SCN[a.dataset.id];if(!x)return;const T=wpT(x.wt);let opts='';
+ if(x.wk=='card'){const C=B.filter(b=>b.st!='ملغي'&&!wpHasCard(b.no)&&(b.date>=today())).sort((p,q)=>Math.abs(wpT(p.cts)-T)-Math.abs(wpT(q.cts)-T)).slice(0,40);opts=C.map(b=>`<option value="b|${esc(b.id)}">${esc(b.no)} — ${esc(HALLS[b.hall||'m'].n)} ${esc(b.date)} — ${esc(b.gn||'')}</option>`).join('')}
+ else if(x.wk=='trf'){const L=[];B.forEach(b=>{if(b.st=='ملغي')return;P(b).forEach(p=>{if((p.mt||'cash')=='cash'||trfImgs(b.id,pKey(p)).length)return;L.push({b,p,dt:Math.abs(wpT(p.ts||p.d)-T)})})});L.sort((p,q)=>p.dt-q.dt);opts=L.slice(0,40).map(o=>`<option value="p|${esc(o.b.id)}|${esc(pKey(o.p))}">${esc(o.b.no)} · ${esc(o.p.no||'')} · ${money(+o.p.a||0)} · ${esc(PAYM[o.p.mt]||'')} · ${esc(o.p.d||'')} — ${esc(o.b.gn||'')}</option>`).join('')}
+ else{const T2=Object.keys(METERS).map(k=>`<option value="e|${k}">${esc(METERS[k])}</option>`).join('');opts=T2}
+ modal(`<h2 id="mttl" style="margin-top:0">📲 اربط الصورة</h2><img src="${x.data}" style="max-width:100%;max-height:40vh;display:block;margin:0 auto 10px"><form id="wplf" class="fg" onsubmit="return false"><label class="f">${x.wk=='card'?'الحجز':x.wk=='trf'?'الدفعة':'العداد'}<select class="in" name="v">${opts}</select></label>${x.wk=='elc'?'<label class="f">القراية (اختياري)<input class="in" name="r" inputmode="decimal"></label>':''}<div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn btn-p" data-act="wplsave" data-id="${esc(x.id)}">حفظ</button><button type="button" class="btn btn-g" data-act="scx">إلغاء</button></div></form>`)});
+document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('[data-act=wplsave]');if(!a)return;e.preventDefault();const x=SCN[a.dataset.id],f=$('#wplf');if(!x||!f)return;const v=String(f.v.value||'').split('|');if(!v[0]||!v[1])return;a.disabled=true;
+ try{const up={...x};delete up.id;delete up.why;up.lu=meName();
+  if(v[0]=='b'){const b=B.find(z=>z.id==v[1]);if(!b)return;Object.assign(up,{k:'',t:'بطاقة العريس — '+b.no,r:b.no})}
+  else if(v[0]=='p'){const b=B.find(z=>z.id==v[1]),p=b&&P(b).find(q=>pKey(q)==v[2]);if(!p)return;Object.assign(up,{k:'trf',t:'صورة تحويل '+(p.no||'')+' — '+money(+p.a||0),r:b.no||'',bid:b.id,pno:pKey(p)})}
+  else{const r=+String(f.r&&f.r.value||'').replace(/[^\d.]/g,'')||0;Object.assign(up,{k:'elc',t:'قراءة '+METERS[v[1]]+(r?' — '+r:''),r:'كهرباء'});if(r>0){ELC.push({id:uid(),d:x.d,mtr:v[1],a:0,r,i:'من جروب «'+(x.wg||'')+'»',ts:x.wt||x.ts,u:meName(),mt:'cash',sc:x.id});await sv('elc',ELC)}}
+  delete up.wk;await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};try{lg('📲 صورة واتساب اتربطت بإيد '+meName()+' — '+up.t,up.r||'')}catch(_){}closeModal();toast('اتربطت ✓');renderView()}catch(err){a.disabled=false;try{wErr(err)}catch(_){}}});
 </script>
 </body>
 </html>
