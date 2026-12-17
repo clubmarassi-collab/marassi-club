@@ -5,6 +5,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'node:fs';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 initializeApp({ credential: applicationDefault() });
 const fs = getFirestore();
 const day = process.env.DAY || '2026-12-16';
@@ -25,17 +26,17 @@ try { const bs = await fs.collection('bookings').get(); out.bk = bs.docs.map((d)
 
 // WhatsApp: for every send logged that day (+ until now), what the Worker says happened (queued/sent/delivered/read/failed/held)
 { const API_KEY = 'AIzaSyDrLgodZdSEDSpzzuKdRlnzWOA8bBqoeqM', W = 'https://marassi-whatsapp.clubmarassi.workers.dev';
-  const u = await getAuth().getUserByEmail('clubmarassi@gmail.com');
+  const u = (await getAuth().listUsers(20)).users.find((x) => x.email && !x.disabled);
   const sr = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=' + API_KEY, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: await getAuth().createCustomToken(u.uid), returnSecureToken: true }) });
   const tk = (await sr.json()).idToken; const H = { headers: { authorization: 'Bearer ' + tk } };
   const wl = await fs.collection('log').where('t', '>=', from).get(); out.wa = [];
   for (const d of wl.docs) { const x = d.data(); const n = x.n || {}; if (!/اتبعت|واتساب|whatsapp/i.test(String(x.a || '')) && n.k !== 'wa') continue;
     const ids = new Set(); JSON.stringify(n, (k, v) => { if ((k === 'api' || k === 'idem') && typeof v === 'string') ids.add(v); return v; });
     const st = []; for (const id of ids) { try { const r = await (await fetch(W + '/status?prefix=' + encodeURIComponent(id.slice(0, 120)), H)).json(); (r.messages || []).forEach((m) => st.push([m.idem, m.status, m.err_code, String(m.err_text || '').slice(0, 80), m.updated_at])); } catch (e) { st.push([id, 'ERR ' + e]); } }
-    out.wa.push({ t: x.t, un: x.un, a: String(x.a || '').slice(0, 140), ref: x.ref, nk: n.k, ids: [...ids], st, n: JSON.stringify(n).slice(0, 300) }); }
+    out.wa.push({ t: x.t, un: x.un, a: String(x.a || '').slice(0, 140), ref: x.ref, nk: n.k, ids: [...ids], st, n: st.length ? '' : JSON.stringify(n).slice(0, 200) }); }
   out.wa.sort((a, b) => a.t < b.t ? -1 : 1);
   try { out.obx = await (await fetch(W + '/outbox', H)).json(); out.obx.numok = undefined; } catch (e) { out.obx = String(e); } }
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
-const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(JSON.stringify(out)), c.final()]);
+const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
 const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
 console.log([ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
