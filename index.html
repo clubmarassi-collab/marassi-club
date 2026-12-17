@@ -6883,12 +6883,14 @@ const wpPsFast=(g,since)=>"$env:WA_G='"+btoa(unescape(encodeURIComponent(g)))+"'
 async function wpFastInstall(){if(WPFINST)return true;const q=f=>"[IO.File]::WriteAllBytes((Join-Path $d '"+f+"'),[Convert]::FromBase64String('"+WPF_FILES[f]+"'));";
  const ps="$d=Join-Path $env:LOCALAPPDATA 'Marassi-wa-fast';New-Item -ItemType Directory -Force -Path $d|Out-Null;$v=Join-Path $d 'ver.txt';if((Test-Path $v) -and ((Get-Content $v -Raw).Trim() -eq '"+WPF_VER+"')){'HAVE';return};"+Object.keys(WPF_FILES).map(q).join('')+"Set-Content -Path $v -Value '"+WPF_VER+"';'WROTE'";
  try{const o=await psRun(ps,60000,1);const t=String(o&&o.stdout||'');if(/HAVE|WROTE/.test(t)){WPFINST=true;if(/WROTE/.test(t))wpDiag('fast','installed '+WPF_VER);return true}wpDiag('fast','install failed '+t.slice(0,200)+' '+String(o&&o.stderr||'').slice(0,200))}catch(e){wpDiag('fast','install err '+(e&&e.message||e))}return false}
-async function wpFastSetup(){let last=0;try{last=+localStorage.getItem('mcwp_fsetup')||0}catch(_){}if(Date.now()-last<30*60000)return;
+let WPFNEED=false,WPFRT=0;
+async function wpFastSetup(now){let last=0;try{last=+localStorage.getItem('mcwp_fsetup')||0}catch(_){}if(!now&&Date.now()-last<30*60000)return;
  const busy=(typeof AWBUSY!='undefined'&&AWBUSY)||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof WAKBUSY!='undefined'&&WAKBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY)||WPBUSY;
  const f="$f=Join-Path $env:LOCALAPPDATA 'Marassi-wa-fast\\wa-fast-setup.ps1';if(-not (Test-Path $f)){'NOFAST';return};& $f";
  let o=await psRun(f,60000,1),t=String(o&&o.stdout||'');try{localStorage.setItem('mcwp_fsetup',String(Date.now()))}catch(_){}
  if(/NEEDS_RESTART/.test(t)&&!busy&&await pcIdleS()>=WP_IDLE){o=await psRun(f+' -Restart',90000,1);t=String(o&&o.stdout||'')}   // closing/opening WhatsApp only when nobody touched the PC for 2 minutes
- wpDiag('fastsetup',t.replace(/\s+/g,' ').slice(0,300));if(/PORT_OPEN/.test(t))WPFOFF=0}
+ WPFNEED=/NEEDS_RESTART/.test(t);if(/PORT_CLOSED/.test(t)){try{localStorage.setItem('mcwp_fclosed',String(Date.now()))}catch(_){}}   // still waiting for one WhatsApp restart → wpRun does it the first time the PC is idle 2 minutes
+ wpLocal('fastsetup',t.replace(/\s+/g,' ').slice(0,200));wpDiag('fastsetup',t.replace(/\s+/g,' ').slice(0,300));if(/PORT_OPEN/.test(t)){WPFOFF=0;WPFNEED=false}}
 /* one pass over the 3 groups with a given script maker; returns the status lines (problems only) */
 async function wpGroups(mk,to,out){const bad=[];scanSub();try{const sm=await wpSm();out.push('sm:'+(sm?1:0))}catch(_){}
  for(const g of WPG){const since=wpSince(g.k);let o;try{o=await psRun(mk(g.n,since),to,1)}catch(e){wpDiag('ps',g.k+' '+(e&&e.message||e));bad.push('ERR '+(e&&e.message||e));continue}
@@ -6912,6 +6914,11 @@ async function wpRun(force){if(WPBUSY||WPFAST)return 'busy';
   if(!stop){wpOk('fast',out);if(out.some(x=>/:(ok|noread|big|err|net)$/.test(x)))wpDiag('run','fast '+out.join(' '));return out.join(' ')||'fast:none'}
   WPFOFF=Date.now()+10*60000;wpSkip('nocdp',stop);if(/^(NOCDP|NOWA)/.test(stop))wpFastSetup().catch(e=>wpDiag('fastsetup','err '+(e&&e.message||e)));
   out.length=0}
+ /* the fast port still needs its one WhatsApp restart: do it the first time the PC is idle (before the slow mouse pull), at most every 15 min */
+ let fcl=0;try{fcl=+localStorage.getItem('mcwp_fclosed')||0}catch(_){}
+ if(WPFNEED&&Date.now()-WPFRT>15*60000&&Date.now()-fcl>6*3600e3){   // a restart that still left the port closed → no more restarts for 6 hours
+const bz=(typeof AWBUSY!='undefined'&&AWBUSY)||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof WAKBUSY!='undefined'&&WAKBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY);
+  if(!bz&&await pcIdleS()>=WP_IDLE){WPFRT=Date.now();WPBUSY=true;try{await wpFastSetup(true)}finally{WPBUSY=false}return 'fastsetup:'+(WPFOFF?'closed':'open')}}
  if(!force){if(Date.now()-WPLAST<WP_EVERY)return 'wait';const busy=(typeof AWBUSY!='undefined'&&AWBUSY)||(typeof WKQBUSY!='undefined'&&WKQBUSY)||(typeof WAKBUSY!='undefined'&&WAKBUSY)||(typeof SMBUSY!='undefined'&&SMBUSY);if(busy)return 'busy';if(await pcIdleS()<WP_IDLE)return 'notidle'}
  WPBUSY=true;WPLAST=Date.now();let bad=[];try{bad=await wpGroups(wpPs,900000,out)}finally{WPBUSY=false}
  if(bad.some(x=>/^NOSCRIPT/.test(x)))return 'noscript';
