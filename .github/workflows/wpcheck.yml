@@ -1,0 +1,24 @@
+name: WA groups check (read only, encrypted output)
+on:
+  push:
+    branches: [claude/project-thread-3ywojb]
+    paths: [tools/wpcheck/**, .github/workflows/wpcheck.yml]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Read
+        working-directory: tools/wpcheck
+        run: |
+          export GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT:-marassi-app}"
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node wpcheck.mjs

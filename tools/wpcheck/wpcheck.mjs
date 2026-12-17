@@ -1,0 +1,26 @@
+// READ-ONLY check of the WhatsApp-groups auto-attach (PR 68). Never writes.
+// PUBLIC repo: output is encrypted with pub.pem (only the thread holds the private key).
+import { readFileSync } from 'node:fs';
+import crypto from 'node:crypto';
+import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+const FROM = '2026-12-17';
+initializeApp({ credential: applicationDefault() });
+const db = getFirestore();
+const out = { at: new Date().toISOString(), scans: [], diag: [], elc: [], bookings: [], pays: [] };
+const sc = await db.collection('scans').where('d', '>=', FROM).get();
+sc.docs.forEach((d) => { const x = d.data(); if (!(String(x.u || '').includes('واتساب') || x.wg || x.k === 'wain' || x.k === 'trf' || x.k === 'elc' || /بطاق/.test(x.t || ''))) return; const o = { id: d.id, ...x }; if (!(x.wg || x.k === 'wain')) delete o.data; out.scans.push(o); });
+const dg = await db.collection('diag').get();
+dg.docs.forEach((d) => { if (d.id.startsWith('wapull_')) out.diag.push({ id: d.id, ...d.data() }); });
+const C = {};
+for (const k of ['elc']) { const g = await db.doc('costs/' + k).get(); try { C[k] = JSON.parse(g.data().j); } catch { C[k] = []; } }
+out.elc = (C.elc || []).filter((e) => e.d >= FROM);
+const bk = await db.collection('bookings').get();
+bk.docs.forEach((d) => { const b = d.data(); if (String(b.cts || '') >= FROM) out.bookings.push({ id: d.id, no: b.no, hall: b.hall, date: b.date, gn: b.gn, cts: b.cts, st: b.st }); (b.pays || []).forEach((p) => { if ((p.mt || 'cash') !== 'cash' && String(p.ts || '') >= FROM) out.pays.push({ bid: d.id, bno: b.no, no: p.no, a: p.a, mt: p.mt, ts: p.ts, d: p.d }); }); });
+out.cols = (await db.listCollections()).map((c) => c.id);
+const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
+const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+const ct = Buffer.concat([c.update(JSON.stringify(out)), c.final()]);
+const ek = crypto.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, key);
+console.log('ENC:' + [ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
+console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.bookings.length, out.pays.length);
