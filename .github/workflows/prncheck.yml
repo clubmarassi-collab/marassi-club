@@ -22,5 +22,6 @@ jobs:
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
           node prncheck.mjs > res.txt
-          split -b 3500 res.txt part_
-          for f in part_*; do echo "::notice title=prn-$f::$(cat $f)"; done
+          wc -c res.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: prn, path: tools/prncheck/res.txt, retention-days: 1 }
