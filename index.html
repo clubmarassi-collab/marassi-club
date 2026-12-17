@@ -6788,7 +6788,7 @@ const wpPs=(g,since)=>"$env:WA_G='"+btoa(unescape(encodeURIComponent(g)))+"';$en
 const wpHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)};
 const wpT=x=>{const t=new Date(x).getTime();return isNaN(t)?0:t};
 const wpD=ms=>{const t=new Date(ms);return ds(t.getFullYear(),t.getMonth(),t.getDate())};
-function wpDiag(a,b){try{if(db)dbw('diag','wapull_'+Date.now().toString(36),{t:new Date().toISOString(),a:String(a||''),b:String(b||'').slice(0,1500),pc:WP_PC})}catch(_){}}
+function wpDiag(a,b){try{let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}diagPut('wapull_'+Date.now().toString(36),{a:String(a||''),b:String(b||'').slice(0,1500),pc})}catch(_){}}
 function wpSince(k){try{return localStorage.getItem('mcwp_'+k)||WP_FROM}catch(_){return WP_FROM}}
 function wpSetSince(k,v){try{if(v>wpSince(k))localStorage.setItem('mcwp_'+k,v)}catch(_){}}
 async function wpSm(){try{const sm=window.claude&&window.claude.use?await window.claude.use('sample'):null;if(sm&&(await sm.limits()).images)return sm}catch(_){}return null}
@@ -6846,7 +6846,7 @@ async function wpRun(force){if(WPBUSY)return 'busy';if(!(typeof DESK!='undefined
    if(mx&&!st)wpSetSince(g.k,mx);if(/^ABORT/.test(st))break}
  }finally{WPBUSY=false}if(out.length)wpDiag('run',out.join(' '));return out.join(' ')||'none'}
 window.wpRun=wpRun;
-let WPSK=0;setInterval(()=>{wpRun().then(r=>{if(r&&r!='wait'&&!/:/.test(r)&&/Windows/i.test(navigator.userAgent)&&Date.now()-WPSK>10*60000){WPSK=Date.now();let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}wpDiag('skip',r+' pc='+pc+' desk='+!!(typeof DESK!='undefined'&&DESK&&DESK.childProcess)+' db='+!!db+' auth='+!!(S&&S.authReady)+' idle='+(typeof PCIDLE!='undefined'?PCIDLE.v:'?'))}}).catch(()=>{WPBUSY=false})},60000);
+let WPSK=0;setInterval(()=>{wpRun().then(r=>{if(r&&r!='wait'&&!/:/.test(r)&&/Windows/i.test(navigator.userAgent)&&Date.now()-WPSK>10*60000){WPSK=Date.now();let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}wpDiag('skip',r+' pc='+pc+' desk='+!!(typeof DESK!='undefined'&&DESK&&DESK.childProcess)+' db='+!!db+' auth='+!!(S&&S.authReady)+' idle='+(typeof PCIDLE!='undefined'?PCIDLE.v:'?'))}}).catch(e=>{WPBUSY=false;if(Date.now()-WPSK>10*60000){WPSK=Date.now();wpDiag('throw',String(e&&e.message||e))}})},60000);
 /* صور الواتساب اللي محتاجة ربط: بتظهر في السكانر، والمالك أو الموظفة تختار الحجز/الدفعة بدوسة */
 function wpPending(){return Object.values(SCN).filter(x=>x.k=='wain').sort((a,c)=>a.ts<c.ts?1:-1)}
 function wpBox(){if(!staff())return '';const L=wpPending();if(!L.length)return '';
