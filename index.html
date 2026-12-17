@@ -6760,22 +6760,8 @@ setTimeout(()=>{deskPermCheck();setInterval(deskPermCheck,10000)},4000);
   const tb=a=>'<table class="tbl" style="width:100%"><tr><th>الجهاز</th><th>مين داخل</th><th>من</th><th>آخر نشاط</th></tr>'+a.map(row).join('')+'</table>';
   return head('الأجهزة المفتوحة','بيتحدث كل دقيقة. ⭐ = الجهاز اللي إنت عليه.')+'<div class="card"><h3>🟢 مفتوح دلوقتي: '+on.length+'</h3>'+(on.length?tb(on):'<p>مفيش أجهزة مفتوحة.</p>')+'</div>'+(off.length?'<div class="card"><h3>⚪ اتقفلت</h3>'+tb(off)+'</div>':'')};
 })();
-}
-</script>
-<script>document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=prshare]');if(!a||!window.__prFile)return;e.preventDefault();try{await navigator.share({files:[window.__prFile]})}catch(x){try{window.open(URL.createObjectURL(window.__prFile),'_blank')}catch(_){}}});</script>
+/* ===== WhatsApp group photos (moved inside the main block 2026-12-18: as its own <script> it could not see db/DESK/S, so it only ever logged «nodesk») ===== */
 
-<script>
-/*PHONEBACK 2026-12-12: big «✕ رجوع» on every full-screen page (#pr) + swipe from the screen edge closes the page/popup (phones)*/
-try{(()=>{const pr=document.getElementById('pr'),bx=document.getElementById('prx');if(!pr||!bx)return;const sync=()=>document.body.classList.toggle('prOn',pr.classList.contains('show'));
- new MutationObserver(sync).observe(pr,{attributes:true,attributeFilter:['class']});sync();
- bx.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();pr.className='';sync()});
- let t0=null;document.addEventListener('touchstart',e=>{const t=e.touches&&e.touches[0];t0=null;if(!t||e.touches.length>1)return;const W=innerWidth;if(t.clientX>28&&t.clientX<W-28)return;
-  const onPr=pr.classList.contains('show'),onM=document.getElementById('modal').classList.contains('on');if(onPr||onM)t0={x:t.clientX,y:t.clientY,pr:onPr}},{passive:true});
- document.addEventListener('touchend',e=>{if(!t0)return;const t=e.changedTouches&&e.changedTouches[0],s0=t0;t0=null;if(!t)return;const dx=t.clientX-s0.x,dy=t.clientY-s0.y;
-  if(Math.abs(dx)<70||Math.abs(dy)>60)return;if(document.getElementById('modal').classList.contains('on'))(typeof closeModal=='function'&&closeModal(false));else if(s0.pr){pr.className='';sync()}},{passive:true});
-})()}catch(_){}
-</script>
-<script>
 /* 2026-12-17 (owner): صور جروبات الواتساب بتاعة القاعة بتدخل السيستم لوحدها — من 17/12 وطالع، كل يوم.
    «بطاقة حجز» ← صورة بطاقة العريس على الحجز · «دفعات الانستاباي و المحفظة» ← صورة التحويل على الدفعة · «كروت الشحن *» ← صورة العداد + القراية في الكهربا.
    بيشتغل على جهاز المالك بس (الواتساب بتاع القاعة عليه)، وبس لما محدش لامس الجهاز دقيقتين. مفيش أي إرسال ولا كتابة في أي شات.
@@ -6998,6 +6984,22 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
   else if(v[0]=='p'){const b=B.find(z=>z.id==v[1]),p=b&&P(b).find(q=>pKey(q)==v[2]);if(!p)return;Object.assign(up,{k:'trf',t:'صورة تحويل '+(p.no||'')+' — '+money(+p.a||0),r:b.no||'',bid:b.id,pno:pKey(p)})}
   else{const r=+String(f.r&&f.r.value||'').replace(/[^\d.]/g,'')||0;Object.assign(up,{k:'elc',t:'قراءة '+METERS[v[1]]+(r?' — '+r:''),r:'كهرباء'});if(r>0){ELC.push({id:uid(),d:x.d,mtr:v[1],a:0,r,i:'من جروب «'+(x.wg||'')+'»',ts:x.wt||x.ts,u:meName(),mt:'cash',sc:x.id});await sv('elc',ELC)}}
   delete up.wk;await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};try{lg('📲 صورة واتساب اتربطت بإيد '+meName()+' — '+up.t,up.r||'')}catch(_){}closeModal();toast('اتربطت ✓');renderView()}catch(err){a.disabled=false;try{wErr(err)}catch(_){}}});
+
+}
 </script>
+<script>document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=prshare]');if(!a||!window.__prFile)return;e.preventDefault();try{await navigator.share({files:[window.__prFile]})}catch(x){try{window.open(URL.createObjectURL(window.__prFile),'_blank')}catch(_){}}});</script>
+
+<script>
+/*PHONEBACK 2026-12-12: big «✕ رجوع» on every full-screen page (#pr) + swipe from the screen edge closes the page/popup (phones)*/
+try{(()=>{const pr=document.getElementById('pr'),bx=document.getElementById('prx');if(!pr||!bx)return;const sync=()=>document.body.classList.toggle('prOn',pr.classList.contains('show'));
+ new MutationObserver(sync).observe(pr,{attributes:true,attributeFilter:['class']});sync();
+ bx.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();pr.className='';sync()});
+ let t0=null;document.addEventListener('touchstart',e=>{const t=e.touches&&e.touches[0];t0=null;if(!t||e.touches.length>1)return;const W=innerWidth;if(t.clientX>28&&t.clientX<W-28)return;
+  const onPr=pr.classList.contains('show'),onM=document.getElementById('modal').classList.contains('on');if(onPr||onM)t0={x:t.clientX,y:t.clientY,pr:onPr}},{passive:true});
+ document.addEventListener('touchend',e=>{if(!t0)return;const t=e.changedTouches&&e.changedTouches[0],s0=t0;t0=null;if(!t)return;const dx=t.clientX-s0.x,dy=t.clientY-s0.y;
+  if(Math.abs(dx)<70||Math.abs(dy)>60)return;if(document.getElementById('modal').classList.contains('on'))(typeof closeModal=='function'&&closeModal(false));else if(s0.pr){pr.className='';sync()}},{passive:true});
+})()}catch(_){}
+</script>
+
 </body>
 </html>
