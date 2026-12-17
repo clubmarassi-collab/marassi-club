@@ -11,7 +11,7 @@ const out = { at: new Date().toISOString(), scans: [], diag: [], elc: [], bookin
 const sc = await db.collection('scans').where('d', '>=', FROM).get();
 sc.docs.forEach((d) => { const x = d.data(); if (!(String(x.u || '').includes('واتساب') || x.wg || x.k === 'wain' || x.k === 'trf' || x.k === 'elc' || /بطاق/.test(x.t || ''))) return; const o = { id: d.id, ...x }; if (!(x.wg || x.k === 'wain')) delete o.data; out.scans.push(o); });
 const dg = await db.collection('diag').get();
-dg.docs.forEach((d) => { if (d.id.startsWith('wapull_')) out.diag.push({ id: d.id, ...d.data() }); });
+dg.docs.forEach((d) => { if (d.id.startsWith('wapull_') || d.id.startsWith('appv_')) out.diag.push({ id: d.id, ...d.data() }); });
 const C = {};
 for (const k of ['elc']) { const g = await db.doc('costs/' + k).get(); try { C[k] = JSON.parse(g.data().j); } catch { C[k] = []; } }
 out.elc = (C.elc || []).filter((e) => e.d >= FROM);
@@ -26,3 +26,4 @@ console.log('ENC:' + [ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64'
 console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.bookings.length, out.pays.length);
 // run 2026-12-17T21:11:35
 // run 2026-12-17T22:23:52
+// run 2026-12-17T22:32:32
