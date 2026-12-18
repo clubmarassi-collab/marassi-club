@@ -21,6 +21,14 @@ out.cols = (await db.listCollections()).map((c) => c.id);
 try { const J = async (k) => { const d = await db.doc('costs/' + k).get(); try { return JSON.parse((d.data() || {}).j || '[]'); } catch (_) { return []; } };
   const ex = await J('exg'); out.exg = (Array.isArray(ex) ? ex : []).filter((e) => String(e.d || '') >= '2026-12-17');
   const el = await J('elc'); out.elcPay = (Array.isArray(el) ? el : []).filter((e) => String(e.d || '') >= '2026-12-15' && +e.a > 0);
+  const cfg = await J('cfg'), CUS = await J('cus'), HOME = await J('home'), EXA = Array.isArray(ex) ? ex : [];
+  const U = '2026-12-18', open = (cfg && cfg.open) || {};
+  const sweep = CUS.filter((x) => x.k == 'out' && !x.pend && x.d <= U).reduce((t, x) => t + (+x.a || 0), 0);
+  const hand = CUS.filter((x) => x.k == 'in' && x.d <= U).reduce((t, x) => t + (+x.a || 0), 0);
+  const home = HOME.filter((x) => x.d <= U && (x.mt || 'cash') == 'cash').reduce((t, x) => t + (x.k == 'out' ? +x.a || 0 : -(+x.a || 0)), 0);
+  const fs = EXA.filter((e) => e.fs && (e.mt || 'cash') == 'cash' && e.d && e.d <= U).reduce((t, e) => t + (+e.a || 0), 0);
+  out.safe = { openCash: open.cash, sweep, hand, home, fs, drawer: (+open.cash || 0) + sweep - hand + home - fs };
+  out.cusRecent = CUS.filter((x) => x.d >= '2026-12-17'); out.homeRecent = HOME.filter((x) => x.d >= '2026-12-17');
   const cl = await J('cls'); out.cls = (Array.isArray(cl) ? cl : []).filter((e) => String(e.d || '') >= '2026-12-17'); } catch (e) { out.exgErr = String(e); }
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv);
@@ -58,3 +66,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 185340
 // run 192233
 // run 211756
+// run 215036
