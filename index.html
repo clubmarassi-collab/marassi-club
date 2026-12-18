@@ -5532,7 +5532,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$t0=(Get-Date).AddSeconds(-3)\n$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\n$w+=(Fix-Jobs $pn2)\n$res='PRINTED'\nif($h -and -not $ok){$mine=@();for($q=0;$q -lt 3;$q++){Start-Sleep -Seconds 4;$mine=@(Get-PrintJob -PrinterName $pn2 | Where-Object { $_.DocumentName -eq 'Marassi Club' -and $_.SubmittedTime -ge $t0 -and \"$($_.JobStatus)\" -notmatch 'Printed|Complete|Deleted' });if(-not $mine.Count){break}};if($mine.Count){foreach($x in $mine){try{Remove-PrintJob -InputObject $x}catch{}};Start-Sleep -Seconds 3;foreach($x in @(Get-PrintJob -PrinterName $pn2 | Where-Object { $_.DocumentName -eq 'Marassi Club' -and $_.SubmittedTime -ge $t0 })){try{Remove-PrintJob -InputObject $x}catch{}};$res='NOPRINT';$w+='removed='+$mine.Count+' '}}\n$res+' '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797618344;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797620149;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devKey().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -6881,11 +6881,18 @@ async function wpCard(it,data,prev){const T=wpT(it.msgTime);let cap=String(it.ca
 function wpTrfNear(T){const N=[];B.forEach(b=>{if(b.st=='ملغي')return;P(b).forEach(p=>{if((p.mt||'cash')=='cash'||!p.ts)return;const dt=Math.abs(wpT(p.ts)-T);if(dt<=10*60000)N.push({b,p,dt})})});
  if(N.length!=1)return null;return{b:N[0].b,p:N[0].p,why:'الدفعة الوحيدة اللي اتسجلت في نفس وقت الصورة (فرق '+Math.round(N[0].dt/1000)+' ثانية)'}}
 /* photos that already waited in «محتاجة ربط» get the same check again (every 5 min on the owner PC) */
-let WPRL=0;async function wpRelink(){if(Date.now()-WPRL<5*60000||!db||!S.authReady)return;WPRL=Date.now();let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}if(pc!=WP_PC)return;
+let WPRL=0;const WPOCRT=new Set();   // photos the reader already tried (SCN is replaced on every server update, so the mark can't live on the photo)
+async function wpRelink(){if(Date.now()-WPRL<5*60000||!db||!S.authReady)return;WPRL=Date.now();let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}if(pc!=WP_PC)return;
  try{const e=ELC.find(e=>e.d=='2026-12-18'&&e.mtr=='m'&&+e.r==474.8&&/قراية آلية/.test(e.i||''));if(e){e.r=1474.8;e.i+=' · اتصححت من 474.8 (الـ1 اللي في الأول ماتقراش)';await sv('elc',ELC);const sc=e.sc&&SCN[e.sc];if(sc){const up={...sc};delete up.id;up.t='قراءة '+METERS.m+' — 1474.8';await chain('scan'+e.sc,()=>db.doc('scans/'+e.sc).set(up));SCN[e.sc]={...up,id:e.sc}}lg('⚡ قراية '+METERS.m+' يوم 18/12 اتصححت: 1474.8 بدل 474.8','')}}catch(_){}   // owner 18/12, one time
  try{let ch=0;for(const e of ELC)if(e.mtr=='s'){e.mtr='l';e.i=(e.i||'')+' · «الخدمات» = عداد لامور';ch++;const sc=e.sc&&SCN[e.sc];if(sc){const up={...sc};delete up.id;up.t='قراءة '+METERS.l+(e.r?' — '+e.r:'');await chain('scan'+e.sc,()=>db.doc('scans/'+e.sc).set(up));SCN[e.sc]={...up,id:e.sc}}}if(ch)await sv('elc',ELC)}catch(_){}   // owner 18/12: «الخدمات» is the Lamour meter
- for(const x of Object.values(SCN)){if(!x||x.k!='wain'||x.wk!='elc'||!x.data||x.ocrT)continue;   // meter photos: free local reader, once per photo
-  const cap=wpNorm(x.wc);let mtr=mtrOf(cap),r=null;x.ocrT=1;
+ try{const w=Object.values(SCN).find(x=>x&&x.r=='LM-0039'&&String(x.id||'').endsWith('9E28D97FB85D09C02C83_211527240040605@lid'));   // owner 18/12: this card photo belongs to the Marassi 8/4/2027 groom, not LM-0039
+  if(w){const up={...w};delete up.id;Object.assign(up,{t:'صورة بطاقة من الواتساب — محتاجة ربط',r:'',k:'wain',wk:'card',g:w.id,p:1,why:'اتشالت من LM-0039 (مش بتاعته)'});await chain('scan'+w.id,()=>db.doc('scans/'+w.id).set(up));SCN[w.id]={...up,id:w.id}}}catch(_){}
+ for(const x of Object.values(SCN)){if(!x||x.k!='wain'||x.wk!='card'||!x.wt||!x.data)continue;   // waiting card photos: the booking may have been saved after the photo came
+  let r=null;try{r=await wpCard({caption:x.wc,sender:x.ws,msgTime:x.wt},x.data,null)}catch(_){}if(!r||!r.b||!/مكتوب/.test(r.why||''))continue;
+  const up={...x};delete up.id;delete up.wk;Object.assign(up,{t:'بطاقة العريس — '+r.b.no,r:r.b.no,why:r.why});delete up.k;
+  try{await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};lg('🪪 بطاقة العريس اتحطت لوحدها على '+r.b.no+' — '+r.why,r.b.no)}catch(_){}}
+ for(const x of Object.values(SCN)){if(!x||x.k!='wain'||x.wk!='elc'||!x.data||WPOCRT.has(x.id))continue;   // meter photos: free local reader, once per photo
+  const cap=wpNorm(x.wc);let mtr=mtrOf(cap),r=null;WPOCRT.add(x.id);
   if(mtr)r=await wpOcrMeter(x.data,mtr);
   else{const day=ELC.filter(e=>e.d==x.d&&+e.r>0);if(!day.length)continue;let dg=null;try{dg=await wpOcrDigits(x.data)}catch(_){}if(!dg)continue;   // no caption: same number as a reading saved that day → that meter's photo
    const hit=day.filter(e=>[0,1,2,3].some(k=>Math.abs(+dg/Math.pow(10,k)-e.r)<0.001));if(hit.length!=1)continue;mtr=hit[0].mtr;r=+hit[0].r}
@@ -6893,12 +6900,6 @@ let WPRL=0;async function wpRelink(){if(Date.now()-WPRL<5*60000||!db||!S.authRea
   const up={...x};delete up.id;delete up.why;delete up.wk;delete up.ocrT;Object.assign(up,{k:'elc',t:'قراءة '+METERS[mtr]+' — '+r,r:'كهرباء'});
   try{const same=ELC.find(e=>e.d==x.d&&e.mtr==mtr&&+e.r>0);if(same){if(!same.sc){same.sc=x.id;await sv('elc',ELC)}}else{ELC.push({id:uid(),d:x.d,mtr,a:0,r,i:'من جروب «'+(x.wg||'')+'» — '+String(x.ws||'')+' · قراية آلية من الصورة',ts:x.wt||x.ts,u:'واتساب تلقائي',mt:'cash',sc:x.id});await sv('elc',ELC)}
    await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};lg('⚡ قراية '+METERS[mtr]+' يوم '+x.d+': '+r+' — اتقرت لوحدها من صورة الجروب','')}catch(_){}}
- try{const w=Object.values(SCN).find(x=>x&&x.r=='LM-0039'&&String(x.id||'').endsWith('9E28D97FB85D09C02C83_211527240040605@lid'));   // owner 18/12: this card photo belongs to the Marassi 8/4/2027 groom, not LM-0039
-  if(w){const up={...w};delete up.id;Object.assign(up,{t:'صورة بطاقة من الواتساب — محتاجة ربط',r:'',k:'wain',wk:'card',g:w.id,p:1,why:'اتشالت من LM-0039 (مش بتاعته)'});await chain('scan'+w.id,()=>db.doc('scans/'+w.id).set(up));SCN[w.id]={...up,id:w.id}}}catch(_){}
- for(const x of Object.values(SCN)){if(!x||x.k!='wain'||x.wk!='card'||!x.wt||!x.data)continue;   // waiting card photos: the booking may have been saved after the photo came
-  let r=null;try{r=await wpCard({caption:x.wc,sender:x.ws,msgTime:x.wt},x.data,null)}catch(_){}if(!r||!r.b||!/مكتوب/.test(r.why||''))continue;
-  const up={...x};delete up.id;delete up.wk;Object.assign(up,{t:'بطاقة العريس — '+r.b.no,r:r.b.no,why:r.why});delete up.k;
-  try{await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};lg('🪪 بطاقة العريس اتحطت لوحدها على '+r.b.no+' — '+r.why,r.b.no)}catch(_){}}
  for(const x of Object.values(SCN)){if(!x||x.k!='wain'||x.wk!='trf'||!x.wt||!x.data)continue;const n=wpTrfNear(wpT(x.wt));if(!n)continue;
   const up={...x};delete up.id;Object.assign(up,{k:'trf',t:'صورة تحويل '+(n.p.no||'')+' — '+money(+n.p.a||0),r:n.b.no||'',bid:n.b.id,pno:pKey(n.p),why:n.why});delete up.wk;
   try{await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};lg('📲 صورة تحويل من الواتساب اتربطت لوحدها بـ '+(n.p.no||'')+' — '+n.why,up.r||'')}catch(_){}}}
