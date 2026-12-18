@@ -9,7 +9,7 @@ initializeApp({ credential: applicationDefault() });
 const db = getFirestore();
 const out = { at: new Date().toISOString(), scans: [], diag: [], elc: [], bookings: [], pays: [] };
 const sc = await db.collection('scans').where('d', '>=', FROM).get();
-sc.docs.forEach((d) => { const x = d.data(); if (!(String(x.u || '').includes('واتساب') || x.wg || x.k === 'wain' || x.k === 'trf' || x.k === 'elc' || /بطاق/.test(x.t || ''))) return; const o = { id: d.id, ...x }; if (!(x.wg || x.k === 'wain')) delete o.data; out.scans.push(o); });
+sc.docs.forEach((d) => { const x = d.data(); if (!(String(x.u || '').includes('واتساب') || x.wg || x.k === 'wain' || x.k === 'trf' || x.k === 'elc' || /بطاق/.test(x.t || ''))) return; const o = { id: d.id, ...x }; o.data = String(x.data || '').length; out.scans.push(o); });
 const dg = await db.collection('diag').get();
 dg.docs.forEach((d) => { if (d.id.startsWith('wapull_') || d.id.startsWith('appv_')) out.diag.push({ id: d.id, ...d.data() }); });
 const C = {};
@@ -35,3 +35,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 2026-12-18T00:05:29
 // run 2026-12-18T00:10:25
 // run 2026-12-18T00:44:21
+// run 2026-12-18T00:46:11
