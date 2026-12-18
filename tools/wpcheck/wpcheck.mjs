@@ -18,6 +18,10 @@ out.elc = (C.elc || []).filter((e) => e.d >= FROM); out.elcLast = ['m','l','o'].
 const bk = await db.collection('bookings').get();
 bk.docs.forEach((d) => { const b = d.data(); if (String(b.cts || '') >= FROM || (b.pays || []).some((p) => String(p.ts || '') >= FROM)) out.bookings.push({ id: d.id, no: b.no, hall: b.hall, date: b.date, gn: b.gn, cts: b.cts, st: b.st }); (b.pays || []).forEach((p) => { if ((p.mt || 'cash') !== 'cash' && String(p.ts || '') >= FROM) out.pays.push({ bid: d.id, bno: b.no, no: p.no, a: p.a, mt: p.mt, ts: p.ts, d: p.d }); }); });
 out.cols = (await db.listCollections()).map((c) => c.id);
+try { const J = async (k) => { const d = await db.doc('costs/' + k).get(); try { return JSON.parse((d.data() || {}).j || '[]'); } catch (_) { return []; } };
+  const ex = await J('exg'); out.exg = (Array.isArray(ex) ? ex : []).filter((e) => String(e.d || '') >= '2026-12-17');
+  const el = await J('elc'); out.elcPay = (Array.isArray(el) ? el : []).filter((e) => String(e.d || '') >= '2026-12-15' && +e.a > 0);
+  const cl = await J('cls'); out.cls = (Array.isArray(cl) ? cl : []).filter((e) => String(e.d || '') >= '2026-12-17'); } catch (e) { out.exgErr = String(e); }
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv);
 const ct = Buffer.concat([c.update(JSON.stringify(out)), c.final()]);
@@ -53,3 +57,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 183014
 // run 185340
 // run 192233
+// run 211756
