@@ -55,3 +55,7 @@ test('opening the system revalidates the page instead of downloading all of it e
   assert.ok(SW.includes("fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' })"));
   assert.ok(!SW.includes("cache: 'no-store', credentials"));
 });
+
+test('the browser is asked to keep the saved sign-in and data (no wipe to free space)', () => {
+  assert.ok(HTML.includes("navigator.storage.persisted().then(p => p || navigator.storage.persist())"));
+});
