@@ -17,10 +17,15 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Newest backup
+        run: |
+          F=$(gcloud storage ls gs://marassi-app-backups/backups/ | sort | tail -1)
+          gcloud storage cp "$F" /tmp/b.json.gz --quiet
       - name: Snapshot
         working-directory: tools/sysaudit
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          node dump.mjs > res.txt
+          SNAP_SRC=/tmp/b.json.gz node dump.mjs > res.txt
           wc -c res.txt
           echo "BEGIN-SNAP"; fold -w 20000 res.txt; echo; echo "END-SNAP"

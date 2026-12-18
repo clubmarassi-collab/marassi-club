@@ -24,7 +24,11 @@ async function walk(col) {
   for (const d of s.docs) { out.docs[d.ref.path] = enc(d.data()); out.meta[d.ref.path] = [d.createTime?.toDate().toISOString(), d.updateTime?.toDate().toISOString()]; }
   for (const r of await col.listDocuments()) for (const sub of await r.listCollections()) await walk(sub);
 }
-for (const c of await db.listCollections()) await walk(c);
+// Fast path: start from the newest nightly/push backup file (full copy) and refresh the busy collections live.
+const SRC = process.env.SNAP_SRC;
+if (SRC) { const b = JSON.parse(zlib.gunzipSync(readFileSync(SRC))); out.backupAt = b.at; for (const [p, d] of Object.entries(b.docs)) out.docs[p] = enc(d); }
+for (const n of ['bookings', 'costs', 'diag', 'hb', 'presence', 'prn', 'otr', 'mkt', 'wkq']) { const s = await db.collection(n).get(); for (const d of s.docs) { out.docs[d.ref.path] = enc(d.data()); out.meta[d.ref.path] = [d.createTime?.toDate().toISOString(), d.updateTime?.toDate().toISOString()]; } }
+for (const n of ['log', 'audit']) { const s = await db.collection(n).where('t', '>=', new Date(Date.now() - 10 * 86400e3).toISOString()).get(); for (const d of s.docs) { out.docs[d.ref.path] = enc(d.data()); out.meta[d.ref.path] = [d.createTime?.toDate().toISOString(), d.updateTime?.toDate().toISOString()]; } }
 try {
   const API_KEY = 'AIzaSyDrLgodZdSEDSpzzuKdRlnzWOA8bBqoeqM', W = 'https://marassi-whatsapp.clubmarassi.workers.dev';
   const u = await getAuth().getUserByEmail('clubmarassi@gmail.com');
