@@ -20,7 +20,7 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
       - name: Newest backup
         run: |
-          F=$(gcloud storage ls gs://marassi-app-backups/backups/ | sort | tail -1)
+          F=$(gcloud storage ls "gs://marassi-app-backups/backups/marassi-firestore-*.json.gz" | sort | tail -1); echo "$F" | sed "s/.*marassi-firestore-//"
           gcloud storage cp "$F" /tmp/b.json.gz --quiet
       - name: Snapshot
         working-directory: tools/sysaudit
