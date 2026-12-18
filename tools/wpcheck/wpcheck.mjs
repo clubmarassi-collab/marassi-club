@@ -31,6 +31,25 @@ try { const J = async (k) => { const d = await db.doc('costs/' + k).get(); try {
   out.vRecent = [];
   for (const k of ['sup', 'emp', 'fix', 'oth', 'trf']) { const L = await J(k); (Array.isArray(L) ? L : []).forEach((x) => { const sub = Array.isArray(x.l) ? x.l : [x]; sub.forEach((e) => { if (String(e.d || '') >= '2026-12-18') out.vRecent.push({ k, n: x.n || '', ...e }); }); }); }
   out.fix18 = { cus: CUS.some((x) => x.id == 'fix18lamcus'), elc: (await J('elc')).some((x) => x.id == 'fix18lamelc'), bk: (await db.doc('diag/bk_fix18_cus').get()).exists };
+  { const SUP = await J('sup'), EMP = await J('emp'), FIX = await J('fix'), OTH = await J('oth'), LOC = await J('loc'), ELC2 = await J('elc');
+    const B = (await db.collection('bookings').get()).docs.map((d) => d.data());
+    const outs = (u) => { const r = []; const ok = (d) => d && d <= u;
+      SUP.forEach((x) => (x.l || []).forEach((e) => { if (e.k == 'p' && e.mt != 'loan' && ok(e.d)) r.push({ s: 'sup', d: e.d, mt: e.mt || 'cash', a: +e.a || 0, no: e.no, i: x.n }); }));
+      EMP.forEach((x) => (x.l || []).forEach((e) => { if (ok(e.d) && e.mt != 'loan') r.push({ s: 'emp', d: e.d, mt: e.mt || 'cash', a: +e.a || 0, no: e.no, i: x.n }); }));
+      EXA.forEach((e) => { if (ok(e.d)) r.push({ s: 'exg', d: e.d, mt: e.mt || 'cash', a: +e.a || 0, no: e.no, i: e.i, fs: e.fs }); });
+      ELC2.forEach((e) => { if (ok(e.d) && +e.a > 0) r.push({ s: 'elc', d: e.d, mt: e.mt || 'cash', a: +e.a || 0, no: e.no }); });
+      FIX.forEach((x) => (x.l || []).forEach((e) => { if (ok(e.d)) r.push({ s: 'fix', d: e.d, mt: e.mt || 'cash', a: +e.a || 0, no: e.no, i: x.n }); }));
+      B.forEach((b) => { if (b.st == 'ملغي' && b.cx && +b.cx.back && ok(b.cx.d)) r.push({ s: 'cx', d: b.cx.d, mt: b.cx.mt || 'cash', a: +b.cx.back, no: b.cx.no }); }); return r; };
+    const ins = (u) => { const r = []; OTH.forEach((o) => { if (+o.a > 0 && o.d && o.d <= u) r.push({ s: 'oth', d: o.d, mt: o.mt || 'cash', a: +o.a || 0, i: o.cat }); });
+      B.forEach((b) => (b.pays || []).forEach((p) => { if (p.d && p.d <= u) r.push({ s: 'pay', d: p.d, mt: p.mt || 'cash', a: +p.a || 0, no: p.no, i: b.no }); }));
+      LOC.forEach((b) => { if (b.st == 'ملغي') return; (b.pays || []).forEach((p) => { if (p.d && p.d <= u) r.push({ s: 'loc', d: p.d, mt: p.mt || 'cash', a: +p.a || 0 }); }); }); return r; };
+    const fsO = (u) => EXA.filter((e) => e.fs && (e.mt || 'cash') == 'cash' && e.d && e.d <= u).reduce((t, e) => t + (+e.a || 0), 0);
+    const sw = (u) => CUS.filter((x) => x.k == 'out' && !x.pend && x.d <= u).reduce((t, x) => t + (+x.a || 0), 0);
+    const hd = (u) => CUS.filter((x) => x.k == 'in' && x.d <= u).reduce((t, x) => t + (+x.a || 0), 0);
+    const sum = (L) => L.filter((x) => x.mt == 'cash').reduce((t, x) => t + x.a, 0);
+    out.cusBal = {}; for (const u of ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']) out.cusBal[u] = (+(cfg.open || {}).cus || 0) + sum(ins(u)) - sum(outs(u)) + hd(u) - sw(u) + fsO(u);
+    out.day18 = { ins: ins('2026-12-18').filter((x) => x.d == '2026-12-18' && x.mt == 'cash'), outs: outs('2026-12-18').filter((x) => x.d == '2026-12-18' && x.mt == 'cash'), cus: CUS.filter((x) => x.d == '2026-12-18') };
+    out.pend = CUS.filter((x) => x.pend); }
   out.cusRecent = CUS.filter((x) => x.d >= '2026-12-17'); out.homeRecent = HOME.filter((x) => x.d >= '2026-12-17');
   const cl = await J('cls'); out.cls = (Array.isArray(cl) ? cl : []).filter((e) => String(e.d || '') >= '2026-12-17'); } catch (e) { out.exgErr = String(e); }
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
@@ -72,3 +91,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 215036
 // run 215237
 // run 220031
+// run 220251
