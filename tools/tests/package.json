@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test check.test.mjs merge.test.mjs waapi.test.mjs slotpend.test.mjs gift.test.mjs fastphotos.test.mjs && firebase emulators:exec --only firestore --project demo-marassi \"node --test --test-concurrency=1 slot.test.mjs audit.test.mjs\""
+    "test": "node --test check.test.mjs merge.test.mjs waapi.test.mjs slotpend.test.mjs gift.test.mjs fastphotos.test.mjs syncfix.test.mjs speed.test.mjs pcpill.test.mjs && firebase emulators:exec --only firestore --project demo-marassi \"node --test --test-concurrency=1 slot.test.mjs audit.test.mjs\""
   },
   "devDependencies": {
     "firebase": "10.14.1",
