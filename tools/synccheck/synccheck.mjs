@@ -20,3 +20,4 @@ const c = crypto.createCipheriv('aes-256-gcm', key, iv);
 const ct = Buffer.concat([c.update(JSON.stringify(out)), c.final()]);
 const ek = crypto.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, key);
 console.log('ENC:' + [ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
+// run 2026-12-18T19:34:29Z
