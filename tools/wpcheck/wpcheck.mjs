@@ -14,7 +14,7 @@ const dg = await db.collection('diag').get();
 dg.docs.forEach((d) => { if (d.id.startsWith('wapull_') || d.id.startsWith('appv_')) out.diag.push({ id: d.id, ...d.data() }); });
 const C = {};
 for (const k of ['elc']) { const g = await db.doc('costs/' + k).get(); try { C[k] = JSON.parse(g.data().j); } catch { C[k] = []; } }
-out.elc = (C.elc || []).filter((e) => e.d >= FROM);
+out.elc = (C.elc || []).filter((e) => e.d >= FROM); out.elcLast = ['m','l','o'].map((m) => (C.elc || []).filter((e) => e.mtr === m && +e.r > 0).slice(-4).map((e) => ({ d: e.d, mtr: e.mtr, r: e.r, a: e.a })));
 const bk = await db.collection('bookings').get();
 bk.docs.forEach((d) => { const b = d.data(); if (String(b.cts || '') >= FROM) out.bookings.push({ id: d.id, no: b.no, hall: b.hall, date: b.date, gn: b.gn, cts: b.cts, st: b.st }); (b.pays || []).forEach((p) => { if ((p.mt || 'cash') !== 'cash' && String(p.ts || '') >= FROM) out.pays.push({ bid: d.id, bno: b.no, no: p.no, a: p.a, mt: p.mt, ts: p.ts, d: p.d }); }); });
 out.cols = (await db.listCollections()).map((c) => c.id);
@@ -25,7 +25,7 @@ const ek = crypto.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha25
 console.log('ENC:' + [ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
 // images of the WhatsApp-group photos (wain/trf/card), one encrypted line each, for OCR testing
 const encOne = (obj) => { const k = crypto.randomBytes(32), v = crypto.randomBytes(12); const cc = crypto.createCipheriv('aes-256-gcm', k, v); const t = Buffer.concat([cc.update(JSON.stringify(obj)), cc.final()]); return 'IMG:' + [crypto.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, k), v, cc.getAuthTag(), t].map((b) => b.toString('base64')).join('.'); };
-sc.docs.forEach((d) => { const x = d.data(); if (!x.wg || !x.data) return; console.log(encOne({ id: d.id, wg: x.wg, wc: x.wc, wt: x.wt, t: x.t, data: x.data })); });
+sc.docs.forEach((d) => { const x = d.data(); if (true) return; console.log(encOne({ id: d.id, wg: x.wg, wc: x.wc, wt: x.wt, t: x.t, data: x.data })); });
 console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.bookings.length, out.pays.length);
 // run 2026-12-17T21:11:35
 // run 2026-12-17T22:23:52
@@ -40,3 +40,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 2026-12-18T00:44:21
 // run 2026-12-18T00:46:11
 // run 2026-12-18T01:02:26
+// run 2026-12-18T01:09:07
