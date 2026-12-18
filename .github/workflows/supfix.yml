@@ -1,0 +1,25 @@
+name: Supplier payment fix (crane)
+# Owner asked 2026-12-18: 1,800 paid to crane «أحمد سليمان» was recorded under «أحمد عفيفي». Step 1 read-only lookup (encrypted output).
+on:
+  push:
+    branches: [claude/project-thread-3tj96f]
+    paths: ['tools/supfix/**', '.github/workflows/supfix.yml']
+permissions:
+  contents: read
+jobs:
+  supfix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Lookup
+        working-directory: tools/supfix
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node look.mjs > res.txt
+          echo "BEGIN-SNAP"; fold -w 20000 res.txt; echo; echo "END-SNAP"
