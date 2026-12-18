@@ -61,14 +61,14 @@ test('fast path: photos come in with nobody waiting for the mouse to stop, «sin
   assert.equal(await c.wpRun(), 'wait', 'next fast run after 30 s');
 });
 
-test('fast path closed → turns it on (WhatsApp restarted only when the PC is idle) and falls back to the old method', async () => {
+test('fast path closed → turns it on (WhatsApp restarted only when the PC is idle); the old mouse method stays off (WhatsApp never on screen)', async () => {
   const c = box(); c.localStorage.setItem('mcpcname', 'DESKTOP-UM19QKO'); c._idle = 300;
   c._psOut = (ps) => /New-Item -ItemType Directory/.test(ps) ? 'HAVE' : /wa-fast-setup\.ps1/.test(ps) ? (/-Restart/.test(ps) ? 'SET policy\r\nPORT_OPEN' : 'SET policy\r\nNEEDS_RESTART') : /wa-fast\.ps1/.test(ps) ? 'NOCDP' : /^OLD/.test(ps) ? lines({ out: 'C:\\o.jpg', msgTime: '2026-12-17 13:10:00', sender: 'x', file: 'o.jpg' }) : '';
   load(c, RUN, 'wpRun');
   const r = await c.wpRun();
   await new Promise((res) => setTimeout(res, 20));
-  assert.ok(c._ps.some((p) => /^OLD/.test(p)), 'old method ran');
-  assert.match(r, /ok/);
+  assert.equal(c._ps.filter((p) => /^OLD/.test(p)).length, 0, 'old method never runs (owner 2026-12-18)');
+  assert.equal(r, 'wait');
   assert.ok(c._ps.some((p) => /wa-fast-setup\.ps1.*-Restart/.test(p)), 'setup restarted WhatsApp while idle');
   assert.ok(c._diag.some((d) => /fastsetup .*PORT_OPEN/.test(d)));
 });
@@ -77,9 +77,10 @@ test('setup never restarts WhatsApp while someone is using the PC', async () => 
   const c = box(); c.localStorage.setItem('mcpcname', 'DESKTOP-UM19QKO'); c._idle = 5;
   c._psOut = (ps) => /New-Item -ItemType Directory/.test(ps) ? 'HAVE' : /wa-fast-setup\.ps1/.test(ps) ? 'SET policy\r\nNEEDS_RESTART' : /wa-fast\.ps1/.test(ps) ? 'NOCDP' : '';
   load(c, RUN, 'wpRun');
-  assert.equal(await c.wpRun(), 'notidle');
+  assert.equal(await c.wpRun(), 'wait');
   await new Promise((res) => setTimeout(res, 20));
   assert.equal(c._ps.filter((p) => /-Restart/.test(p)).length, 0);
+  assert.equal(c._ps.filter((p) => /^OLD/.test(p)).length, 0);
 });
 
 test('every block leaves a reason: on the PC, in diag, and as a Windows notice when the database is gone', async () => {
@@ -195,4 +196,23 @@ test('official number: internet down while linking → left for the next try (no
   const c = woBox({ photos: [ph({ cp: { kind: 'card' } })], api: (p) => (p === '/photos/next' ? { ok: true, photos: [ph({ cp: { kind: 'card' } })] } : p.startsWith('/photos/data') ? { ok: false, retryable: true } : { ok: true }) });
   await c.woPull();
   assert.equal(c.calls.filter(([p]) => p === '/photos/done').length, 0);
+});
+
+test('live watcher: a photo in queue.json goes into the system within the next tick and is acknowledged (no window, no idle wait)', async () => {
+  const LIVE = between('const WPL_D=', '}finally{WPL.busy=false}}');
+  const files = {}, now = new Date();
+  const z = (n) => String(n).padStart(2, '0');
+  const mt = now.getFullYear() + '-' + z(now.getMonth() + 1) + '-' + z(now.getDate()) + ' ' + z(now.getHours()) + ':' + z(now.getMinutes()) + ':' + z(now.getSeconds());
+  files['alive.txt'] = new Date().toISOString() + ' LIVE 1';
+  files['queue.json'] = JSON.stringify([{ seq: 1, gk: 'trf', out: 'C:\\m\\wa_1.jpg', msgTime: mt, sender: 'x', caption: 'تحويل 10000', file: 'wa_1.jpg', id: 'false_1@g.us_ABC' }]);
+  const c = box({ WPFINST: true, _idle: 0, wpOk: () => {}, wpLocal: (k, v) => c._loc.push(k + ' ' + v), _loc: [] });
+  c.DESK.fs = { readFile: async (p, e) => { const k = p.split('\\').pop(); if (e === 'base64') return 'QUJD'; if (!(k in files)) throw new Error('nofile'); return files[k]; }, writeFile: async (p, d) => { files[p.split('\\').pop()] = d; } };
+  c.localStorage.setItem('mcpcname', 'DESKTOP-UM19QKO');
+  load(c, LIVE, 'wplTick,WPL');
+  await c.wplTick();
+  assert.deepEqual(c._one.map((x) => x.split(' ')[0]), ['trf']);
+  assert.equal(files['ack.txt'], '1');
+  assert.ok(JSON.parse(files['groups.json']).length === 3 && files['ping.txt']);
+  await c.wplTick(); assert.equal(c._one.length, 1, 'not taken twice');
+  assert.equal(c._ps.length, 0, 'no PowerShell started while the watcher is alive');
 });
