@@ -1,5 +1,5 @@
 name: Supplier payment fix (crane)
-# Owner asked 2026-12-18: 1,800 paid to crane «أحمد سليمان» was recorded under «أحمد عفيفي». Step 1 read-only lookup (encrypted output).
+# Owner asked 2026-12-18: 1,800 paid to crane «أحمد سليمان» was recorded under «أحمد عفيفي». Backs up costs/sup to the private bucket, moves V-00201, prints flags only.
 on:
   push:
     branches: [claude/project-thread-3tj96f]
@@ -17,9 +17,16 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - name: Lookup
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup costs/sup, then move V-00201
         working-directory: tools/supfix
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          node look.mjs > res.txt
-          echo "BEGIN-SNAP"; fold -w 20000 res.txt; echo; echo "END-SNAP"
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="sup-before-supfix-$STAMP.json"
+          node fix.mjs "$F" > res.json || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://marassi-app-backups/manual/" --quiet 2>/dev/null; cat res.json; exit 1; }
+          gzip -9 "$F"
+          gcloud storage cp "$F.gz" "gs://marassi-app-backups/manual/" --quiet
+          gcloud storage ls "gs://marassi-app-backups/manual/$F.gz"
+          rm -f sup-before-supfix-*.json.gz
+          cat res.json
