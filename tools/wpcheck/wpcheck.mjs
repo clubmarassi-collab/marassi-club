@@ -28,6 +28,8 @@ try { const J = async (k) => { const d = await db.doc('costs/' + k).get(); try {
   const home = HOME.filter((x) => x.d <= U && (x.mt || 'cash') == 'cash').reduce((t, x) => t + (x.k == 'out' ? +x.a || 0 : -(+x.a || 0)), 0);
   const fs = EXA.filter((e) => e.fs && (e.mt || 'cash') == 'cash' && e.d && e.d <= U).reduce((t, e) => t + (+e.a || 0), 0);
   out.safe = { openCash: open.cash, sweep, hand, home, fs, drawer: (+open.cash || 0) + sweep - hand + home - fs };
+  out.vRecent = [];
+  for (const k of ['sup', 'emp', 'fix', 'oth', 'trf']) { const L = await J(k); (Array.isArray(L) ? L : []).forEach((x) => { const sub = Array.isArray(x.l) ? x.l : [x]; sub.forEach((e) => { if (String(e.d || '') >= '2026-12-18') out.vRecent.push({ k, n: x.n || '', ...e }); }); }); }
   out.cusRecent = CUS.filter((x) => x.d >= '2026-12-17'); out.homeRecent = HOME.filter((x) => x.d >= '2026-12-17');
   const cl = await J('cls'); out.cls = (Array.isArray(cl) ? cl : []).filter((e) => String(e.d || '') >= '2026-12-17'); } catch (e) { out.exgErr = String(e); }
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
@@ -67,3 +69,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 192233
 // run 211756
 // run 215036
+// run 215237
