@@ -1,0 +1,24 @@
+name: One-time fix 18/12 Lamour recharge (owner decision)
+on:
+  push:
+    branches: [claude/project-thread-3ywojb]
+    paths: [tools/fix18/**, .github/workflows/fix18.yml]
+permissions:
+  contents: read
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Fix
+        working-directory: tools/fix18
+        run: |
+          export GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT:-marassi-app}"
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node fix18.mjs
