@@ -6,6 +6,7 @@ import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
 import { between, line } from './lib.mjs';
 
+globalThis.window = globalThis.window || {}; // slotClaim reads window.__mcNoAuth (browser global)
 const HOST = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
 const app = firebase.initializeApp({ projectId: 'demo-marassi' });
 const fs = app.firestore();
