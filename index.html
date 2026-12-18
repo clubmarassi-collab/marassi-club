@@ -6916,7 +6916,7 @@ async function wplTick(){if(WPL.busy||!/Windows/i.test(navigator.userAgent))retu
  WPL.busy=true;try{const rd=async f=>{try{return String(await DESK.fs.readFile(WPL_D+f,'utf8')||'')}catch(_){return ''}};
   if(Date.now()-WPL.pingT>10000){WPL.pingT=Date.now();try{await DESK.fs.writeFile(WPL_D+'groups.json',JSON.stringify(WPG.map(g=>({k:g.k,n:g.n}))),'utf8');await DESK.fs.writeFile(WPL_D+'ping.txt',new Date().toISOString(),'utf8')}catch(_){}}
   const al=await rd('alive.txt'),at=Date.parse(al.split(' ')[0]||'')||0,st=al.split(' ').slice(1).join(' ');
-  WPL.live=Date.now()-at<20000&&/^LIVE/.test(st);if(WPL.live)wpOk('live',[]);
+  WPL.live=Date.now()-at<20000&&/^LIVE/.test(st);if(WPL.live&&Date.now()-(WPL.okT||0)>5*60000){WPL.okT=Date.now();wpOk('live',[])}   // every 5 min, so the PC log keeps the useful lines
   if(st.split(' ')[0]!=WPL.lastSt){WPL.lastSt=st.split(' ')[0];wpLocal('live',st.slice(0,120));if(WPL.lastSt=='LIVE')wpDiag('live','FASTOK live watcher running')}
   if(Date.now()-at>20000&&Date.now()-WPL.startT>60000){await wplStart();return}
   let q=[];try{q=JSON.parse((await rd('queue.json')).replace(/^\uFEFF/,'')||'[]')}catch(_){q=[]}if(!Array.isArray(q))q=[q];
