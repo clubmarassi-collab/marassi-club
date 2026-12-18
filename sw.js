@@ -1,6 +1,7 @@
 /* Marassi Club: lets the system open even when the internet is weak or gone (phone and office PCs).
    The page itself: always from the internet first (so updates arrive as before); only if there is no answer
-   (no internet, or nothing within 4s; the newer copy is still saved for next time) the last copy that opened is used. Firebase/print libraries: kept after first use. */
+   (no internet, or nothing within 4s; the newer copy is still saved for next time). 2026-12-18: asks with no-cache, so an unchanged page answers
+   «not modified» in a few bytes instead of downloading all 1.5 MB on every open the last copy that opened is used. Firebase/print libraries: kept after first use. */
 const C = 'mc-shell-v1';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -15,7 +16,7 @@ self.addEventListener('fetch', e => {
 });
 async function page(r) {
   const c = await caches.open(C);
-  const net = fetch(r.url, { cache: 'no-store', credentials: 'same-origin' }).then(res => { if (res && res.ok) c.put('/', res.clone()).catch(() => {}); return res });
+  const net = fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { if (res && res.ok) c.put('/', res.clone()).catch(() => {}); return res });
   const old = await c.match('/');
   if (!old) return net;
   return new Promise(ok => {

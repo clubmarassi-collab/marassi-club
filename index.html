@@ -1769,7 +1769,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
     // root cause on the iPhone: its on-device copy got stuck. Once the safe mode (2) has reached the server, wipe that copy and go back to the fast mode
     // with a fresh one, at most once a week. Unsent saves are not lost: the system keeps its own copy of every unsent save (mc2obx) and sends it again.
     try { const ok2 = +localStorage.getItem('mcfsl2ok') || 0, last = +localStorage.getItem('mcfsclr') || 0;
-      if (!IOS && fsfix >= 2 && ok2 && Date.now() - last > 1 * 864e5) { await tmo(fs.clearPersistence(), 6000); localStorage.setItem('mcfsclr', String(Date.now())); localStorage.removeItem('mcfsl2ok'); localStorage.setItem('mcfsfix', '0'); fsfix = 0 } } catch (e) { if (stuck(e)) return new Promise(() => {}) }
+      if (!IOS && fsfix >= 2 && ok2 && Date.now() - last > 7 * 864e5) { await tmo(fs.clearPersistence(), 6000); localStorage.setItem('mcfsclr', String(Date.now())); localStorage.removeItem('mcfsl2ok'); localStorage.setItem('mcfsfix', '0'); fsfix = 0 } } catch (e) { if (stuck(e)) return new Promise(() => {}) }
     // 2026-12-11 (owner's iPhone, iOS 18.7, home-screen app): its report showed saves reaching the server but NO live data coming back in 60s+ on the normal
     // streaming channel. iPhones/iPads now start directly on long polling (the mode that was only reached after 40s + a reopen, and never while a window was open).
     if (IOS) fsfix = 2; // 16:55: still no live data in mode 1 (its on-device copy is wedged); mode 2 = long polling + no on-device copy, the mode it worked in at 15:45

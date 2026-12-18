@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HTML, between, line } from './lib.mjs';
+import { readFileSync } from 'node:fs';
 
 test('the database layer passes on «waiting to be sent» for documents and lists', () => {
   const src = line('const wrapDoc = d =>') + '\n' + line('const wrapQS0 = q =>');
@@ -44,7 +45,13 @@ test('print-test commands: listener + backup read every 2 min, not every 10 s', 
   assert.ok(!HTML.includes("const g=await tmo(db.doc('diag/prncmd').get(),6000);const x=g&&g.exists!==false?g.data():null;"));
 });
 
-test('a PC in the slow no-copy mode gets its fast on-device copy back after one day', () => {
-  assert.ok(HTML.includes('Date.now() - last > 1 * 864e5'));
-  assert.ok(!HTML.includes('Date.now() - last > 7 * 864e5'));
+test('a PC in the slow no-copy mode wipes and refills its on-device copy at most once a week (one day made reopening slow)', () => {
+  assert.ok(HTML.includes('Date.now() - last > 7 * 864e5'));
+  assert.ok(!HTML.includes('Date.now() - last > 1 * 864e5'));
+});
+
+test('opening the system revalidates the page instead of downloading all of it every time', () => {
+  const SW = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8');
+  assert.ok(SW.includes("fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' })"));
+  assert.ok(!SW.includes("cache: 'no-store', credentials"));
 });
