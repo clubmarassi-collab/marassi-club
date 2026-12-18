@@ -23,6 +23,7 @@ jobs:
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
           MODE=$(cat mode.txt)
+          if [ "$MODE" = dump ]; then node dump.mjs > res.txt; tail -1 res.txt; echo "BEGIN-SNAP"; head -1 res.txt | fold -w 20000; echo; echo "END-SNAP"; exit 0; fi
           STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
           F="supseq-before-shk5050-$STAMP.json"
           MODE=$MODE node add.mjs "$F" > res.txt || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet 2>/dev/null; exit 1; }
