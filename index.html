@@ -5515,7 +5515,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$t0=(Get-Date).AddSeconds(-3)\n$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\n$w+=(Fix-Jobs $pn2)\n$res='PRINTED'\nif($h -and -not $ok){$mine=@();for($q=0;$q -lt 3;$q++){Start-Sleep -Seconds 4;$mine=@(Get-PrintJob -PrinterName $pn2 | Where-Object { $_.DocumentName -eq 'Marassi Club' -and $_.SubmittedTime -ge $t0 -and \"$($_.JobStatus)\" -notmatch 'Printed|Complete|Deleted' });if(-not $mine.Count){break}};if($mine.Count){foreach($x in $mine){try{Remove-PrintJob -InputObject $x}catch{}};Start-Sleep -Seconds 3;foreach($x in @(Get-PrintJob -PrinterName $pn2 | Where-Object { $_.DocumentName -eq 'Marassi Club' -and $_.SubmittedTime -ge $t0 })){try{Remove-PrintJob -InputObject $x}catch{}};$res='NOPRINT';$w+='removed='+$mine.Count+' '}}\n$res+' '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797368112;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797559316;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devKey().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -6878,10 +6878,25 @@ const ocrImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i
 async function wpOcrAmount(data){try{const T=await ocrTexts(data),all=T.join(' \n ');
  const m=all.match(/(\d{1,3}(?:,\d{3})+|\d{2,7})(?:\.\d{1,2})?\s*(?:EGP|LE|ج\.?م|جنيه)/i)||all.match(/(?:EGP|جنيه)\s*(\d{1,3}(?:,\d{3})+|\d{2,7})/i);
  const v=m?Number(m[1].replace(/,/g,'')):NaN;wpLocal('ocr','amount '+(isFinite(v)?v:'-'));return isFinite(v)&&v>0?v:null}catch(e){wpLocal('ocr','amount err '+(e&&e.message||e));return null}}
-/* meter screen → reading: the 4–7 digit number seen the same way in two contrast versions of the photo (serial numbers have 8 digits);
+/* dark photo / photo of a phone screen (Marassi 17/12): crop the bright LCD box, enlarge it, take blue−red (the LCD digits are blue on a pale screen)
+   and subtract the blurred background, so faint digits stand out */
+function ocrLcd(im,sc,rad){const W0=Math.min(900,im.width),H0=Math.round(im.height*W0/im.width),c=document.createElement('canvas');c.width=W0;c.height=H0;const g=c.getContext('2d');g.drawImage(im,0,0,W0,H0);
+ const a=g.getImageData(0,0,W0,H0).data,Y=new Float32Array(W0*H0),h=new Array(256).fill(0);for(let k=0,j=0;k<a.length;k+=4,j++){const y=(a[k]*299+a[k+1]*587+a[k+2]*114)/1000|0;Y[j]=y;h[y]++}
+ let n=0,t=255;for(t=255;t>0&&(n+=h[t])<W0*H0*0.08;t--);const R=[],C=new Array(W0).fill(0);for(let y=0;y<H0;y++){let m=0;for(let x=0;x<W0;x++)if(Y[y*W0+x]>t){m++;C[x]++}if(m>W0*0.25)R.push(y)}
+ if(!R.length)return null;const y0=R[0],y1=R[R.length-1]+1;let x0=0,x1=W0;while(x0<W0&&C[x0]<=H0*0.08)x0++;while(x1>x0&&C[x1-1]<=H0*0.08)x1--;if(x1-x0<20||y1-y0<10)return null;
+ const k0=im.width/W0,W=Math.min(1600,Math.round((x1-x0)*k0*sc)),H=Math.round((y1-y0)*W/(x1-x0)),c2=document.createElement('canvas');c2.width=W;c2.height=H;const g2=c2.getContext('2d');
+ g2.drawImage(im,x0*k0,y0*k0,(x1-x0)*k0,(y1-y0)*k0,0,0,W,H);const d=g2.getImageData(0,0,W,H),b=d.data;let mn=1e9;const V=new Float32Array(W*H);
+ for(let k=0,j=0;k<b.length;k+=4,j++){V[j]=b[k+2]-b[k];if(V[j]<mn)mn=V[j]}for(let k=0,j=0;k<b.length;k+=4,j++){const v=Math.max(0,Math.min(255,V[j]-mn));b[k]=b[k+1]=b[k+2]=v;b[k+3]=255}
+ g2.putImageData(d,0,0);const c3=document.createElement('canvas');c3.width=W;c3.height=H;const g3=c3.getContext('2d');g3.filter='blur('+rad+'px)';g3.drawImage(c2,0,0);const bl=g3.getImageData(0,0,W,H).data;
+ const D=new Float32Array(W*H);for(let k=0,j=0;k<b.length;k+=4,j++)D[j]=b[k]-bl[k];const S=Float32Array.from(D).sort(),lo=S[Math.floor(S.length*0.01)],hi=S[Math.floor(S.length*0.99)];
+ for(let k=0,j=0;k<b.length;k+=4,j++){let v=(D[j]-lo)*255/Math.max(1e-6,hi-lo);v=v<0?0:v>255?255:v;b[k]=b[k+1]=b[k+2]=255-v}g2.putImageData(d,0,0);return c2.toDataURL('image/png')}
+const ocrDg=T=>new Set(T.map(t=>t.replace(/[\s.,]/g,'').replace(/[Ss]/g,'5').replace(/[Oo]/g,'0')).filter(t=>/^\d{4,7}$/.test(t)));
+/* meter screen → reading: the 4–7 digit number seen the same way in two versions of the photo (serial numbers have 8 digits);
    the LCD decimal point is not read, so the value is placed (÷1, ÷10, ÷100, ÷1000) closest to that meter's last reading */
 async function wpOcrMeter(data,mtr){try{const im=await ocrImg(data),S=[];for(const inv of [false,true]){S.push(new Set((await ocrTexts(ocrPrep(im,inv))).map(t=>t.replace(/[\s.,]/g,'')).filter(t=>/^\d{4,7}$/.test(t))))}
- const both=[...S[0]].filter(t=>S[1].has(t));wpLocal('ocr','meter '+mtr+' '+both.join('/'));if(both.length!=1)return null;const dg=+both[0];
+ let both=[...S[0]].filter(t=>S[1].has(t)),how='';
+ if(both.length!=1){const F=[];for(const sc of [2,3]){const u=ocrLcd(im,sc,25);F.push(u?ocrDg(await ocrTexts(u)):new Set())}both=[...F[0]].filter(t=>F[1].has(t));how=' lcd'}
+ wpLocal('ocr','meter '+mtr+how+' '+both.join('/'));if(both.length!=1)return null;const dg=+both[0];
  const last=(ELC.filter(x=>x.mtr==mtr&&+x.r>0).slice(-1)[0]||{}).r;if(!(+last>0))return dg/100;
  let best=null;for(const k of [0,1,2,3]){const v=Math.round(dg/Math.pow(10,k)*1000)/1000;if(best==null||Math.abs(v-last)<Math.abs(best-last))best=v}return best}catch(e){wpLocal('ocr','meter err '+(e&&e.message||e));return null}}
 /* عداد ← الكهربا: العداد من الكلام اللي مع الصورة (لامور/مراسي/المكتب)، والقراية من الصورة. شحن فلوس مش بيتسجّل لوحده أبدًا */
