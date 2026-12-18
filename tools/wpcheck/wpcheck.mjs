@@ -16,7 +16,7 @@ const C = {};
 for (const k of ['elc']) { const g = await db.doc('costs/' + k).get(); try { C[k] = JSON.parse(g.data().j); } catch { C[k] = []; } }
 out.elc = (C.elc || []).filter((e) => e.d >= FROM); out.elcLast = ['m','l','o'].map((m) => (C.elc || []).filter((e) => e.mtr === m && +e.r > 0).slice(-4).map((e) => ({ d: e.d, mtr: e.mtr, r: e.r, a: e.a })));
 const bk = await db.collection('bookings').get();
-bk.docs.forEach((d) => { const b = d.data(); if (String(b.cts || '') >= FROM) out.bookings.push({ id: d.id, no: b.no, hall: b.hall, date: b.date, gn: b.gn, cts: b.cts, st: b.st }); (b.pays || []).forEach((p) => { if ((p.mt || 'cash') !== 'cash' && String(p.ts || '') >= FROM) out.pays.push({ bid: d.id, bno: b.no, no: p.no, a: p.a, mt: p.mt, ts: p.ts, d: p.d }); }); });
+bk.docs.forEach((d) => { const b = d.data(); if (String(b.cts || '') >= FROM || (b.pays || []).some((p) => String(p.ts || '') >= FROM)) out.bookings.push({ id: d.id, no: b.no, hall: b.hall, date: b.date, gn: b.gn, cts: b.cts, st: b.st }); (b.pays || []).forEach((p) => { if ((p.mt || 'cash') !== 'cash' && String(p.ts || '') >= FROM) out.pays.push({ bid: d.id, bno: b.no, no: p.no, a: p.a, mt: p.mt, ts: p.ts, d: p.d }); }); });
 out.cols = (await db.listCollections()).map((c) => c.id);
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv);
@@ -42,3 +42,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 2026-12-18T01:02:26
 // run 2026-12-18T01:09:07
 // run 012738
+// run 020408
