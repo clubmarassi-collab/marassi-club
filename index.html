@@ -6836,12 +6836,23 @@ async function wpCard(it,data,prev){const T=wpT(it.msgTime),cap=String(it.captio
   if(!b&&C.length==1){b=C[0];why='الحجز الوحيد اللي اتعمل قريب من وقت الصورة'}}
  return b?{b,why,side:prev&&prev.bid==b.id?2:1}:{why:C.length?'فيه أكتر من حجز قريب من وقت الصورة ('+C.map(x=>x.no).join('، ')+')':'مفيش حجز جديد قريب من وقت الصورة',nm}}
 /* تحويل ← دفعة انستا/محفظة/بنك من غير صورة، قريبة من وقت الصورة؛ لو المبلغ اتقرا لازم يطابق */
+/* owner 2026-12-18: staff post the transfer photo when they save the payment → the one non-cash payment saved within 10 minutes of the photo is it
+   (the 2nd photo of the same transfer goes on the same payment). Two or more payments in those 10 minutes → stays «محتاجة ربط». */
+function wpTrfNear(T){const N=[];B.forEach(b=>{if(b.st=='ملغي')return;P(b).forEach(p=>{if((p.mt||'cash')=='cash'||!p.ts)return;const dt=Math.abs(wpT(p.ts)-T);if(dt<=10*60000)N.push({b,p,dt})})});
+ if(N.length!=1)return null;return{b:N[0].b,p:N[0].p,why:'الدفعة الوحيدة اللي اتسجلت في نفس وقت الصورة (فرق '+Math.round(N[0].dt/1000)+' ثانية)'}}
+/* photos that already waited in «محتاجة ربط» get the same check again (every 5 min on the owner PC) */
+let WPRL=0;async function wpRelink(){if(Date.now()-WPRL<5*60000||!db||!S.authReady)return;WPRL=Date.now();let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}if(pc!=WP_PC)return;
+ for(const x of Object.values(SCN)){if(!x||x.k!='wain'||x.wk!='trf'||!x.wt||!x.data)continue;const n=wpTrfNear(wpT(x.wt));if(!n)continue;
+  const up={...x};delete up.id;Object.assign(up,{k:'trf',t:'صورة تحويل '+(n.p.no||'')+' — '+money(+n.p.a||0),r:n.b.no||'',bid:n.b.id,pno:pKey(n.p),why:n.why});delete up.wk;
+  try{await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};lg('📲 صورة تحويل من الواتساب اتربطت لوحدها بـ '+(n.p.no||'')+' — '+n.why,up.r||'')}catch(_){}}}
+setInterval(()=>{wpRelink().catch(()=>{})},60000);
 async function wpTrf(it,data){const T=wpT(it.msgTime),L=[],cp=mcCap(it.caption,T),only=cp.no?B.filter(x=>x.no==cp.no):cp.date?B.filter(x=>x.st!='ملغي'&&x.date==cp.date&&(!cp.hall||(x.hall||'m')==cp.hall)):null;   /* «دفعه 5000 فرح 23/12 مراسي» → only that wedding's payments, any time */
  B.forEach(b=>{if(b.st=='ملغي'||(only&&!only.includes(b)))return;P(b).forEach(p=>{if((p.mt||'cash')=='cash'||(!only&&!p.ts))return;const t=wpT(p.ts);if(!only&&(t<T-4*3600e3||t>T+12*3600e3))return;if(trfImgs(b.id,pKey(p)).length)return;L.push({b,p,dt:Math.abs(t-T)})})});
  const v=cp.amount?null:await wpAsk('دي صورة شاشة تحويل فلوس (إنستاباي أو محفظة أو بنك) في مصر. رجّع JSON بس: {"amount": المبلغ المحوّل بالجنيه كرقم أو null, "ok": true لو دي فعلًا صورة تحويل}',data);
  const amt=cp.amount?cp.amount:v&&v.amount!=null?Number(String(v.amount).replace(/[^\d.]/g,'')):NaN;
  let M=L;if(isFinite(amt)&&amt>0)M=L.filter(x=>{const a=+x.p.a||0;return Math.abs(a-amt)<=Math.max(2,a*0.015)});
  if(M.length==1)return{b:M[0].b,p:M[0].p,why:isFinite(amt)&&amt>0?'المبلغ ('+money(amt)+') + وقت الدفعة':'الدفعة الوحيدة اللي اتسجلت قريب من وقت الصورة',amt};
+ if(!(isFinite(amt)&&amt>0)&&!only){const n=wpTrfNear(T);if(n)return{...n,amt};}   // no amount read (no AI on this PC): the payment the staff saved within 10 min of the photo, if it is the only one
  return{why:(only&&!only.length?'مفيش فرح متسجل '+(cp.no||'يوم '+cp.date)+' — ':'')+(isFinite(amt)&&amt>0?'المبلغ '+money(amt)+' — ':'')+(M.length?'فيه أكتر من دفعة ممكن تكون هي':'مفيش دفعة انستا/محفظة متسجلة تطابقها لسه'),amt}}
 /* عداد ← الكهربا: العداد من الكلام اللي مع الصورة (لامور/مراسي/المكتب)، والقراية من الصورة. شحن فلوس مش بيتسجّل لوحده أبدًا */
 async function wpElc(it,data){const cap=wpNorm(it.caption);let mtr=/لامور|lamour/i.test(cap)?'l':/مراسي|marassi/i.test(cap)?'m':/مكتب/.test(cap)?'o':'';
