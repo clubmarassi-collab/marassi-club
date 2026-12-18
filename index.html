@@ -5532,7 +5532,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$t0=(Get-Date).AddSeconds(-3)\n$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\n$w+=(Fix-Jobs $pn2)\n$res='PRINTED'\nif($h -and -not $ok){$mine=@();for($q=0;$q -lt 3;$q++){Start-Sleep -Seconds 4;$mine=@(Get-PrintJob -PrinterName $pn2 | Where-Object { $_.DocumentName -eq 'Marassi Club' -and $_.SubmittedTime -ge $t0 -and \"$($_.JobStatus)\" -notmatch 'Printed|Complete|Deleted' });if(-not $mine.Count){break}};if($mine.Count){foreach($x in $mine){try{Remove-PrintJob -InputObject $x}catch{}};Start-Sleep -Seconds 3;foreach($x in @(Get-PrintJob -PrinterName $pn2 | Where-Object { $_.DocumentName -eq 'Marassi Club' -and $_.SubmittedTime -ge $t0 })){try{Remove-PrintJob -InputObject $x}catch{}};$res='NOPRINT';$w+='removed='+$mine.Count+' '}}\n$res+' '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797618014;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797618344;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devKey().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -6838,6 +6838,28 @@ function wpSetSince(k,v){try{if(v>wpSince(k))localStorage.setItem('mcwp_'+k,v)}c
 async function wpSm(){try{const sm=window.claude&&window.claude.use?await window.claude.use('sample'):null;if(sm&&(await sm.limits()).images)return sm}catch(_){}return null}
 async function wpAsk(q,data){const sm=await wpSm();if(!sm)return null;try{const blob=await (await fetch(data)).blob();let v;if(sm.json)v=await sm.json(q,{images:[blob],modelTier:'default'});else{const r=await sm(q,{images:[blob],modelTier:'default'});v=JSON.parse(String(r.text||'').replace(/^[^{]*/,'').replace(/[^}]*$/,''))}return v||null}catch(_){return null}}
 async function wpRead(fp){const o=await DESK.childProcess.exec('powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand '+psEnc("[Convert]::ToBase64String([IO.File]::ReadAllBytes("+psQ(fp)+"))"),{timeout:60000});const b=String(o&&o.stdout||'').replace(/\s/g,'');return /^[A-Za-z0-9+/=]{1000,}$/.test(b)?b:''}
+/* owner 18/12 «ظبط الصور قبل ما تتحط على السيستم: قصها وظبط ألوانها»: card and meter photos from the groups are cropped to the card/meter
+   (the biggest area whose color differs from the photo's edges = the table/paper) and their colors are levelled (each color stretched, dark photos brightened).
+   The reading/linking still uses the photo as it came; only the saved picture is the cleaned one. Any doubt → the photo is kept as it came. */
+async function wpEnh(data,kind){try{const im=await ocrImg(data),W0=im.naturalWidth||im.width,H0=im.naturalHeight||im.height;if(!W0||!H0)return data;
+ const W=200,H=Math.max(20,Math.round(H0*W/W0)),t=document.createElement('canvas');t.width=W;t.height=H;const tx=t.getContext('2d');tx.drawImage(im,0,0,W,H);const a=tx.getImageData(0,0,W,H).data;
+ const e=6,bR=[],bG=[],bB=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(y<e||y>=H-e||x<e||x>=W-e){const i=(y*W+x)*4;bR.push(a[i]);bG.push(a[i+1]);bB.push(a[i+2])}
+ const med=v=>{v.sort((p,q)=>p-q);return v[v.length>>1]},bg=[med(bR),med(bG),med(bB)],D=new Float32Array(W*H);let mx=0;
+ for(let j=0;j<W*H;j++){const i=j*4,v=Math.hypot(a[i]-bg[0],a[i+1]-bg[1],a[i+2]-bg[2]);D[j]=v;if(v>mx)mx=v}
+ const h=new Array(256).fill(0);for(let j=0;j<W*H;j++)h[Math.min(255,D[j]*255/(mx||1))|0]++;let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sb=0,wb=0,best=0,th=0;
+ for(let i=0;i<256;i++){wb+=h[i];if(!wb)continue;const wf=W*H-wb;if(!wf)break;sb+=i*h[i];const mb=sb/wb,mf=(sum-sb)/wf,v=wb*wf*(mb-mf)*(mb-mf);if(v>best){best=v;th=i}}
+ const M=new Uint8Array(W*H);for(let j=0;j<W*H;j++)if(D[j]*255/(mx||1)>th){M[j]=1;const y=(j/W)|0,x=j%W;if(x>0)M[j-1]=M[j-1]||2;if(x<W-1)M[j+1]=M[j+1]||2;if(y>0)M[j-W]=M[j-W]||2;if(y<H-1)M[j+W]=M[j+W]||2}
+ const L=new Int32Array(W*H);let bn=0,bx=null,lab=0;for(let s0=0;s0<W*H;s0++){if(!M[s0]||L[s0])continue;lab++;const q=[s0];L[s0]=lab;let n=0,x0=W,x1=0,y0=H,y1=0;
+  while(q.length){const j=q.pop(),y=(j/W)|0,x=j%W;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;for(const k of [x>0?j-1:-1,x<W-1?j+1:-1,y>0?j-W:-1,y<H-1?j+W:-1])if(k>=0&&M[k]&&!L[k]){L[k]=lab;q.push(k)}}
+  if(n>bn){bn=n;bx=[x0,y0,x1,y1]}}
+ let cx=0,cy=0,cw=W0,ch=H0;if(bx){const ar=(bx[2]-bx[0]+1)*(bx[3]-bx[1]+1)/(W*H);if(ar>0.08&&ar<0.9){const k=W0/W,pd=kind=='elc'?0.12:0.05,pw=(bx[2]-bx[0]+1)*pd,ph=(bx[3]-bx[1]+1)*pd;
+  cx=Math.max(0,Math.round((bx[0]-pw)*k));cy=Math.max(0,Math.round((bx[1]-ph)*k));cw=Math.min(W0,Math.round((bx[2]+1+pw)*k))-cx;ch=Math.min(H0,Math.round((bx[3]+1+ph)*k))-cy}}
+ const sc=Math.min(1,1600/Math.max(cw,ch)),c=document.createElement('canvas');c.width=Math.round(cw*sc);c.height=Math.round(ch*sc);const g=c.getContext('2d');g.drawImage(im,cx,cy,cw,ch,0,0,c.width,c.height);
+ const d=g.getImageData(0,0,c.width,c.height),P=d.data,lo=[],hi=[],N=P.length/4;let mean=0;
+ for(let ch2=0;ch2<3;ch2++){const hh=new Array(256).fill(0);for(let i=ch2;i<P.length;i+=4)hh[P[i]]++;let n=0,l=0,u=255;for(l=0;l<255&&(n+=hh[l])<N*0.01;l++);n=0;for(u=255;u>0&&(n+=hh[u])<N*0.005;u--);lo.push(l);hi.push(Math.max(l+1,u))}
+ for(let i=0;i<P.length;i+=4)for(let k=0;k<3;k++){const v=(P[i+k]-lo[k])*255/(hi[k]-lo[k]);P[i+k]=v<0?0:v>255?255:v;mean+=P[i+k]}
+ mean/=N*3*255;if(mean<0.42){const gm=Math.log(0.5)/Math.log(Math.max(mean,0.05)),T=new Uint8Array(256);for(let v=0;v<256;v++)T[v]=Math.round(255*Math.pow(v/255,gm));for(let i=0;i<P.length;i+=4){P[i]=T[P[i]];P[i+1]=T[P[i+1]];P[i+2]=T[P[i+2]]}}
+ g.putImageData(d,0,0);const out=scanJpeg(c);return out&&/^data:image\/jpeg/.test(out)?out:data}catch(e){wpLocal('enh','err '+(e&&e.message||e));return data}}
 async function wpImg(b64){const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/jpeg;base64,'+b64});return scanJpeg(scanDraw(im,'orig',0,1600,false))}
 const wpHasCard=no=>Object.values(SCN).some(x=>x.k!='trf'&&/بطاق/.test(String(x.t||''))&&String(x.r||'')==no);
 const wpNorm=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0621-\u064Aa-z ]/gi,' ').replace(/\s+/g,' ').trim();
@@ -6923,15 +6945,17 @@ function ocrLcd(im,sc,rad){const W0=Math.min(900,im.width),H0=Math.round(im.heig
 const ocrDg=T=>new Set(T.map(t=>t.replace(/[\s.,]/g,'').replace(/[Ss]/g,'5').replace(/[Oo]/g,'0')).filter(t=>/^\d{4,7}$/.test(t)));
 /* meter screen → reading. Five looks at the photo (as is, contrast, inverted, LCD crop ×2); the digit-1 segment is thin and often dropped,
    so a longer number that ends with what the other looks saw wins (owner 18/12: Marassi 1474.800 was saved as 474.8).
-   The LCD decimal point is not read: the value is placed (÷1…÷1000) closest to that meter's last reading, with a lost leading 1 tried too.
+   The LCD decimal point is not read: each meter always shows the same number of decimals (MTR_DEC); a lost leading 1 is tried on a big drop.
    A result that dropped >60% below the last reading waits for review instead of being saved (a rise is a recharge). */
 async function wpOcrDigits(data){const im=await ocrImg(data),V=[];
  for(const src of [data,ocrPrep(im,false),ocrPrep(im,true),ocrLcd(im,2,25),ocrLcd(im,3,25)]){V.push(src?ocrDg(await ocrTexts(src)):new Set())}
  const all=[...new Set(V.flatMap(x=>[...x]))];let best=null,bs=0;
  for(const c of all){const sc=V.filter(x=>[...x].some(t=>c.endsWith(t))).length;if(sc>bs||(sc==bs&&best&&c.length>best.length)){best=c;bs=sc}}
  wpLocal('ocr','digits '+V.map(x=>[...x].join('/')||'-').join(' | ')+' → '+(best||'-')+' ×'+bs);return bs>=2?best:null}
-function wpMtrPlace(best,mtr){const last=(ELC.filter(x=>x.mtr==mtr&&+x.r>0).slice(-1)[0]||{}).r;if(!(+last>0))return +best/100;
- let v=null;for(const dg of [best,'1'+best].slice(0,best.length<7?2:1))for(const k of [0,1,2,3]){const x=Math.round(+dg/Math.pow(10,k)*1000)/1000;if(v==null||Math.abs(x-last)<Math.abs(v-last))v=x}
+const MTR_DEC={m:3,o:3,l:2};   // the LCD always shows this many decimals (photos 17–18/12: 1474.800, 809.500, 1058.24) — the point itself isn't read
+function wpMtrPlace(best,mtr){const dec=MTR_DEC[mtr]!=null?MTR_DEC[mtr]:2,last=+((ELC.filter(x=>x.mtr==mtr&&+x.r>0).slice(-1)[0]||{}).r)||0;
+ let v=Math.round(+best/Math.pow(10,dec)*1000)/1000;if(!(last>0))return v;
+ if(v<last*0.4&&best.length<7){const v1=Math.round(+('1'+best)/Math.pow(10,dec)*1000)/1000;if(v1>=last*0.4)v=v1}   // the thin leading 1 wasn't seen
  if(v<last*0.4){wpLocal('ocr','meter '+mtr+' far '+v+' vs '+last);return null}return v}   // a big drop is a misread; a big rise is a recharge
 async function wpOcrMeter(data,mtr){try{const best=await wpOcrDigits(data);return best?wpMtrPlace(best,mtr):null}catch(e){wpLocal('ocr','meter err '+(e&&e.message||e));return null}}
 /* عداد ← الكهربا: العداد من الكلام اللي مع الصورة (لامور/مراسي/المكتب)، والقراية من الصورة. شحن فلوس مش بيتسجّل لوحده أبدًا */
@@ -6943,7 +6967,7 @@ async function wpElc(it,data){const cap=wpNorm(it.caption);let mtr=mtrOf(cap);
 async function wpOne(g,it,ctx){const id=it.id||('wa'+wpHash(g.k+'|'+it.msgTime+'|'+(it.file||'')+'|'+(it.sender||'')));const redo=!!(it.re&&SCN[id]&&SCN[id].k=='wain');   /* official number: the sender's answer re-links a photo that waited in «محتاجة ربط» */
  if(SCN[id]&&!redo)return 'dup';if(!redo){try{const ex=await db.doc('scans/'+id).get();if(ex&&ex.exists)return 'dup'}catch(_){return 'err'}}
  if(typeof navigator!='undefined'&&navigator.onLine===false)return 'net';const b64=it.b64||await wpRead(it.out);if(!b64)return 'noread';const data=it.data||await wpImg(b64);if(!data)return 'big';const T=wpT(it.msgTime),d=wpD(T),src=' (من '+(it.via||'جروب «'+g.n+'»')+' — '+(it.sender||'')+' '+(DT?DT(it.msgTime):it.msgTime)+')';
- const rec={data,g:id,p:1,d,ts:new Date().toISOString(),u:'واتساب تلقائي',wg:g.n,wt:it.msgTime,ws:String(it.sender||'').slice(0,40),wc:String(it.caption||'').slice(0,200)};
+ const rec={data:(g.k=='card'||g.k=='elc')?await wpEnh(data,g.k):data,g:id,p:1,d,ts:new Date().toISOString(),u:'واتساب تلقائي',wg:g.n,wt:it.msgTime,ws:String(it.sender||'').slice(0,40),wc:String(it.caption||'').slice(0,200)};
  let note='';
  if(g.k=='card'){const r=await wpCard(it,data,ctx.prev);if(r.b){Object.assign(rec,{t:'بطاقة العريس — '+r.b.no,r:r.b.no,g:r.side==2&&ctx.prev.g?ctx.prev.g:id,p:r.side==2?2:1});ctx.prev={bid:r.b.id,ws:it.sender,T,g:rec.g};note='🪪 بطاقة العريس اتحطت لوحدها على '+r.b.no+' — '+r.why}else{Object.assign(rec,{t:'صورة بطاقة من الواتساب — محتاجة ربط',r:'',k:'wain',wk:'card',why:r.why+(r.nm?' · الاسم على البطاقة: '+r.nm:'')});ctx.prev=null;note='🪪 صورة بطاقة من الواتساب محتاجة ربط — '+r.why}}
  else if(g.k=='trf'){const r=await wpTrf(it,data);if(r.b){Object.assign(rec,{t:'صورة تحويل '+(r.p.no||'')+' — '+money(+r.p.a||0),r:r.b.no||'',k:'trf',bid:r.b.id,pno:pKey(r.p),why:r.why});note='📎 صورة تحويل اتحطت لوحدها على '+(r.b.no||'')+' · '+(r.p.no||'')+' · '+money(+r.p.a||0)+' — '+r.why}else{Object.assign(rec,{t:'صورة تحويل من الواتساب — محتاجة ربط',r:'',k:'wain',wk:'trf',wa:r.amt||'',why:r.why});note='📎 صورة تحويل من الواتساب محتاجة ربط — '+r.why}}
