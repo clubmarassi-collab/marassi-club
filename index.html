@@ -1721,6 +1721,9 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
   try { const bk = localStorage.getItem('mcauthbk');
     if (IOS0 && bk && localStorage.getItem('mcauthls') !== '0') { if (!localStorage.getItem(AKEY)) localStorage.setItem(AKEY, bk); Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true }); authLS = true } } catch (_) {}
   window.__mcAuthLS = authLS;
+  /* 2026-12-18: an office PC showed «تسجيل الجهاز» after a close and reopen: the browser had dropped this site's saved data. Ask the browser to keep it
+     (never cleared to free space). No prompt in Chrome/Edge; it can't stop a browser set to delete site data on close. */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).then(ok => { try { localStorage.setItem('mcpersist', ok ? '1' : '0') } catch (_) {} }).catch(() => {}) } catch (_) {}
   const keepAuth = u => { try { if (u) localStorage.setItem('mcauthbk', JSON.stringify(u.toJSON())); else localStorage.removeItem('mcauthbk') } catch (_) {} };
   /* 2026-12-13 night (owner's office PC after a restart, on a phone hotspot): the device-registration screen came up with auth/too-many-requests
      although no wrong password was typed. Cause, in the Firebase sign-in library itself (reloadAndSetCurrentUserOrClear): on every start it re-checks
