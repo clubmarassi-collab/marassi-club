@@ -6842,6 +6842,11 @@ function wpTrfNear(T){const N=[];B.forEach(b=>{if(b.st=='ملغي')return;P(b).f
  if(N.length!=1)return null;return{b:N[0].b,p:N[0].p,why:'الدفعة الوحيدة اللي اتسجلت في نفس وقت الصورة (فرق '+Math.round(N[0].dt/1000)+' ثانية)'}}
 /* photos that already waited in «محتاجة ربط» get the same check again (every 5 min on the owner PC) */
 let WPRL=0;async function wpRelink(){if(Date.now()-WPRL<5*60000||!db||!S.authReady)return;WPRL=Date.now();let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}if(pc!=WP_PC)return;
+ for(const x of Object.values(SCN)){if(!x||x.k!='wain'||x.wk!='elc'||!x.data||x.ocrT)continue;   // meter photos: free local reader, once per photo
+  const cap=wpNorm(x.wc),mtr=/لامور|lamour/i.test(cap)?'l':/مراسي|marassi/i.test(cap)?'m':/مكتب/.test(cap)?'o':'';if(!mtr)continue;x.ocrT=1;const r=await wpOcrMeter(x.data,mtr);if(!r)continue;
+  const up={...x};delete up.id;delete up.why;delete up.wk;delete up.ocrT;Object.assign(up,{k:'elc',t:'قراءة '+METERS[mtr]+' — '+r,r:'كهرباء'});
+  try{const same=ELC.find(e=>e.d==x.d&&e.mtr==mtr&&+e.r>0);if(same){if(!same.sc){same.sc=x.id;await sv('elc',ELC)}}else{ELC.push({id:uid(),d:x.d,mtr,a:0,r,i:'من جروب «'+(x.wg||'')+'» — '+String(x.ws||'')+' · قراية آلية من الصورة',ts:x.wt||x.ts,u:'واتساب تلقائي',mt:'cash',sc:x.id});await sv('elc',ELC)}
+   await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};lg('⚡ قراية '+METERS[mtr]+' يوم '+x.d+': '+r+' — اتقرت لوحدها من صورة الجروب','')}catch(_){}}
  for(const x of Object.values(SCN)){if(!x||x.k!='wain'||x.wk!='trf'||!x.wt||!x.data)continue;const n=wpTrfNear(wpT(x.wt));if(!n)continue;
   const up={...x};delete up.id;Object.assign(up,{k:'trf',t:'صورة تحويل '+(n.p.no||'')+' — '+money(+n.p.a||0),r:n.b.no||'',bid:n.b.id,pno:pKey(n.p),why:n.why});delete up.wk;
   try{await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};lg('📲 صورة تحويل من الواتساب اتربطت لوحدها بـ '+(n.p.no||'')+' — '+n.why,up.r||'')}catch(_){}}}
@@ -6849,14 +6854,40 @@ setInterval(()=>{wpRelink().catch(()=>{})},60000);
 async function wpTrf(it,data){const T=wpT(it.msgTime),L=[],cp=mcCap(it.caption,T),only=cp.no?B.filter(x=>x.no==cp.no):cp.date?B.filter(x=>x.st!='ملغي'&&x.date==cp.date&&(!cp.hall||(x.hall||'m')==cp.hall)):null;   /* «دفعه 5000 فرح 23/12 مراسي» → only that wedding's payments, any time */
  B.forEach(b=>{if(b.st=='ملغي'||(only&&!only.includes(b)))return;P(b).forEach(p=>{if((p.mt||'cash')=='cash'||(!only&&!p.ts))return;const t=wpT(p.ts);if(!only&&(t<T-4*3600e3||t>T+12*3600e3))return;if(trfImgs(b.id,pKey(p)).length)return;L.push({b,p,dt:Math.abs(t-T)})})});
  const v=cp.amount?null:await wpAsk('دي صورة شاشة تحويل فلوس (إنستاباي أو محفظة أو بنك) في مصر. رجّع JSON بس: {"amount": المبلغ المحوّل بالجنيه كرقم أو null, "ok": true لو دي فعلًا صورة تحويل}',data);
- const amt=cp.amount?cp.amount:v&&v.amount!=null?Number(String(v.amount).replace(/[^\d.]/g,'')):NaN;
+ const amt=cp.amount?cp.amount:v&&v.amount!=null?Number(String(v.amount).replace(/[^\d.]/g,'')):!v?(await wpOcrAmount(data))||NaN:NaN;   // no AI here → free local reader
  let M=L;if(isFinite(amt)&&amt>0)M=L.filter(x=>{const a=+x.p.a||0;return Math.abs(a-amt)<=Math.max(2,a*0.015)});
  if(M.length==1)return{b:M[0].b,p:M[0].p,why:isFinite(amt)&&amt>0?'المبلغ ('+money(amt)+') + وقت الدفعة':'الدفعة الوحيدة اللي اتسجلت قريب من وقت الصورة',amt};
  if(!(isFinite(amt)&&amt>0)&&!only){const n=wpTrfNear(T);if(n)return{...n,amt};}   // no amount read (no AI on this PC): the payment the staff saved within 10 min of the photo, if it is the only one
  return{why:(only&&!only.length?'مفيش فرح متسجل '+(cp.no||'يوم '+cp.date)+' — ':'')+(isFinite(amt)&&amt>0?'المبلغ '+money(amt)+' — ':'')+(M.length?'فيه أكتر من دفعة ممكن تكون هي':'مفيش دفعة انستا/محفظة متسجلة تطابقها لسه'),amt}}
+/* ===== free local reader (owner 2026-12-18 «ليه مش متاحة»): no AI on the desktop program, so meter numbers and transfer amounts are read
+   by an open-source OCR (PaddleOCR PP-OCRv4 via onnxruntime-web) that runs INSIDE the program — free, nothing leaves the PC.
+   Files: ocr/mcocr.mjs in this repo (pinned commit) + models/wasm from jsdelivr, downloaded once and cached. Tested on the 17/12 photos:
+   transfers 4/4, office meter 4/4, Lamour 2/2, Marassi 0/2 (photo of a phone screen, too dark) → those still wait for a person. ===== */
+const OCR_SRC='https://cdn.jsdelivr.net/gh/clubmarassi-collab/marassi-club@63f4568b958492e4643370c88f7bf195e496e9cb/ocr/mcocr.mjs',
+ OCR_ORT='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/',OCR_M='https://cdn.jsdelivr.net/npm/@gutenye/ocr-models@1.4.2/assets/';
+let OCRP=null;
+function ocrGet(){if(!OCRP)OCRP=(async()=>{const m=await import(OCR_SRC);m.ort.env.wasm.wasmPaths=OCR_ORT;m.ort.env.wasm.numThreads=1;
+ return m.Ocr.create({models:{detectionPath:OCR_M+'ch_PP-OCRv4_det_infer.onnx',recognitionPath:OCR_M+'ch_PP-OCRv4_rec_infer.onnx',dictionaryPath:OCR_M+'ppocr_keys_v1.txt'}})})().catch(e=>{OCRP=null;try{wpDiag('ocr','load '+(e&&e.message||e))}catch(_){}throw e});return OCRP}
+function ocrPrep(im,inv){const W=Math.min(1280,im.width),H=Math.round(im.height*W/im.width),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0,W,H);
+ const d=g.getImageData(0,0,W,H),a=d.data,h=new Array(256).fill(0);for(let k=0;k<a.length;k+=4){const y=(a[k]*299+a[k+1]*587+a[k+2]*114)/1000|0;a[k]=y;h[y]++}
+ let n=0,lo=0,hi=255;const cut=W*H*0.02;for(lo=0;lo<255&&(n+=h[lo])<cut;lo++);n=0;for(hi=255;hi>0&&(n+=h[hi])<cut;hi--);
+ for(let k=0;k<a.length;k+=4){let y=(a[k]-lo)*255/Math.max(1,hi-lo);y=y<0?0:y>255?255:y;if(inv)y=255-y;a[k]=a[k+1]=a[k+2]=y}g.putImageData(d,0,0);return c.toDataURL('image/png')}
+async function ocrTexts(src){const o=await ocrGet();const r=await o.detect(src);return ((r&&(r.texts||r))||[]).map(x=>String(x&&x.text||''))}
+const ocrImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+/* transfer screenshot → amount: «10,000 EGP» / «29,000 EGP» (InstaPay, wallets) */
+async function wpOcrAmount(data){try{const T=await ocrTexts(data),all=T.join(' \n ');
+ const m=all.match(/(\d{1,3}(?:,\d{3})+|\d{2,7})(?:\.\d{1,2})?\s*(?:EGP|LE|ج\.?م|جنيه)/i)||all.match(/(?:EGP|جنيه)\s*(\d{1,3}(?:,\d{3})+|\d{2,7})/i);
+ const v=m?Number(m[1].replace(/,/g,'')):NaN;wpLocal('ocr','amount '+(isFinite(v)?v:'-'));return isFinite(v)&&v>0?v:null}catch(e){wpLocal('ocr','amount err '+(e&&e.message||e));return null}}
+/* meter screen → reading: the 4–7 digit number seen the same way in two contrast versions of the photo (serial numbers have 8 digits);
+   the LCD decimal point is not read, so the value is placed (÷1, ÷10, ÷100, ÷1000) closest to that meter's last reading */
+async function wpOcrMeter(data,mtr){try{const im=await ocrImg(data),S=[];for(const inv of [false,true]){S.push(new Set((await ocrTexts(ocrPrep(im,inv))).map(t=>t.replace(/[\s.,]/g,'')).filter(t=>/^\d{4,7}$/.test(t))))}
+ const both=[...S[0]].filter(t=>S[1].has(t));wpLocal('ocr','meter '+mtr+' '+both.join('/'));if(both.length!=1)return null;const dg=+both[0];
+ const last=(ELC.filter(x=>x.mtr==mtr&&+x.r>0).slice(-1)[0]||{}).r;if(!(+last>0))return dg/100;
+ let best=null;for(const k of [0,1,2,3]){const v=Math.round(dg/Math.pow(10,k)*1000)/1000;if(best==null||Math.abs(v-last)<Math.abs(best-last))best=v}return best}catch(e){wpLocal('ocr','meter err '+(e&&e.message||e));return null}}
 /* عداد ← الكهربا: العداد من الكلام اللي مع الصورة (لامور/مراسي/المكتب)، والقراية من الصورة. شحن فلوس مش بيتسجّل لوحده أبدًا */
 async function wpElc(it,data){const cap=wpNorm(it.caption);let mtr=/لامور|lamour/i.test(cap)?'l':/مراسي|marassi/i.test(cap)?'m':/مكتب/.test(cap)?'o':'';
  const v=await wpAsk('دي صورة من جروب كروت شحن الكهربا في قاعة أفراح'+(mtr?' — '+METERS[mtr]:'')+'. لو دي شاشة عداد كهرباء مسبق الدفع اقرا الرقم الظاهر بالظبط. رجّع JSON بس: {"kind":"meter" لو شاشة عداد أو "receipt" لو إيصال/كارت شحن أو "other","value": الرقم أو null,"clear": true/false}',data);
+ if(!v&&mtr){const o=await wpOcrMeter(data,mtr);return{mtr,r:o,kind:o?'meter':'',ocr:!!o}}   // no AI here → free local reader
  const n=v&&v.kind=='meter'&&v.clear!==false&&v.value!=null?Number(String(v.value).replace(/[^\d.]/g,'')):NaN;
  return{mtr,r:isFinite(n)&&n>0?n:null,kind:v&&v.kind||''}}
 async function wpOne(g,it,ctx){const id=it.id||('wa'+wpHash(g.k+'|'+it.msgTime+'|'+(it.file||'')+'|'+(it.sender||'')));const redo=!!(it.re&&SCN[id]&&SCN[id].k=='wain');   /* official number: the sender's answer re-links a photo that waited in «محتاجة ربط» */
@@ -6869,7 +6900,7 @@ async function wpOne(g,it,ctx){const id=it.id||('wa'+wpHash(g.k+'|'+it.msgTime+'
  else{const r=await wpElc(it,data);rec.t='قراءة '+(METERS[r.mtr]||'عداد')+(r.r?' — '+r.r:'');rec.r='كهرباء';rec.k=r.mtr&&r.r?'elc':'wain';if(rec.k=='wain'){rec.wk='elc';rec.why=!r.mtr?'مش مكتوب مع الصورة أنهي عداد':r.kind=='receipt'?'دي صورة كارت/إيصال شحن مش شاشة عداد — الشحن بيتسجل بإيد المحاسبة':'الرقم مش واضح في الصورة'}
   await chain('scan'+id,()=>db.doc('scans/'+id).set(rec));SCN[id]={...rec,id};
   if(rec.k=='elc'){const same=ELC.find(x=>x.d==d&&x.mtr==r.mtr&&+x.r>0);if(same){if(!same.sc){same.sc=id;await sv('elc',ELC)}note='⚡ صورة '+METERS[r.mtr]+' اتحطت على قراية '+d+' اللي اتسجلت قبل كده ('+same.r+')'+(+same.r!=r.r?' — ⚠️ الصورة بتقول '+r.r:'')}
-   else{ELC.push({id:uid(),d,mtr:r.mtr,a:0,r:r.r,i:'من جروب «'+g.n+'» — '+String(it.sender||''),ts:it.msgTime,u:'واتساب تلقائي',mt:'cash',sc:id});await sv('elc',ELC);note='⚡ قراية '+METERS[r.mtr]+' يوم '+d+': '+r.r+' — اتسجلت لوحدها من صورة الجروب'}}
+   else{ELC.push({id:uid(),d,mtr:r.mtr,a:0,r:r.r,i:'من جروب «'+g.n+'» — '+String(it.sender||'')+(r.ocr?' · قراية آلية من الصورة':''),ts:it.msgTime,u:'واتساب تلقائي',mt:'cash',sc:id});await sv('elc',ELC);note='⚡ قراية '+METERS[r.mtr]+' يوم '+d+': '+r.r+' — اتسجلت لوحدها من صورة الجروب'}}
   else note='⚡ صورة من «'+g.n+'» محتاجة مراجعة — '+rec.why;
   try{lg(note+src)}catch(_){}return 'ok'}
  await chain('scan'+id,()=>db.doc('scans/'+id).set(rec));SCN[id]={...rec,id};try{lg(note+src,rec.r||'')}catch(_){}return 'ok'}
