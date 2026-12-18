@@ -5,7 +5,7 @@ import { HTML, between, line } from './lib.mjs';
 import { readFileSync } from 'node:fs';
 
 test('the database layer passes on «waiting to be sent» for documents and lists', () => {
-  const src = line('const wrapDoc = d =>') + '\n' + line('const wrapQS0 = q =>');
+  const src = line('const enc = v =>') + '\n' + line('const dec = v =>') + '\n' + line('const wrapDoc = d =>') + '\n' + line('const wrapQS0 = q =>');
   const { wrapDoc, wrapQS0 } = new Function(src + '; return { wrapDoc, wrapQS0 }')();
   const d = { id: 'b1', exists: true, data: () => ({ x: 1 }), metadata: { hasPendingWrites: true, fromCache: false } };
   assert.equal(wrapDoc(d).metadata.hasPendingWrites, true);
