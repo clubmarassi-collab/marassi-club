@@ -1,5 +1,5 @@
 // One-off (owner asked by voice 19/12 00:55 Cairo): record a 5,050 EGP payment to supplier شكري, paid by InstaPay (mt=insta),
-// dated 18/12 (business day). InstaPay → does NOT touch office safe or accountant cash. Only ADDS one ledger entry + next V-number.
+// dated 19/12 (paid 00:55 Cairo, after the 18/12 closing that counted InstaPay 112,500). InstaPay → does NOT touch office safe or accountant cash. Only ADDS one ledger entry + next V-number.
 // Safe to re-run: skips if the entry (src marker) or a same-amount payment on 18–19/12 already exists.
 // Backup of costs/sup + costs/seq written to argv[2] first. Public repo: result is encrypted with pub.pem.
 import { writeFileSync, readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 initializeApp({ credential: applicationDefault() });
 const db = getFirestore();
-const SID = 'i179607408207481ls', AMT = 5050, D = '2026-12-18', SRC = 'owner-insta-1912';
+const SID = 'i179607408207481ls', AMT = 5050, D = '2026-12-19', SRC = 'owner-insta-1912';
 const MODE = process.env.MODE || 'peek';
 const rS = db.doc('costs/sup'), rQ = db.doc('costs/seq');
 const out = { at: new Date().toISOString(), mode: MODE };
