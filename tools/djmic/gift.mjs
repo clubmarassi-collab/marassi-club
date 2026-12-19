@@ -1,5 +1,5 @@
 // One-off (owner asked 19/12 20:15 Cairo): LM-0033 (Lamour 19/12/2026) gets the winter gift «فوتوسيشن هدية – عرض الشتاء» (list item c_gph, supplier خالد بويكا وكريم, cost 700 from the list).
-// Same as the app's own edit: adds.c_gph = {p:0,q:1,g:1} (gift, PR 52) + amendment n+1 exactly as wizSubmit builds it (add row, total unchanged 14,000) + wakQ.
+// Same as the app's own edit: adds.c_gph = {p:0,q:1,g:1} (gift, PR 52) + amendment n+1 exactly as wizSubmit builds it (add row, total unchanged 14,000).
 // Total for the groom is unchanged. Backup of the booking doc to argv[2] first. Output encrypted.
 import { writeFileSync, readFileSync } from 'node:fs';
 import crypto from 'node:crypto';
@@ -27,7 +27,7 @@ await db.runTransaction(async (tx) => {
   if (+last.newT !== 14000) throw new Error('total not as expected: ' + last.newT);
   if (MODE !== 'add') { out.skip = 'peek'; return; }
   const A = { n: amd.length + 1, d: '2026-12-19', ts: new Date().toISOString(), by: 'المالك', oldT: 14000, newT: 14000, add: [{ _na_: ROW }], rem: [], chg: [], meta: [] };
-  tx.update(rB, { 'adds.c_gph': { p: 0, q: 1, g: 1 }, amd: [...amd, A], wakQ: new Date().toISOString() });
+  tx.update(rB, { 'adds.c_gph': { p: 0, q: 1, g: 1 }, amd: [...amd, A] });
   out.added = A;
 });
 if (out.added) {
