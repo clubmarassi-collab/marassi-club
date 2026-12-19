@@ -30,6 +30,7 @@ try { const J = async (k) => { const d = await db.doc('costs/' + k).get(); try {
   out.safe = { openCash: open.cash, sweep, hand, home, fs, drawer: (+open.cash || 0) + sweep - hand + home - fs };
   out.vRecent = [];
   for (const k of ['sup', 'emp', 'fix', 'oth', 'trf']) { const L = await J(k); (Array.isArray(L) ? L : []).forEach((x) => { const sub = Array.isArray(x.l) ? x.l : [x]; sub.forEach((e) => { if (String(e.d || '') >= '2026-12-18') out.vRecent.push({ k, n: x.n || '', ...e }); }); }); }
+  out.pay19 = []; bk.docs.forEach((d) => { const b = d.data(); (b.pays || []).forEach((p) => { if (String(p.ts || '') >= '2026-12-19' || String(p.d || '') >= '2026-12-19') out.pay19.push({ bno: b.no, no: p.no, a: p.a, mt: p.mt, ts: p.ts, d: p.d }); }); });
   out.fix18 = { cus: CUS.some((x) => x.id == 'fix18lamcus'), elc: (await J('elc')).some((x) => x.id == 'fix18lamelc'), bk: (await db.doc('diag/bk_fix18_cus').get()).exists };
   { const SUP = await J('sup'), EMP = await J('emp'), FIX = await J('fix'), OTH = await J('oth'), LOC = await J('loc'), ELC2 = await J('elc');
     const B = (await db.collection('bookings').get()).docs.map((d) => d.data());
@@ -59,7 +60,7 @@ const ek = crypto.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha25
 console.log('ENC:' + [ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
 // images of the WhatsApp-group photos (wain/trf/card), one encrypted line each, for OCR testing
 const encOne = (obj) => { const k = crypto.randomBytes(32), v = crypto.randomBytes(12); const cc = crypto.createCipheriv('aes-256-gcm', k, v); const t = Buffer.concat([cc.update(JSON.stringify(obj)), cc.final()]); return 'IMG:' + [crypto.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, k), v, cc.getAuthTag(), t].map((b) => b.toString('base64')).join('.'); };
-sc.docs.forEach((d) => { const x = d.data(); if (true) return; console.log(encOne({ id: d.id, wg: x.wg, wc: x.wc, wt: x.wt, t: x.t, data: x.data })); });
+sc.docs.forEach((d) => { const x = d.data(); if (!(x.k === 'wain' && String(x.d || '') >= '2026-12-19')) return; console.log(encOne({ id: d.id, wg: x.wg, wc: x.wc, wt: x.wt, t: x.t, data: x.data })); });
 console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.bookings.length, out.pays.length);
 // run 2026-12-17T21:11:35
 // run 2026-12-17T22:23:52
@@ -95,3 +96,5 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 220614
 // run 150023
 // run 233407
+
+// run img19
