@@ -1,0 +1,20 @@
+// READ-ONLY (owner asked 19/12): show Shukri's latest ledger entries, sent flags and today's log. Writes nothing. Output encrypted with pub.pem.
+import { readFileSync } from 'node:fs'; import crypto from 'node:crypto'; import zlib from 'node:zlib';
+import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+initializeApp({ credential: applicationDefault() });
+const db = getFirestore();
+const SID = 'i179607408207481ls';
+const J = async (p) => { const d = (await db.doc(p).get()).data() || {}; let j = d.j; if (typeof j === 'string' && j[0] === 'j') j = j.slice(1); try { return JSON.parse(j); } catch (_) { return null; } };
+const out = { at: new Date().toISOString() };
+const SUP = await J('costs/sup'); const s = (SUP || []).find((z) => String(z.id) === SID);
+out.sup = s ? { n: s.n, cn: s.cn, lTail: (s.l || []).slice(-15) } : null;
+const N = await J('costs/ntf') || {}; out.ntf = Object.fromEntries(Object.entries(N).filter(([k]) => k.includes(SID)).slice(-10));
+const exg = await J('costs/exg') || []; out.exgToday = (Array.isArray(exg) ? exg : []).filter((e) => (e.d || '') >= '2026-12-18');
+out.cls = ((await J('costs/cls')) || []).slice(-3);
+const lg = await db.collection('log').where('t', '>=', '2026-12-18T20:00:00Z').get();
+out.log = lg.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.t > b.t ? 1 : -1));
+const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
+const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
+const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
+console.log([ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));

@@ -1,0 +1,25 @@
+name: Shukri read-only check
+# READ-ONLY lookup (owner asked 19/12). Push-triggered on this thread branch only; output encrypted.
+on:
+  push:
+    branches: [claude/project-thread-472efp]
+    paths: ['tools/shk2/**', '.github/workflows/shk2.yml']
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Peek
+        working-directory: tools/shk2
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node peek.mjs > res.txt
+          echo "BEGIN-SNAP"; head -1 res.txt | fold -w 20000; echo; echo "END-SNAP"
