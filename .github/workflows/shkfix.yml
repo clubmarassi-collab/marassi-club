@@ -1,0 +1,31 @@
+name: Shukri payments fix (void V-00211, V-00210 to wallet)
+# One-off (owner asked 19/12). Push-triggered on this thread branch only. mode.txt: peek (read only) or fix (backup to GCS first). Output encrypted.
+on:
+  push:
+    branches: [claude/project-thread-su1wns]
+    paths: ['tools/shkfix/**', '.github/workflows/shkfix.yml']
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Run
+        working-directory: tools/shkfix
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          MODE=$(cat mode.txt)
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="sup-before-shkfix-$STAMP.json"
+          MODE=$MODE node fix.mjs "$F" > res.txt
+          if [ -f "$F" ]; then gzip -9 "$F"; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet; rm -f "$F.gz"; echo "backup uploaded"; fi
+          tail -1 res.txt
+          echo "BEGIN-SNAP"; head -1 res.txt | fold -w 20000; echo; echo "END-SNAP"
