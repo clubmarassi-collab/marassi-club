@@ -1,0 +1,24 @@
+name: One-time file 19/12 waiting transfer photos
+on:
+  push:
+    branches: [claude/project-thread-3ywojb]
+    paths: [tools/fix19/**, .github/workflows/fix19.yml]
+permissions:
+  contents: read
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Fix
+        working-directory: tools/fix19
+        run: |
+          export GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT:-marassi-app}"
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node fix19.mjs
