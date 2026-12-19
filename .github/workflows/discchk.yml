@@ -1,0 +1,26 @@
+name: Discount check (read-only)
+# READ-ONLY: encrypted list of discounted bookings + recent log/audit (no data in clear).
+on:
+  push:
+    branches: [claude/project-thread-hjhnj7]
+    paths: ['tools/discchk/**', '.github/workflows/discchk.yml']
+permissions:
+  contents: read
+jobs:
+  discchk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Snapshot
+        working-directory: tools/discchk
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node dump.mjs > res.txt
+          wc -c res.txt
+          echo "BEGIN-SNAP"; fold -w 20000 res.txt; echo; echo "END-SNAP"
