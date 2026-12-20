@@ -4,7 +4,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 initializeApp({ credential: applicationDefault() });
 const db = getFirestore(), now = Date.now();
 const dec = v => Array.isArray(v) ? v.map(x => (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === 1 && Array.isArray(x._na_)) ? dec(x._na_) : dec(x)) : (v && typeof v === 'object' && v.constructor === Object) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, dec(x)])) : v;
-const cai = t => t ? new Date(Date.parse(t) + 2 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') : '-';
+const cai = t => { const n = Date.parse(t); return isFinite(n) ? new Date(n + 2 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') : '-' };
 const out = (k, v) => console.log('### ' + k + '\n' + JSON.stringify(v));
 const g = async p => { const d = await db.doc(p).get(); return d.exists ? d.data() : null };
 const D = (await db.collection('diag').get()).docs;
