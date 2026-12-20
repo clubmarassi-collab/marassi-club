@@ -33,3 +33,6 @@ R.edits24h = { n: aud.length, byStaff: aud.filter(a => a.role !== 'owner').lengt
 const cfg = await g('costs/cfg'); let C = {}; try { C = JSON.parse(cfg.j) } catch (_) {}
 R.cfg = { seasons: (C.seas || []).map(s => s.f + '..' + s.t + ' cap ' + s.dm), discMax: C.discMax, competitorsEntered: (C.mkh || []).length };
 console.log(JSON.stringify(R, null, 1));
+// first-open timing notes written by each device (BOOTT1)
+const bt = (await db.collection('diag').get()).docs.filter(d => d.id.startsWith('boot_')).map(d => { let j = {}; try { j = JSON.parse(d.data().j) } catch (_) {} return { pc: j.pc || '?', app: j.app, at: ago(j.at), stages: j.stages, firstBookings: j.firstBookings, fromCache: j.firstFromCache, domReady: j.domReady } });
+console.log(JSON.stringify({ boot: bt }, null, 1));
