@@ -21,3 +21,7 @@ console.log(JSON.stringify(res, null, 1));
 const g = async id => { const d = await db.doc('diag/' + id).get(); return d.exists ? d.data() : null };
 const ok = await g('wapull_ok'), last = await g('wapull_last'), al = await g('wapull_alert');
 console.log(JSON.stringify({ photos: { lastOk: ok && { t: ok.t, via: ok.via, n: ok.n }, lastTry: last && { t: last.t, r: last.r, why: last.why }, lastAlert: al && al.t } }, null, 1));
+// which office PCs are alive (names are the PC labels the app already shows: المالك / نسمة / غادة)
+const hb = (await db.collection('hb').get()).docs.map(d => ({ id: d.id, ...d.data() }));
+console.log(JSON.stringify({ pcs: hb.filter(x => x.id !== '_walease').map(x => ({ pc: x.pc || '?', app: x.app, at: x.at, v: x.v })), lease: (hb.find(x => x.id === '_walease') || {}).who || '' }, null, 1));
+const wl = L.filter(x => x.pc || x.who).length; console.log('wklog with pc field:', wl);
