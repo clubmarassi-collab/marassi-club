@@ -7271,13 +7271,72 @@ function health(){const r=[];try{const q=(typeof OBX!='undefined'?OBX.filter(o=>
  r.push(navigator.onLine?{ok:1,t:'النت شغال'}:{ok:0,t:'من غير نت — الحفظ على الجهاز'});
  try{if(typeof PRNH!='undefined'&&PRNH.t)r.push(PRNH.down?{ok:0,t:'الطابعة مش بترد'}:{ok:1,t:'الطابعة شغالة'});else r.push({ok:1,t:'الطابعة بتتفحص من المكتب'})}catch(_){}
  return r}
+/* ---------- money in / out for a day or period: the same lists the «الخزنة» screen adds up (insAll / outsAll / chBal) ---------- */
+const MT=x=>(typeof PAYM!='undefined'&&PAYM[x])||x||'نقدي';
+const ymd=(y,m,d)=>y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+function dateIn(q){const s=AD(q),T=today(),y=+T.slice(0,4);let m=s.match(/(?:^|[^\w-])(\d{1,2})\s*[\/.]\s*(\d{1,2})(?:\s*[\/.]\s*(\d{2,4}))?(?![\d\w])/);
+ if(m){const d=+m[1],mo=+m[2];if(d<1||d>31||mo<1||mo>12)return '';let yy=m[3]?+m[3]:y;if(yy<100)yy+=2000;return ymd(yy,mo,d)}
+ m=s.match(/يوم\s*(\d{1,2})(?!\s*[\/.\d])/);if(m&&+m[1]>=1&&+m[1]<=31)return ymd(y,+T.slice(5,7),+m[1]);return ''}
+function period(q){const t=N(q),T=today(),wd=new Date(T+'T12:00:00').getDay(),ws=addD(T,-((wd+1)%7));
+ if(/اول امبارح/.test(t)){const d=addD(T,-2);return {f:d,t:d,lb:'أول امبارح'}}
+ if(/امبارح|امس/.test(t)){const d=addD(T,-1);return {f:d,t:d,lb:'امبارح'}}
+ if(/الاسبوع (اللي )?فات|الاسبوع الماضي/.test(t))return {f:addD(ws,-7),t:addD(ws,-1),lb:'الأسبوع اللي فات'};
+ if(/الاسبوع/.test(t))return {f:ws,t:T,lb:'الأسبوع ده (من السبت)'};
+ if(/الشهر (اللي )?فات|الشهر الماضي/.test(t)){let y=+T.slice(0,4),m=+T.slice(5,7)-1;if(!m){m=12;y--}const f=ymd(y,m,1);return {f,t:addD(ymd(+T.slice(0,4),+T.slice(5,7),1),-1),lb:'الشهر اللي فات'}}
+ if(/الشهر|الشهر ده/.test(t))return {f:T.slice(0,8)+'01',t:T,lb:'الشهر ده'};
+ if(/السنه|السنه دي/.test(t))return {f:T.slice(0,5)+'01-01',t:T,lb:'السنة دي'};
+ const d=dateIn(q);if(d)return {f:d,t:d,lb:'يوم '+dmy(d)};return {f:T,t:T,lb:'النهارده'}}
+function moneyRep(f,t){let I=[],O=[];try{I=(typeof insAll=='function'?insAll():[].concat(...B.map(b=>((b&&b.pays)||[]).map(p=>({d:p.d,a:+p.a||0,mt:p.mt||'cash',who:b.gn,ref:b.no,cat:'دفعة حجز'}))))).filter(x=>x&&x.d>=f&&x.d<=t)}catch(_){}try{O=outsAll().filter(x=>x&&x.d>=f&&x.d<=t)}catch(_){}
+ const by=L=>{const o={};L.forEach(x=>{const k=x.fs?'خزنة المكتب':MT(x.mt);o[k]=(o[k]||0)+(+x.a||0)});return o},sum=L=>L.reduce((a,x)=>a+(+x.a||0),0);
+ let safes=[];try{safes=CH.map(c=>({n:MT(c),v:Math.round(chBal(c,t))}))}catch(_){}
+ const srt=L=>L.slice().sort((a,c)=>(String(c.d)+String(c.ts||'')).localeCompare(String(a.d)+String(a.ts||'')));
+ return {inT:Math.round(sum(I)),outT:Math.round(sum(O)),inBy:by(I),outBy:by(O),ins:srt(I),outs:srt(O),safes}}
+const byTxt=o=>Object.keys(o).map(k=>k+' '+money(Math.round(o[k]))).join('، ');
+const mvRow=(x,inn)=>(x.ts?tHM(x.ts)+' · ':(x.d?dmy(x.d)+' · ':''))+(x.who||'')+(x.cat&&x.cat!=x.who?' · '+x.cat:'')+(x.i?' · '+x.i:'')+(x.ref?' · '+x.ref:'')+' · '+money(+x.a||0)+' · '+(x.fs?'خزنة المكتب':MT(x.mt))+(x.u?' · '+x.u:'')+(x.no?' · '+x.no:'');
+/* ---------- bookings: by number, by name, by date (+hall) ---------- */
+const STOPW=/^(حجز|فرح|تفاصيل|بيانات|العريس|العروسه|عريس|عروسه|عايز|اعرف|كل|حاجه|عن|بتاع|بتاعت|يوم|ايه|مين|فيه|في|كام|قاعه|القاعه|مراسي|لامور|الحجز|الفرح|مدفوع|باقي|عليه|عليها)$/;
+function findBks(q){const s=AD(q),m=s.match(/\b(MC|LM)\s*-?\s*(K?\d{1,4})\b/i);
+ if(m){const r=m[2].toUpperCase(),no=m[1].toUpperCase()+'-'+(r[0]=='K'?'K'+r.slice(1).padStart(3,'0'):r.padStart(4,'0'));const b=B.find(b=>b&&String(b.no||'').toUpperCase()==no);return b?[b]:[]}
+ const t=N(q),h=hallOf(t),A=B.filter(b=>b&&b.st!='ملغي');
+ const d=/فرح|حجز|مين|تفاصيل|بيانات|حاجز/.test(t)?dateIn(q):'';
+ if(d){let L=A.filter(b=>b.date==d&&(!h||(b.hall||'m')==h));if(!L.length&&!/\/\s*\d{4}|\.\s*\d{4}/.test(s)&&d<addD(today(),-150)){const d2=(+d.slice(0,4)+1)+d.slice(4);L=A.filter(b=>b.date==d2&&(!h||(b.hall||'m')==h))}return L}
+ const W=t.split(/[^\u0621-\u064aa-z0-9]+/).filter(w=>w.length>2&&!STOPW.test(w));if(!W.length)return [];
+ let best=0,L=[];A.forEach(b=>{if(!b.gn)return;const g=N(b.gn).split(/\s+/);if(!W.includes(g[0]))return;const sc=W.filter(w=>g.includes(w)).length;if(sc>best){best=sc;L=[b]}else if(sc==best)L.push(b)});
+ return L.sort((a,c)=>String(c.date).localeCompare(String(a.date)))}
+function bkDetail(b){const R=[];let rows=[];try{rows=revRows(b)}catch(_){}
+ const pays=(()=>{try{return P(b)}catch(_){return b.pays||[]}})();
+ R.push(['القاعة',HALLS[b.hall||'m'].n+' · '+perN(b.per)]);R.push(['يوم الفرح',wdOf(b.date)+' '+dmy(b.date)]);R.push(['الحالة',b.st||'']);
+ if(+b.guests)R.push(['المعازيم',String(b.guests)]);if(b.evn)R.push(['المناسبة',b.evn]);
+ R.push(['الإجمالي',money(Math.round(total(b)))]);if(+b.disc)R.push(['الخصم',money(+b.disc)+(b.discReq?(pendOwn(b)?' · مستني موافقتك':' · اتوافق عليه'):'')]);
+ if(b.free)R.push(['النوع',+b.freeAmt?'رمزي':'مجاني']);R.push(['المدفوع',money(Math.round(paid(b)))]);R.push(['الباقي',money(rest(b))+(rest(b)>0?' · يتسدّد قبل '+dmy(dueOf(b)):'')]);
+ R.push(['العقد',pendOwn(b)?'مستني موافقتك قبل ما يتطبع':'جاهز للطباعة والإرسال']);
+ if(b.wast)R.push(['واتساب العميل',b.wast=='ok'?'مؤكد والرسايل بتوصل':b.wast=='no'?'الرقم مش على واتساب':'لسه ما اتأكدش']);
+ const ext=rows.slice(1).filter(x=>x[3]||x[2]).map(x=>x[0]+(x[2]>1?' ×'+x[2]:'')+(x[3]?' ('+money(x[2]*x[3])+')':' (هدية)'));
+ let sup=[];try{sup=ADS.map(x=>{const a=AQ(b,x);if(!(a&&+a.q))return null;const sid=itemSup(x,b);return sid?x.n+': '+supN(sid)+' '+(((b.cf||{})[x.id])?'✅ مؤكد':'⚠️ لسه ما أكدش'):null}).filter(Boolean)}catch(_){}
+ const pl=pays.map(p=>dmy(p.d)+' · '+money(+p.a||0)+' · '+MT(p.mt)+(p.no?' · '+p.no:'')+(p.u?' · '+p.u:''));
+ return {R,ext,sup,pl,notes:String(b.notes||'').slice(0,200)}}
+/* ---------- staff edits: the audit log (who, when, device, old → new) that every save already writes; owner's own edits left out ---------- */
+const AUC={bookings:'حجز',exg:'مصروف',oth:'إيراد',sup:'مورد',emp:'موظف',cfg:'الإعدادات',trf:'تحويل بين الخزن',home:'البيت',fix:'بند ثابت',elc:'عداد كهربا',cus:'خدمة العملاء',loc:'لوكيشن',ads:'الإضافات',cls:'إقفال يوم',adj:'تسوية'};
+const AUF={disc:'الخصم',discReq:'طلب الخصم',date:'التاريخ',hall:'القاعة',per:'الفترة',st:'الحالة',gn:'اسم العريس',bn:'اسم العروسة',gp:'تليفون العريس',bp:'تليفون العروسة',wano:'رقم الواتساب',guests:'المعازيم',pays:'دفعة',a:'المبلغ',d:'التاريخ',mt:'الخزنة',extras:'بند إضافي',adds:'إضافة',p:'السعر',q:'العدد',t:'البند',notes:'ملاحظات',free:'مجاني',freeAmt:'المبلغ الرمزي',cat:'البند',i:'البيان',n:'الاسم',r:'الأجر',l:'حركة',k:'النوع',due:'ميعاد الاستكمال',evn:'المناسبة',in:'الحضور',out:'الانصراف',cans:'كانزات',wat:'مياه',pats:'باتيه',drone:'درون',ses:'سيشن',chef:'غرفة الطباخ'};
+function aPath(p){return String(p||'').split('.').map(x=>{const m=x.match(/^([^\[]*)\[(?:id:|no:|#)?([^\]]*)\]$/);if(m)return (AUF[m[1]]||m[1])+(/^\d+$/.test(m[2])?'':' '+m[2]);return AUF[x]||x}).filter(Boolean).join(' · ')}
+const aVal=v=>v==null?'(فاضي)':String(v).replace(/^"|"$/g,'').slice(0,60);
+async function editsRep(f,t){if(typeof db=='undefined'||!db)return {err:'مفيش اتصال بالسيرفر دلوقتي'};
+ const from=new Date(addD(f,-1)+'T22:00:00Z').toISOString(),to=new Date(t+'T22:00:00Z').toISOString();
+ let L=[];try{const q=await db.collection('audit').where('t','>=',from).where('t','<',to).get();L=q.docs.map(x=>x.data())}catch(e){return {err:'مقدرتش أقرا سجل التعديلات'}}
+ L=L.filter(e=>e&&e.role!='owner'&&!['att','diag','wkq','ntf'].includes(e.c)).sort((a,c)=>String(c.t).localeCompare(String(a.t)));
+ return {L:L.map(e=>{const b=e.c=='bookings'?B.find(x=>x&&x.id==e.d):null,what=(AUC[e.c]||e.c)+(b?' '+(b.no||'')+' ('+(b.gn||'')+')':e.ref?' '+e.ref:'');
+  return {t:e.t,un:e.un||'موظف',what,b,ch:(e.ch||[]).slice(0,8).map(c=>aPath(c.p)+': '+(c.o==null&&c.n!=null?'اتضاف «'+aVal(c.n)+'»':c.n==null&&c.o!=null?'اتمسح «'+aVal(c.o)+'»':'من «'+aVal(c.o)+'» إلى «'+aVal(c.n)+'»')),more:(e.ch||[]).length>8||e.more}})}}
+/* ---------- anything wrong: the same checks as «فحص الحسابات» ---------- */
+function wrongs(){let I=[];try{I=auditIssues()}catch(_){}return I.filter(x=>x&&(x.lv=='err'||x.lv=='warn')).sort((a,c)=>(a.lv=='err'?0:1)-(c.lv=='err'?0:1))}
+/* ---------- one supplier ---------- */
+function findSup(t){let best=null;_sup().forEach(x=>{if(!x||!x.n)return;const w=N(x.n).split(/\s+/).filter(z=>z.length>2&&!/^(ال)?(مورد|استوديو)$/.test(z));const sc=w.filter(z=>t.includes(z)).length;if(sc&&(!best||sc>best.sc))best={x,sc}});return best?best.x:null}
+function supDetail(x){let v=0;try{v=Math.round(sbT(x))}catch(_){}const L=L_(x.l).slice().sort((a,c)=>String(c.d||'').localeCompare(String(a.d||''))).slice(0,10).map(e=>dmy(e.d)+' · '+(e.k=='p'?'دفعة له':e.k=='b'?'مشتريات':'حركة')+' · '+money(+e.a||0)+(e.k=='p'?' · '+MT(e.mt):'')+(e.i?' · '+e.i:''));return {n:x.n,v,L}}
 /* ---------- who / which booking ---------- */
 function findEmp(t){const E=_emp().filter(e=>e&&e.n);let best=null;E.forEach(e=>{N(e.n).split(/\s+/).filter(w=>w.length>2&&!/^(الاستاذه|استاذه|مدام|ام)$/.test(w)).forEach(w=>{if(t.includes(w)&&(!best||w.length>best.w))best={e,w:w.length}})});return best?best.e:null}
-function findBk(q){const m=AD(q).match(/\b(MC|LM)\s*-?\s*(K?\d{1,4})\b/i);if(m){const r=m[2].toUpperCase(),no=m[1].toUpperCase()+'-'+(r[0]=='K'?'K'+r.slice(1).padStart(3,'0'):r.padStart(4,'0'));return B.find(b=>b&&String(b.no||'').toUpperCase()==no)||null}
- const t=N(q);const L=B.filter(b=>{if(!b||b.st=='ملغي'||!b.gn)return false;const w=N(b.gn).split(' ')[0];return w.length>2&&t.includes(w)});return L.length==1?L[0]:null}
+function findBk(q){const L=findBks(q);return L.length==1?L[0]:null}
 const amt=q=>{const m=AD(q).replace(/,/g,'').match(/\d+(?:\.\d+)?/);return m?+m[0]:0};
 /* ---------- changes (open the system's own window; owner presses Save) ---------- */
-function change(q){const t=N(q);if(!/سجل|ضيف|اعمل|عدل|غير|اصرف|صرفت/.test(t))return null;const a=amt(q);
+function change(q){const t=N(q);if(!/سجل|ضيف|اعمل|عدل|غير|اصرف|صرفت/.test(t))return null;if(!/سجل|ضيف/.test(t)&&(/كام|ايه|اد ايه|قد ايه|مين|فين|امتي|ازاي/.test(t)||/[?؟]/.test(q)))return null;const a=amt(q);
  if(/مصروف|صرفت|اصرف/.test(t))return {k:'exp',a,desc:String(q).replace(/[\d٠-٩.,]+/g,'').replace(/سجل|ضيف|اعمل|مصروف|جنيه|ج\b/g,'').trim().slice(0,60),txt:'مصروف عام '+(a?money(a):'(من غير مبلغ)')};
  if(/ايراد/.test(t))return {k:'oth',a,txt:'إيراد آخر '+(a?money(a):'(من غير مبلغ)')};
  const b=findBk(q);
@@ -7290,27 +7349,30 @@ function doChange(c){if(!c||!own())return;BR.open=false;paint();
   lg('🧠 العقل فتح للمالك: '+c.txt,(c.b&&c.b.no)||'');toast('راجع البيانات في الشباك ودوس «حفظ» — مفيش حاجة اتحفظت لسه')}catch(e){toast('مقدرتش أفتح الشباك ده — افتحه من مكانه',true)}}
 /* ---------- understanding: each topic scores the question; the best one answers ---------- */
 const MONEYW=/فلوس|مرتب|مرتبات|قبض|تقبض|تاخد|هتاخد|ليه كام|ليها كام|ليهم|مستحق|مستحقات|سلفه|سلف|يوميه|يوميات|حساب|عليها|عليه|باقي ليه|باقي ليها|اخر الشهر/;
-function route(q){const t=N(q),e=findEmp(t),b=findBk(q),s={};
+function route(q){const t=N(q),e=findEmp(t),bl=findBks(q),b=bl.length==1?bl[0]:null,s={};
  const sw=/موظف|الموظفين|مرتبات|المرتبات|العمال/.test(t);s.staff=(e?2:0)+(MONEYW.test(t)?((e||sw)?3:1):0)+(sw?2:0)+(e&&/كام|قد ايه|باقي ل/.test(t)?2:0);
  s.att=(/حضور|انصراف|حضر|حضرت|جت|جات|مشيت|روحت|ميعاد|مواعيد|اتاخرت|وصلت/.test(t)?4:0)+(e?1:0);
  s.home=(/البيت|بيت|صيدل|اكسجين|علاج|دوا/.test(t)?5:0);
  s.free=(/فاضي|فاضيه|متاح|ينفع نحجز|في ايام/.test(t)?5:0);
  s.up=(/الجاي|الجايه|الافراح|فرح|اسبوع|بكره|النهارده|الليله/.test(t)?3:0);
  s.bal=(/باقي|متبقي|عليهم|لسه مدفعش|متاخر|ديون|العملا|العرسان/.test(t)?3:0)+(/مبدئي/.test(t)?3:0)+(e?-3:0);
- s.pend=(/مستني|مستنيه|موافق|موافقتي|طلب|طلبات|خصم/.test(t)?3:0);
- s.coll=(/حصلنا|محصل|المحصل|اتحصل|دخل|ايراد|كسبنا|دخلنا/.test(t)?4:0);
- s.sup=(/مورد|موردين|الموردين|المصور|الدي جي|بوفيه|فراشه/.test(t)?5:0);
- s.bk=(b?6:0);
- s.health=(/جهاز|اجهزه|طابع|طباع|عطل|مشكله|النت|واقع/.test(t)?4:0);
+ const APW=/مستني|مستنيه|موافق|موافقتي|موفقت|وافقت|اوافق/.test(t);s.pend=(/طلب|طلبات|خصم/.test(t)?3:0)+(APW?5:0);
+ const OUTW=/اتصرف|صرفنا|صرفت|مصروف|مصاريف|مصروفات|المنصرف|منصرف|طلع|خرج|دفعنا/,INW=/وارد|الوارد|دخل|دخلت|ايراد|ايرادات|اتحصل|حصلنا|محصل|المحصل|قبضنا|كسبنا|دخلنا|اتدفع لنا|دفعات/,SAFEW=/الخزنه|خزنه|الخزن|حركه|كشف/;
+ s.money=(OUTW.test(t)?5:0)+(INW.test(t)?5:0)+(SAFEW.test(t)?5:0);s.money=s.money?Math.min(s.money,6)+(/النهارده|امبارح|الشهر|الاسبوع|السنه|يوم/.test(t)?1:0):0;
+ const sp=findSup(t);s.sup=(/مورد|موردين|الموردين|المصور|الدي جي|بوفيه|فراشه/.test(t)?5:0)+(sp&&!b?4:0);
+ s.bk=(b?8:0)+(bl.length>1?7:0);
+ s.health=(/جهاز|اجهزه|طابع|طباع|عطل|النت|واقع/.test(t)?4:0);
+ s.edits=(/اتعدل|عدلت|عدلو|عدل ايه|عدلت ايه|التعديلات|تعديلات|اتغير|غيرت|غيرو|مين عدل|مين غير|القديم|الجديد|لعبت|لعب/.test(t)?6:0)-(APW?3:0);
+ s.wrong=(/غلط|اخطاء|خطا|مشاكل|مشكله|افحص الحسابات|فحص|ناقص|مش مظبوط|مش مضبوط/.test(t)?5:0)+(/الطابعه|النت|جهاز/.test(t)?-3:0);
  s.mkt=(/منافس|المنافسين|القاعات|اسعار|سوق|بدرشين|مريوطي/.test(t)?5:0);
- let k='help',v=2;Object.keys(s).forEach(x=>{if(s[x]>v){v=s[x];k=x}});return {k,t,e,b}}
+ let k='help',v=2;Object.keys(s).forEach(x=>{if(s[x]>v){v=s[x];k=x}});return {k,t,e,b,bl,sp}}
 const ob=b=>'<button type="button" class="bz-mini" data-brop="'+esc(b.id)+'">افتح</button>';
 const line=b=>esc((b.no||'')+' – '+(b.gn||'')+' · '+HALLS[b.hall||'m'].n+' · '+dmy(b.date));
 function ideas(av){const o=[];if(HALLS.m.p>av*1.15)o.push('مراسي أعلى من متوسط المنافسين بأكتر من 15%: ممكن باقة نهاري أو أيام وسط الأسبوع بسعر أقل');if(HALLS.l.p<av*0.85)o.push('لامور أرخص من المتوسط: ممكن ترفعها شوية في المواسم');if(!o.length)o.push('أسعارك قريبة من متوسط المنافسين');return 'أفكار: '+o.join('، ')}
 function answer(q){const c=BRAIN_CHANGES?change(q):null;
  if(c){if(c.k=='none')return {html:esc(c.txt),say:c.txt};BR.pend.push(c);const ix=BR.pend.length-1,say=c.txt+'. دوس «افتح الشباك متعبي»، وراجعه ودوس حفظ منه. أنا مش بحفظ حاجة لوحدي.';
   return {html:'<b>التغيير المطلوب:</b> '+esc(c.txt)+'<br><span class="bz-sub">هيتفتح شباك السيستم نفسه متعبي، وانت اللي تراجع وتدوس «حفظ».</span><br><button type="button" class="bz-btn" data-brgo="'+ix+'">افتح الشباك متعبي</button>',say}}
- const r=route(q),h=hallOf(r.t);let html='',say='';
+ const r=route(q),h=hallOf(r.t);let html='',say='',later=null;
  if(r.k=='staff'){const L=r.e?[staff(r.e)]:staffAll();if(!L.length){say='مفيش موظفين متسجلين';html=esc(say)}else{
    say=L.map(x=>x.n+': '+(x.t=='m'?'مرتبها '+money(x.end):'يوميتها لحد النهارده '+money(x.due)+' ولآخر الشهر '+money(x.end))+'، اتصرف لها '+money(x.paid)+'، والباقي لآخر الشهر '+money(Math.max(0,x.leftEnd))+(x.loan>0?'، وعليها سلفة '+money(x.loan):'')).join('. ');
    html=L.map(x=>'<div class="bz-row"><b>'+esc(x.n)+'</b><span>المستحق لحد النهارده '+esc(money(x.due))+'</span><span>آخر الشهر '+esc(money(x.end))+'</span><span>اتصرف '+esc(money(x.paid))+'</span><span class="bz-gold">الباقي '+esc(money(Math.max(0,x.leftEnd)))+'</span>'+(x.loan>0?'<span>سلفة '+esc(money(x.loan))+'</span>':'')+'</div>').join('')}}
@@ -7320,14 +7382,33 @@ function answer(q){const c=BRAIN_CHANGES?change(q):null;
  else if(r.k=='up'){const days=/اسبوع/.test(r.t)?7:/بكره|النهارده|الليله/.test(r.t)?1:14,L=upcoming(days,h);say=L.length?L.length+' فرح في '+(days==1?'النهارده وبكره':days+' يوم')+' الجايين':'مفيش أفراح في الفترة دي';html=esc(say)+'<br>'+L.map(b=>line(b)+' · '+esc(b.st||'')+' '+ob(b)).join('<br>')}
  else if(r.k=='bal'){const L=balances(),s=L.reduce((a,b)=>a+rest(b),0);say=L.length+' حجز مبدئي باقي عليهم '+money(s);html=esc(say)+'<br>'+L.slice(0,15).map(b=>line(b)+' · باقي '+esc(money(rest(b)))+' '+ob(b)).join('<br>')}
  else if(r.k=='pend'){const L=pending();say=L.length?'فيه '+L.length+' حاجة مستنية قرارك':'مفيش حاجة مستنية قرارك';html=esc(say)+'<br>'+L.map(x=>esc(x.t)+' · '+line(x.b)+' '+ob(x.b)).join('<br>')}
- else if(r.k=='coll'){say='اللي اتحصّل الشهر ده '+money(monthIn());html=esc(say)}
+ else if(r.k=='money'){const p=period(q),x=moneyRep(p.f,p.t),wantIn=/وارد|دخل|ايراد|اتحصل|حصلنا|محصل|قبضنا|كسبنا|دفعات/.test(r.t),wantOut=/اتصرف|صرف|مصروف|مصاريف|منصرف|طلع|خرج|دفعنا/.test(r.t),both=(wantIn==wantOut);
+  const sIn=p.lb+' دخل '+money(x.inT)+(x.inT?' ('+byTxt(x.inBy)+')':''),sOut=p.lb+' اتصرف '+money(x.outT)+(x.outT?' ('+byTxt(x.outBy)+')':'');
+  say=(both?sIn+'. و'+sOut.replace(p.lb+' ',''):wantIn?sIn:sOut)+'.';
+  const safeTxt=x.safes.length?'الأرصدة بنهاية '+(p.f==p.t?'اليوم':'الفترة')+': '+x.safes.map(z=>z.n+' '+money(z.v)).join('، '):'';
+  if(/الخزنه|خزنه|رصيد/.test(r.t)&&safeTxt)say+=' '+safeTxt+'.';
+  const blk=(tt,L,inn)=>'<div class="bz-row"><b>'+tt+'</b></div>'+(L.length?L.slice(0,25).map(z=>'<div class="bz-sub" style="padding:2px 0">'+esc(mvRow(z,inn))+'</div>').join('')+(L.length>25?'<div class="bz-sub">و'+(L.length-25)+' حركة كمان</div>':''):'<div class="bz-sub">مفيش</div>');
+  html=esc(say)+((both||wantIn)?blk('الوارد · '+esc(money(x.inT)),x.ins,1):'')+((both||wantOut)?blk('المنصرف · '+esc(money(x.outT)),x.outs,0):'')+(safeTxt?'<div class="bz-sub" style="margin-top:6px">'+esc(safeTxt)+'</div>':'')}
+ else if(r.k=='sup'&&r.sp){const x=supDetail(r.sp);say=x.n+(x.v>0?' ليه '+money(x.v):x.v<0?' عليه '+money(-x.v)+' (اتدفعله زيادة)':' مالوش حاجة دلوقتي');html='<div class="bz-row"><b>'+esc(x.n)+'</b><span class="bz-gold">'+esc(x.v>=0?'ليه '+money(x.v):'عليه '+money(-x.v))+'</span></div><div class="bz-sub">'+(x.L.length?x.L.map(esc).join('<br>'):'مفيش حركات')+'</div>'}
  else if(r.k=='sup'){const L=supDues(),s=L.reduce((a,x)=>a+x.v,0);say=L.length?'الموردين ليهم '+money(s)+' عند '+L.length+' مورد':'مفيش فلوس مستحقة للموردين دلوقتي';html=esc(say)+'<br>'+L.slice(0,12).map(x=>esc(x.n+' · '+money(x.v))).join('<br>')}
- else if(r.k=='bk'){const b=r.b;say='حجز '+(b.no||'')+' – '+(b.gn||'')+': '+HALLS[b.hall||'m'].n+' يوم '+dmy(b.date)+'، الإجمالي '+money(Math.round(total(b)))+'، المدفوع '+money(Math.round(paid(b)))+'، الباقي '+money(rest(b))+'، والحالة '+(b.st||'')+(pendOwn(b)?'، ومستني موافقتك':'');html=esc(say)+' '+ob(b)}
+ else if(r.k=='bk'&&!r.b){const L=r.bl.slice(0,12);say='لقيت '+r.bl.length+' حجز. قولّي رقم الحجز اللي تقصده.';html=esc(say)+'<br>'+L.map(b=>line(b)+' · '+esc(b.st||'')+' · باقي '+esc(money(rest(b)))+' '+ob(b)).join('<br>')}
+ else if(r.k=='bk'){const b=r.b,D=bkDetail(b);say='حجز '+(b.no||'')+' – '+(b.gn||'')+': '+HALLS[b.hall||'m'].n+' يوم '+dmy(b.date)+'، الإجمالي '+money(Math.round(total(b)))+'، المدفوع '+money(Math.round(paid(b)))+'، الباقي '+money(rest(b))+'، والحالة '+(b.st||'')+(pendOwn(b)?'، والعقد مستني موافقتك':'');
+  html='<div class="bz-row"><b>'+esc((b.no||'')+' – '+(b.gn||''))+'</b>'+ob(b)+'</div>'+D.R.map(x=>'<div class="bz-row"><span class="bz-sub">'+esc(x[0])+'</span><span'+(x[0]=='الباقي'?' class="bz-gold"':'')+'>'+esc(x[1])+'</span></div>').join('')
+   +(D.ext.length?'<div class="bz-row"><b>الإضافات</b></div><div class="bz-sub">'+D.ext.map(esc).join('<br>')+'</div>':'')
+   +(D.sup.length?'<div class="bz-row"><b>الموردين</b></div><div class="bz-sub">'+D.sup.map(esc).join('<br>')+'</div>':'')
+   +'<div class="bz-row"><b>الدفعات</b></div><div class="bz-sub">'+(D.pl.length?D.pl.map(esc).join('<br>'):'مفيش دفعات')+'</div>'
+   +(D.notes?'<div class="bz-row"><b>ملاحظات</b></div><div class="bz-sub">'+esc(D.notes)+'</div>':'')}
+ else if(r.k=='wrong'){const L=wrongs(),e=L.filter(x=>x.lv=='err').length,P0=pending();say=(L.length?'فيه '+e+' خطأ لازم يتصلّح و'+(L.length-e)+' تنبيه':'مفيش أخطاء في الحسابات')+(P0.length?'، و'+P0.length+' حاجة مستنية موافقتك':'');
+  html=esc(say)+L.slice(0,15).map(x=>'<div class="bz-row"><span class="'+(x.lv=='err'?'bz-bad':'bz-gold')+'">'+(x.lv=='err'?'خطأ':'تنبيه')+'</span><span>'+esc(x.t)+'</span></div><div class="bz-sub">'+esc(x.d||'')+(x.fix?' · ✎ '+esc(x.fix):'')+'</div>').join('')+(L.length>15?'<div class="bz-sub">والباقي في «فحص الحسابات»</div>':'')+(P0.length?'<div class="bz-row"><b>مستني موافقتك</b></div>'+P0.map(x=>'<div class="bz-sub">'+esc(x.t)+' · '+line(x.b)+' '+ob(x.b)+'</div>').join(''):'')}
+ else if(r.k=='edits'){const p=period(q);say='بجيب تعديلات الموظفين '+p.lb+'…';html=esc(say);
+  later=editsRep(p.f,p.t).then(x=>{if(x.err)return {html:esc(x.err),say:x.err};if(!x.L.length){const s0='مفيش تعديلات من الموظفين '+p.lb;return {html:esc(s0),say:s0}}
+   const s1=x.L.length+' تعديل من الموظفين '+p.lb+'. آخر واحد: '+x.L[0].un+' عدّل '+x.L[0].what+(x.L[0].ch[0]?'، '+x.L[0].ch[0]:'');
+   return {say:s1,html:esc(x.L.length+' تعديل من الموظفين '+p.lb)+x.L.slice(0,30).map(e=>'<div class="bz-row"><span class="bz-sub">'+esc(tHM(e.t)+' · '+dmy(new Date(e.t).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})))+'</span><b>'+esc(e.un)+'</b><span>'+esc(e.what)+'</span>'+(e.b?ob(e.b):'')+'</div><div class="bz-sub">'+e.ch.map(esc).join('<br>')+(e.more?'<br>…وتغييرات تانية':'')+'</div>').join('')}})}
  else if(r.k=='health'){if(typeof prnHealth=='function'&&/طابع|طباع/.test(r.t)&&/افحص|شوف|جرب|صحي/.test(r.t)){Promise.resolve(prnHealth(true)).catch(()=>{});say='بفحص الطابعة وبصحّيها دلوقتي'}else say=health().map(x=>x.t).join('، ');html=esc(say)}
  else if(r.k=='mkt'){const M=Array.isArray(CFG.mkh)?CFG.mkh:[];if(!M.length){say='لسه مفيش قاعات منافسة متسجلة. أغلب القاعات في البدرشين وطريق المريوطية مش بتنشر أسعارها، فسجّل اللي تعرفه من «ضيف قاعة منافسة».';html=esc(say)}
   else{const pr=M.filter(x=>+x.p>0),av=pr.length?Math.round(pr.reduce((a,x)=>a+(+x.p),0)/pr.length):0;say=M.length+' قاعة منافسة متسجلة'+(av?'، ومتوسط أسعارهم '+money(av):'');html=esc(say)+'<br>'+M.map(x=>esc(x.n+' · '+(x.a||'')+' · '+(+x.p?money(+x.p):'مفيش سعر معروف')+(x.s?' · المصدر: '+x.s:'')+(x.d?' · '+dmy(x.d):''))).join('<br>')+(av?'<br>'+esc(ideas(av)):'')}}
- else{say='اسألني عن: فلوس أي موظفة آخر الشهر، الأيام الفاضية، الأفراح الجاية، الفلوس الباقية على المبدئي، أي حجز برقمه، اللي مستني موافقتك، المحصّل، مصاريف البيت، الموردين، الحضور، الأجهزة، أو المنافسين.';html=esc(say)}
- return {html,say,k:r.k}}
+ else{say='اسألني عن: فلوس أي موظفة آخر الشهر، الأيام الفاضية، الأفراح الجاية، الفلوس الباقية على المبدئي، أي حجز برقمه أو باسم العريس أو بيومه، أي مورد بالاسم، تعديلات الموظفين (القديم والجديد)، فيه حاجة غلط، الوارد والمنصرف النهارده أو امبارح أو أي يوم أو الشهر، الخزنة فيها كام، اللي مستني موافقتك، مصاريف البيت، الموردين، الحضور، الأجهزة، أو المنافسين.';html=esc(say)}
+ return {html,say,k:r.k,later}}
 /* ---------- real AI (free, private): a local model (Ollama) on the owner PC, fed the live numbers below. Elsewhere (phone) the rules answer. ---------- */
 const SYS='انت «العقل» بتاع قاعتي Marassi Club و Lamour، مساعد ذكي للمالك. رد بالمصري، جمل قصيرة وواضحة، ومن البيانات اللي تحت بس. لو المعلومة مش موجودة قول إنها مش موجودة، وما تخترعش أرقام أبدًا. المبالغ بالجنيه. لو فيه عطل في البيانات اشرحه ببساطة وقول الحل. لو طلب تسجيل أو تعديل فلوس أو حجز قوله يقولها كده: «سجل مصروف ...» أو «سجل دفعة ... على حجز MC-...» عشان يتفتحله الشباك ويأكد بنفسه.';
 function aiCtx(){const T=today(),st=staffAll(),bal=balances(),up=upcoming(14),hr=homeRep(),sd=supDues(),P=pending(),M=months6(),fr=freeDays(45);let err=[];try{err=JSON.parse(localStorage.getItem('mc2err')||'[]').slice(-5).map(x=>x[1])}catch(_){}
@@ -7338,6 +7419,7 @@ function aiCtx(){const T=today(),st=staffAll(),bal=balances(),up=upcoming(14),hr
  'حجوزات مبدئي عليها فلوس: '+(bal.slice(0,15).map(b=>(b.no||'')+' '+(b.gn||'')+' '+HALLS[b.hall||'m'].n+' '+b.date+' باقي '+rest(b)).join('؛ ')||'مفيش'),
  'أفراح ١٤ يوم: '+(up.map(b=>(b.no||'')+' '+(b.gn||'')+' '+HALLS[b.hall||'m'].n+' '+b.date+' '+(b.st||'')+' باقي '+rest(b)).join('؛ ')||'مفيش'),
  'ليالي خميس وجمعة فاضية: '+(fr.slice(0,12).map(x=>x.d+' '+HALLS[x.h].n).join('، ')||'مفيش'),
+ (()=>{const x=moneyRep(T,T);return 'فلوس النهارده: دخل '+x.inT+' ('+byTxt(x.inBy)+')، اتصرف '+x.outT+' ('+byTxt(x.outBy)+')؛ أرصدة الخزنة: '+x.safes.map(z=>z.n+' '+z.v).join('، ')+'؛ المنصرف بالتفصيل: '+x.outs.slice(0,15).map(z=>(z.who||'')+' '+(+z.a||0)).join('، ')})(),
  'المحصّل بالشهور: '+M.map(x=>x.ym+'='+x.v).join('، '),
  'مصاريف البيت: النهارده '+hr.day+'، الأسبوع '+hr.week+'، الشهر '+hr.month+'، السنة '+hr.year,
  'مستحقات الموردين: '+(sd.slice(0,10).map(x=>x.n+' '+x.v).join('، ')||'مفيش'),
@@ -7354,7 +7436,7 @@ function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognit
  const r=new SR();r.lang='ar-EG';r.interimResults=false;r.maxAlternatives=1;BR.rec=r;
  r.onresult=e=>{try{qa(e.results[0][0].transcript,true)}catch(_){}};r.onerror=()=>{};r.onend=()=>{BR.rec=null;if(BR.call&&!BR.speaking)setTimeout(()=>{if(BR.call&&!BR.rec&&!BR.speaking)listen()},400)};try{r.start()}catch(_){}}
 async function qa(q,voice){if(!q||!String(q).trim())return;const a=answer(q),it={q:String(q),a:a.html,think:false};BR.log.push(it);BR.log=BR.log.slice(-20);
- let say=a.say;const ch=a.html.includes('data-brgo');if(!ch&&typeof DESK!='undefined'&&DESK&&DESK.childProcess&&!(BR.ai===false&&Date.now()-BR.aiT<10*60e3)){it.think=true;paintChat();const t=await aiAsk(q);it.think=false;if(t){it.ai=t;say=t}}
+ let say=a.say;if(a.later){it.think=true;paintChat();try{const x=await a.later;it.a=x.html;say=x.say}catch(_){it.a=esc('مقدرتش أجيب البيانات دي دلوقتي')}it.think=false;paintChat()}const ch=a.html.includes('data-brgo');if(!ch&&typeof DESK!='undefined'&&DESK&&DESK.childProcess&&!(BR.ai===false&&Date.now()-BR.aiT<10*60e3)){it.think=true;paintChat();const t=await aiAsk(q);it.think=false;if(t){it.ai=t;say=t}}
  paintChat();if(voice||BR.call){BR.speaking=true;try{BR.rec&&BR.rec.stop()}catch(_){}const o=document.querySelector('#brain .bz-orb');o&&o.classList.add('talk');await speak(say);o&&o.classList.remove('talk');BR.speaking=false;if(BR.call)listen()}}
 /* ---------- look: «Atelier» black / ivory / gold ---------- */
 const CSS=`#brain{position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:#F4F1EB;font-family:Alexandria,Tajawal,system-ui,sans-serif;
@@ -7364,7 +7446,7 @@ background:radial-gradient(1200px 600px at 85% -10%,rgba(201,164,92,.22),transpa
 #brain .bz-top{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid rgba(201,164,92,.35);padding-bottom:14px}
 #brain .bz-mark{display:flex;align-items:center;gap:14px}#brain .bz-orb{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:radial-gradient(circle at 35% 30%,#F3DFA8,#C9A45C 45%,#7A5A1E);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 0 32px rgba(201,164,92,.45)}
 #brain h1{font-family:Amiri,"Cormorant Garamond","Times New Roman",serif;font-size:30px;margin:0;letter-spacing:.5px;background:linear-gradient(90deg,#F3DFA8,#C9A45C 60%,#E2C68C);-webkit-background-clip:text;background-clip:text;color:transparent}
-#brain .bz-sub{color:#B8AE9C;font-size:13px}#brain .bz-x{background:transparent;border:1px solid rgba(201,164,92,.6);color:#E2C68C;border-radius:999px;padding:8px 18px;cursor:pointer;font:inherit}
+#brain .bz-sub{color:#B8AE9C;font-size:13px}#brain .bz-bad{color:#E8806A;font-weight:600}#brain .bz-x{background:transparent;border:1px solid rgba(201,164,92,.6);color:#E2C68C;border-radius:999px;padding:8px 18px;cursor:pointer;font:inherit}
 #brain .bz-pills{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}#brain .bz-pill{font-size:12.5px;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
 #brain .bz-pill i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:7px;background:#5DBB7A;box-shadow:0 0 10px #5DBB7A}#brain .bz-pill.bad i{background:#E0715F;box-shadow:0 0 10px #E0715F}
 #brain .bz-grid{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-top:16px}#brain .bz-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
@@ -7437,7 +7519,7 @@ function paint(){let el=document.getElementById('brain');if(!own()||!BR.open){if
  +'<div class="bz-card" style="margin-top:18px"><div class="bz-h">التحصيل آخر ٦ شهور<span class="bz-sub">ج</span></div>'+bars()+'</div>'+'<div class="bz-card" style="margin-top:18px"><div class="bz-h">إشغال الخميس والجمعة<span class="bz-sub">الـ ٦٠ يوم الجايين</span></div><div class="bz-rings">'+ring(occ('m',60),HALLS.m.n,'محجوز من الليالي')+ring(occ('l',60),HALLS.l.n,'محجوز من الليالي')+ring((st.reduce((a,x)=>a+x.paid,0))/Math.max(1,st.reduce((a,x)=>a+x.end,0)),'مرتبات الشهر','اتصرف من المستحق')+'</div></div></div>'
  +'<div class="bz-card bz-chat"><div class="bz-h">كلّمني<span class="bz-sub">بالمصري</span></div><div class="bz-log" id="bzlog"></div>'
  +'<form id="brf"><button type="button" class="bz-mic'+(BR.call?' on':'')+'" data-br="call" title="كلّمني">🎙️</button><input name="q" placeholder="نسمة ليها كام آخر الشهر؟" autocomplete="off"><button class="bz-send">اسأل</button></form>'
- +'<div class="bz-chips">'+['نسمة ليها كام آخر الشهر؟','الأيام الفاضية في لامور','مين باقي عليه فلوس؟','مصاريف البيت','الموردين ليهم كام؟','فيه حاجة مستنياني؟'].map(x=>'<button type="button" class="bz-chip" data-brq="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'
+ +'<div class="bz-chips">'+['إيه اللي اتصرف النهارده؟','الوارد النهارده كام؟','الخزنة فيها كام؟','نسمة ليها كام آخر الشهر؟','مين باقي عليه فلوس؟','مصاريف البيت','الأيام الفاضية في لامور','فيه حاجة مستنياني؟'].map(x=>'<button type="button" class="bz-chip" data-brq="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'
  +'<details><summary>ضيف قاعة منافسة</summary><form id="brm"><input name="n" placeholder="اسم القاعة"><input name="a" placeholder="المكان"><input name="p" type="number" placeholder="السعر لو معروف"><input name="s" placeholder="المصدر"><button class="bz-send" style="padding:10px">حفظ</button></form></details></div></div>'
  +'<div class="bz-3"><div class="bz-card"><div class="bz-h">مستني قرارك<span class="bz-sub">'+P.length+'</span></div><div class="bz-list">'+(P.length?P.map(x=>'<div class="bz-row"><span class="bz-gold">'+esc(x.t)+'</span><span>'+line(x.b)+'</span>'+ob(x.b)+'</div>').join(''):'<div class="bz-sub">مفيش</div>')+'</div></div>'
  +'<div class="bz-card"><div class="bz-h">الموظفين<span class="bz-sub">الشهر ده</span></div><div class="bz-list">'+(st.length?st.map(x=>'<div class="bz-row"><b>'+esc(x.n)+'</b><span>اتصرف '+esc(money(x.paid))+'</span><span class="bz-gold">باقي لآخر الشهر '+esc(money(Math.max(0,x.leftEnd)))+'</span>'+(x.loan>0?'<span>سلفة '+esc(money(x.loan))+'</span>':'')+'</div>').join(''):'<div class="bz-sub">مفيش</div>')+(at.length?'<div class="bz-sub" style="margin-top:6px">الحضور النهارده: '+at.map(a=>esc(a.n+' '+a.in+(a.out?'–'+a.out:''))).join(' · ')+'</div>':'')+'</div></div>'
@@ -7459,8 +7541,9 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f||(f.id!='brf
  const n=String(fd.get('n')||'').trim();if(!n)return;CFG.mkh=(Array.isArray(CFG.mkh)?CFG.mkh:[]).concat([{n,a:String(fd.get('a')||'').trim(),p:+fd.get('p')||0,s:String(fd.get('s')||'').trim(),d:today()}]);try{await sv('cfg',CFG)}catch(_){}toast('القاعة اتسجلت');paint()},true);
 function btn(){let b=document.getElementById('brainbtn');if(!own()){if(b)b.remove();return}css();if(!b){b=document.createElement('button');b.id='brainbtn';b.type='button';b.setAttribute('data-br','open');b.textContent='🧠';b.title='العقل';document.body.appendChild(b)}}
 setInterval(()=>{try{btn();if(BR.open&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#brain')))paint()}catch(_){}},15000);setTimeout(()=>{try{btn()}catch(_){}},3000);
-window.__brain={aiCtx,answer,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,open:()=>{BR.open=true;paint()}};
+window.__brain={aiCtx,answer,findBks,editsRep,wrongs,supDetail,findSup,aPath,period,moneyRep,bkDetail,dateIn,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,open:()=>{BR.open=true;paint()}};
 })();
+
 /*BRAIN1-END*/
 
 /*AUTOATT1 automatic attendance (owner 20/12: «أول ما أي موظفة تدخل على السيستم الخاص بالكمبيوتر بتاعها يعملها حضور… ولما تمشي يعملها انصراف»).

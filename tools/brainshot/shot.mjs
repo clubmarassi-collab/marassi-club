@@ -19,6 +19,11 @@ const HALLS={m:{n:'Marassi Club',p:30000},l:{n:'Lamour',p:20000}};const total=b=
 const addD=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};const wdOf=d=>new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long'});
 const ntM=a=>(+a||0).toLocaleString('en-US'),money=a=>ntM(a)+' ج',esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const pendOwn=b=>!!b.discReq,toast=()=>{},loanBal=e=>e.n=='نسمة'?1000:0,sbT=s=>s.v;
+Object.assign(PAYM,{insta:'إنستاباي',wallet:'محفظة إلكترونية',bank:'تحويل بنكي'});const CH=['cash','insta','wallet','bank'],P=b=>b.pays,perN=p=>p=='d'?'نهاري':'مسائي',dueOf=b=>addD(b.date,-20),tHM=ts=>ts?ts.slice(11,16):'';
+const insAll=()=>[].concat(...B.map(b=>b.pays.map(p=>({...p,mt:p.mt||'cash',who:b.gn,ref:b.no,cat:'دفعة حجز'})))).concat([{d:'${T}',a:5000,mt:'insta',who:'يوسف',ref:'LM-0104',cat:'دفعة حجز',ts:'${T}T13:40:00',u:'نسمة'}]);
+const outsAll=()=>EXG.map(e=>({d:e.d,a:e.a,mt:e.mt||'cash',fs:e.fs,who:e.i,cat:e.cat,u:e.u})).concat([{d:'${T}',a:450,mt:'cash',who:'كهربا',cat:'مصروف عام',ts:'${T}T11:10:00',u:'نسمة'},{d:'${T}',a:2000,mt:'insta',who:'المصور',cat:'دفعة لمورد',u:'غادة'}]);
+const chBal=c=>({cash:12350,insta:8000,wallet:0,bank:41000})[c];
+const revRows=b=>[['الباقة الأساسية','',1,b.t-5600],['دي جي','',1,5000],['شو فاير','عدد',2,300]];const ADS=[{id:'a_dj',n:'دي جي'}],AQ=()=>({q:1}),itemSup=()=>'s1',supN=()=>'الدي جي';
 ${code}
 </script></body></html>`;
 mkdirSync('out', { recursive: true }); writeFileSync('out/harness.html', html);
@@ -30,6 +35,9 @@ for (const [name, opt] of [['pc', { viewport: { width: 1440, height: 1000 }, dev
   await p.evaluate(() => window.__brain.open()); await p.waitForTimeout(2500);
   await p.fill('#brf input[name=q]', 'نسمة ليها كام آخر الشهر؟'); await p.press('#brf input[name=q]', 'Enter'); await p.waitForTimeout(1500);
   await p.screenshot({ path: 'out/' + name + '.png' }); await p.screenshot({ path: 'out/' + name + '-full.png', fullPage: true });
+  for (const [k, q] of [['money', 'ايه اللي اتصرف والوارد النهارده؟'], ['booking', 'تفاصيل حجز LM-104']]) {
+    await p.fill('#brf input[name=q]', q); await p.press('#brf input[name=q]', 'Enter'); await p.waitForTimeout(1500);
+    const c = await p.$('.bz-chat'); await (c || p).screenshot({ path: 'out/' + name + '-' + k + '.png' }); }
   console.log(name, 'errors:', errs.length, errs.slice(0, 3).join(' | '));
 }
 await br.close();
