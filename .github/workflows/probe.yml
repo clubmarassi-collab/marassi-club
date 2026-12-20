@@ -1,0 +1,25 @@
+name: Live probe
+# Read-only: codes, counts and times only (no names of people, message text, client data or amounts).
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['tools/livecheck/probe.mjs', '.github/workflows/probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Probe
+        working-directory: tools/livecheck
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node probe.mjs
