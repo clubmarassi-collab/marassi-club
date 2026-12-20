@@ -7249,7 +7249,7 @@ try{(()=>{const pr=document.getElementById('pr'),bx=document.getElementById('prx
   Voice can't save anything. Free: the browser's own speech (ar-EG). */
 (function(){
 const N=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
-const BRAIN_CHANGES=false;
+const BRAIN_CHANGES=true;
 const BR={open:false,log:[],call:false,rec:null,speaking:false,pend:[]};
 const own=()=>{try{return !!(S&&S.owner&&!S.readonly)}catch(_){return false}};
 const hallOf=t=>/لامور|lamour/.test(t)?'l':/مراسي|marassi/.test(t)?'m':'';
