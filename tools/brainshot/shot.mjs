@@ -35,6 +35,8 @@ for (const [name, opt] of [['pc', { viewport: { width: 1440, height: 1000 }, dev
   await p.evaluate(() => window.__brain.open()); await p.waitForTimeout(2500);
   await p.fill('#brf input[name=q]', 'نسمة ليها كام آخر الشهر؟'); await p.press('#brf input[name=q]', 'Enter'); await p.waitForTimeout(1500);
   await p.screenshot({ path: 'out/' + name + '.png' }); await p.screenshot({ path: 'out/' + name + '-full.png', fullPage: true });
+  for (const [k, top] of [['radar', 1250], ['lower', 2300]]) { await p.evaluate(y => { const b = document.getElementById('brain'); if (b) b.scrollTop = y }, top * (name == 'pc' ? 1 : 1.6)); await p.waitForTimeout(1200); await p.screenshot({ path: 'out/' + name + '-' + k + '.png' }) }
+  await p.evaluate(() => { const b = document.getElementById('brain'); if (b) b.scrollTop = 0 });
   for (const [k, q] of [['money', 'ايه اللي اتصرف والوارد النهارده؟'], ['booking', 'تفاصيل حجز LM-104'], ['feas', 'المكسب والخسارة']]) {
     await p.fill('#brf input[name=q]', q); await p.press('#brf input[name=q]', 'Enter'); await p.waitForTimeout(1500);
     const c = await p.$('.bz-chat'); await (c || p).screenshot({ path: 'out/' + name + '-' + k + '.png' }); }
