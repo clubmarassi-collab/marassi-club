@@ -22,7 +22,7 @@ const pendOwn=b=>!!b.discReq,toast=()=>{},loanBal=e=>e.n=='نسمة'?1000:0,sbT=
 Object.assign(PAYM,{insta:'إنستاباي',wallet:'محفظة إلكترونية',bank:'تحويل بنكي'});const CH=['cash','insta','wallet','bank'],P=b=>b.pays,perN=p=>p=='d'?'نهاري':'مسائي',dueOf=b=>addD(b.date,-20),tHM=ts=>ts?ts.slice(11,16):'';
 const insAll=()=>[].concat(...B.map(b=>b.pays.map(p=>({...p,mt:p.mt||'cash',who:b.gn,ref:b.no,cat:'دفعة حجز'})))).concat([{d:'${T}',a:5000,mt:'insta',who:'يوسف',ref:'LM-0104',cat:'دفعة حجز',ts:'${T}T13:40:00',u:'نسمة'}]);
 const outsAll=()=>EXG.map(e=>({d:e.d,a:e.a,mt:e.mt||'cash',fs:e.fs,who:e.i,cat:e.cat,u:e.u})).concat([{d:'${T}',a:450,mt:'cash',who:'كهربا',cat:'مصروف عام',ts:'${T}T11:10:00',u:'نسمة'},{d:'${T}',a:2000,mt:'insta',who:'المصور',cat:'دفعة لمورد',u:'غادة'}]);
-const chBal=c=>({cash:12350,insta:8000,wallet:0,bank:41000})[c];
+const auditSummary=ym=>{const k=+ym.slice(5,7);return {mb:Array(3+k%3),rv:60000+k*9000,ck:0,oi:0,dd:20000+k*1500,sal:16500,gx:5000,el:3500+k*200,fx:2500,smf:0,net:60000+k*9000-(20000+k*1500)-27500-k*200,byCat:{'مرتب شهري':16500,'كهربا':3500,'مصروف عام':5000,'دفعة لمورد':9000}}},dc=b=>6500,trzTotal=()=>61350;const chBal=c=>({cash:12350,insta:8000,wallet:0,bank:41000})[c];
 const revRows=b=>[['الباقة الأساسية','',1,b.t-5600],['دي جي','',1,5000],['شو فاير','عدد',2,300]];const ADS=[{id:'a_dj',n:'دي جي'}],AQ=()=>({q:1}),itemSup=()=>'s1',supN=()=>'الدي جي';
 ${code}
 </script></body></html>`;
@@ -35,7 +35,7 @@ for (const [name, opt] of [['pc', { viewport: { width: 1440, height: 1000 }, dev
   await p.evaluate(() => window.__brain.open()); await p.waitForTimeout(2500);
   await p.fill('#brf input[name=q]', 'نسمة ليها كام آخر الشهر؟'); await p.press('#brf input[name=q]', 'Enter'); await p.waitForTimeout(1500);
   await p.screenshot({ path: 'out/' + name + '.png' }); await p.screenshot({ path: 'out/' + name + '-full.png', fullPage: true });
-  for (const [k, q] of [['money', 'ايه اللي اتصرف والوارد النهارده؟'], ['booking', 'تفاصيل حجز LM-104']]) {
+  for (const [k, q] of [['money', 'ايه اللي اتصرف والوارد النهارده؟'], ['booking', 'تفاصيل حجز LM-104'], ['feas', 'المكسب والخسارة']]) {
     await p.fill('#brf input[name=q]', q); await p.press('#brf input[name=q]', 'Enter'); await p.waitForTimeout(1500);
     const c = await p.$('.bz-chat'); await (c || p).screenshot({ path: 'out/' + name + '-' + k + '.png' }); }
   console.log(name, 'errors:', errs.length, errs.slice(0, 3).join(' | '));
