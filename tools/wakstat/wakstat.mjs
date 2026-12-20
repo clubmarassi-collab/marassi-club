@@ -17,3 +17,7 @@ const ntf = (await db.doc('costs/ntf').get()).data(); let N = {}; try { N = JSON
 const wk = Object.keys(N).filter(k => k.startsWith('wak|')); res.cache = { numbers: wk.length, ok: wk.filter(k => N[k] && N[k].ok).length, bad: wk.filter(k => N[k] && N[k].ok === false).length, bySt: {} };
 wk.forEach(k => { const s = (N[k] && N[k].st) || '—'; res.cache.bySt[s] = (res.cache.bySt[s] || 0) + 1 });
 console.log(JSON.stringify(res, null, 1));
+// group-photo pull health (fixed reason codes and times only)
+const g = async id => { const d = await db.doc('diag/' + id).get(); return d.exists ? d.data() : null };
+const ok = await g('wapull_ok'), last = await g('wapull_last'), al = await g('wapull_alert');
+console.log(JSON.stringify({ photos: { lastOk: ok && { t: ok.t, via: ok.via, n: ok.n }, lastTry: last && { t: last.t, r: last.r, why: last.why }, lastAlert: al && al.t } }, null, 1));
