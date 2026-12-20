@@ -1,0 +1,25 @@
+name: Live health check
+# Read-only: counts, dates and fixed codes about the live hall system (no client names, numbers or amounts).
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['tools/livecheck/**', '.github/workflows/livecheck.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Check
+        working-directory: tools/livecheck
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node livecheck.mjs
