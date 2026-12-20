@@ -23,3 +23,7 @@ jobs:
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
           node probe.mjs
+      - name: Live page size
+        run: |
+          curl -sI --compressed https://marassi-app.web.app/ | grep -iE "^(content-encoding|cache-control|content-length):" || true
+          echo "gzip $(curl -s --compressed -o /dev/null -w '%{size_download}' https://marassi-app.web.app/) raw $(curl -s -o /dev/null -w '%{size_download}' https://marassi-app.web.app/)"

@@ -23,3 +23,7 @@ const M = {}; const add = (ym, k) => { if (!ym) return; ym = String(ym).slice(0,
 B.forEach(b => { add(b.date, 'wed'); (b.pays || []).forEach(p => add(p.d, 'pays')) });
 out('months', Object.keys(M).sort().map(k => k + ' wed=' + M[k].wed + ' pays=' + M[k].pays));
 out('costs docs', (await db.collection('costs').get()).docs.map(d => { let j = null; try { j = JSON.parse(d.data().j) } catch (_) {} return d.id + ':' + (Array.isArray(j) ? j.length : typeof j) }));
+// sizes (KB) of what each device downloads on open
+const kb = async (c, q) => { const s = await (q || db.collection(c)).get(); return c + ' n=' + s.size + ' ' + Math.round(s.docs.reduce((a, d) => a + JSON.stringify(d.data()).length, 0) / 1024) + 'kb' };
+out('sizes', [await kb('bookings'), await kb('costs'), await kb('venueimg'), await kb('scans'), await kb('weather'), await kb('mkt'), await kb('presence'), await kb('log', db.collection('log').where('t', '>=', new Date(now - 7 * 864e5).toISOString())), await kb('hb'), await kb('wkq'), await kb('slots')]);
+const big = (await db.collection('bookings').get()).docs.map(d => JSON.stringify(d.data()).length).sort((a, b) => b - a); out('largest bookings kb', big.slice(0, 8).map(x => Math.round(x / 1024)));
