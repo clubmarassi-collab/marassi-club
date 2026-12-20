@@ -7685,6 +7685,15 @@ setTimeout(tick,20000);setInterval(tick,5*60e3);setInterval(noteAct,60e3);
 window.__autoatt={who,setOut,checkIn,tick};
 })();
 /*AUTOATT1-END*/
+/*BOOTT1 start-up timing per device (read-only watcher; one diag note 40 s after opening)*/
+(function(){try{const T0=(performance&&performance.timeOrigin)||Date.now(),ms=()=>Math.round(Date.now()-T0),st={},seen={};let first=0,fromCache=null,last='';
+ const iv=setInterval(()=>{try{const g=String(window.__mcStage||'');if(g&&g!=last){last=g;if(!seen[g]){seen[g]=1;st[g]=ms()}}
+  if(!first&&Array.isArray(B)&&B.length){first=ms();fromCache=S.mode!='db'||!!S.slow}}catch(_){}},100);
+ setTimeout(()=>{clearInterval(iv);try{const n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+  const o={stages:st,firstBookings:first||null,firstFromCache:fromCache,domReady:n?Math.round(n.domContentLoadedEventEnd):null,load:n?Math.round(n.loadEventEnd):null,
+   pc:(typeof myPcName=='function'&&myPcName())||'',app:!!(typeof DESK!='undefined'&&DESK),online:navigator.onLine};
+  let k='x';try{k=(localStorage.getItem('mcpcname')||'')||(typeof pcId=='function'?pcId():'x')}catch(_){}diagPut('boot_'+String(k).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,40),o)}catch(_){}},40000)}catch(_){}})();
+/*BOOTT1-END*/
 }
 </script>
 <script>document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=prshare]');if(!a||!window.__prFile)return;e.preventDefault();try{await navigator.share({files:[window.__prFile]})}catch(x){try{window.open(URL.createObjectURL(window.__prFile),'_blank')}catch(_){}}});</script>
