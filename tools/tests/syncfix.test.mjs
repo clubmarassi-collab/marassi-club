@@ -128,7 +128,7 @@ test('printer check wakes the printer before calling it off, and needs two misse
   const chk = between('const PRN_CHK=', '\nasync function prnHealth');
   A.match(chk, /Send-Wol/); A.match(chk, /Knock 80/); A.match(chk, /Get-NetNeighbor/);
   const ph = between('async function prnHealth(force){', 'setTimeout(()=>prnHealth(false),60e3);');
-  A.match(ph, /PRNH\.miss>=2\|\|force/);
+  A.match(ph, /force\|\|\(PRNH\.miss>=2&&prnqGet\(\)\.length\)/); // 20/12: two misses AND a failed print waiting
   A.match(ph, /PRNH\.miss\?60e3:5\*60e3/);
   A.match(ph, /prnqRun\(\)/);
 });
