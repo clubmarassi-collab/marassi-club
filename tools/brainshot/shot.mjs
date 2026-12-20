@@ -14,7 +14,7 @@ const EMP = [{ id: 'e1', n: 'نسمة', t: 'm', r: 6000, l: [{ d: ym(0) + '-05',
 const DATA = { B, EXG, EMP, SUP: [{ n: 'المصور', v: 4500 }, { n: 'الدي جي', v: 2500 }], ATT: [{ d: T, e: 'e1', in: '12:05', inBy: 'تلقائي' }, { d: T, e: 'e2', in: '13:20', inBy: 'تلقائي' }] };
 const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Alexandria:wght@300;400;600&display=swap" rel="stylesheet"></head><body style="margin:0;background:#F4F1EB">
-<script>const D=${JSON.stringify(DATA)};const S={owner:true},B=D.B,EXG=D.EXG,EMP=D.EMP,SUP=D.SUP,ATT=D.ATT,CFG={},PAYM={cash:'نقدي'};
+<script>const D=${JSON.stringify(DATA)};const S={owner:true,logs:[{t:'${T}T11:40:00Z',a:'💰 دفعة 5,000 ج على حجز LM-0104 · إنستاباي',un:'نسمة'},{t:'${T}T11:12:00Z',a:'طلب خصم 5,800 ج على حجز LM-0104',un:'نسمة'},{t:'${T}T10:05:00Z',a:'🕘 حضور تلقائي من جهاز نسمة',un:'نسمة'},{t:'${T}T09:48:00Z',a:'🖨️ العقد MC-0101 اتطبع واتبعت واتساب',un:'غادة'},{t:'${T}T09:30:00Z',a:'✅ رقم العميل عليه واتساب',un:'المالك'}]},B=D.B,EXG=D.EXG,EMP=D.EMP,SUP=D.SUP,ATT=D.ATT,CFG={},PAYM={cash:'نقدي'};
 const HALLS={m:{n:'Marassi Club',p:30000},l:{n:'Lamour',p:20000}};const total=b=>b.t,paid=b=>b.pays.reduce((a,p)=>a+p.a,0),today=()=>'${T}';
 const addD=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};const wdOf=d=>new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long'});
 const ntM=a=>(+a||0).toLocaleString('en-US'),money=a=>ntM(a)+' ج',esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -35,6 +35,8 @@ for (const [name, opt] of [['pc', { viewport: { width: 1440, height: 1000 }, dev
   await p.evaluate(() => window.__brain.open()); await p.waitForTimeout(2500);
   await p.fill('#brf input[name=q]', 'نسمة ليها كام آخر الشهر؟'); await p.press('#brf input[name=q]', 'Enter'); await p.waitForTimeout(1500);
   await p.screenshot({ path: 'out/' + name + '.png' }); await p.screenshot({ path: 'out/' + name + '-full.png', fullPage: true });
+  for (const [k, top] of [['radar', 1250], ['lower', 2300]]) { await p.evaluate(y => { const b = document.getElementById('brain'); if (b) b.scrollTop = y }, top * (name == 'pc' ? 1 : 1.6)); await p.waitForTimeout(1200); await p.screenshot({ path: 'out/' + name + '-' + k + '.png' }) }
+  await p.evaluate(() => { const b = document.getElementById('brain'); if (b) b.scrollTop = 0 });
   for (const [k, q] of [['money', 'ايه اللي اتصرف والوارد النهارده؟'], ['booking', 'تفاصيل حجز LM-104'], ['feas', 'المكسب والخسارة']]) {
     await p.fill('#brf input[name=q]', q); await p.press('#brf input[name=q]', 'Enter'); await p.waitForTimeout(1500);
     const c = await p.$('.bz-chat'); await (c || p).screenshot({ path: 'out/' + name + '-' + k + '.png' }); }
