@@ -31,7 +31,7 @@ test('Egyptian Arabic questions get answers from the data', () => {
   assert.match(br.answer('المحصل الشهر ده').say, /20000/);
   assert.match(br.answer('الافراح الجايه').say, /فرح/);
   assert.match(br.answer('اسعار القاعات المنافسه').say, /مش بتنشر أسعارها/);
-  assert.match(br.answer('ازيك').say, /أقدر أقولك/);
+  assert.match(br.answer('ازيك').say, /اسألني عن/);
 });
 test('competitors: confirmed prices with source and date, missing ones marked', () => {
   const br = load({ cfg: { mkh: [{ n: 'قاعة أ', a: 'البدرشين', p: 25000, s: 'صفحة فيسبوك', d: '2026-12-20' }, { n: 'قاعة ب', a: 'المريوطية', p: 0 }] } });
@@ -70,4 +70,27 @@ test('home expenses «البيت»: day / week / month / year with details', () 
 test('brain and attendance run inside the main script block, where S, B, EXG, ATT live (20/12: a separate <script> could not see them, so the 🧠 never showed)', () => {
   const s = HTML.indexOf("const S={route:'dashboard'"), e = HTML.indexOf('</script>', s);
   for (const m of ['/*BRAIN1', '/*AUTOATT1']) { const k = HTML.indexOf(m); assert.ok(k > s && k < e, m + ' inside the main block') }
+});
+
+test('understands many Egyptian-Arabic phrasings (staff money is not mistaken for attendance)', () => {
+  const i3 = HTML.indexOf('/*BRAIN1'), j3 = HTML.indexOf('/*BRAIN1-END*/', i3), c3 = HTML.slice(i3, j3);
+  const window = {}, document = { addEventListener() {}, getElementById: () => null, createElement: () => ({ style: {}, setAttribute() {}, remove() {} }), body: { appendChild() {} }, head: { appendChild() {} }, querySelector: () => null };
+  const B = [bk({ no: 'MC-0100', gn: 'محمود علي', date: '2026-12-24' }), bk({ no: 'LM-0007', gn: 'كريم', hall: 'l', date: '2027-01-08', discReq: 6000 })];
+  const EMP = [{ id: 'e1', n: 'نسمة', t: 'm', r: 6000, l: [{ d: '2026-12-05', a: 2000, k: 'pay' }] }, { id: 'e2', n: 'الأستاذة غادة', t: 'm', r: 7000, l: [] }];
+  const env = { S: { owner: true }, B, CFG: {}, HALLS: { m: { n: 'Marassi Club', p: 30000 }, l: { n: 'Lamour', p: 20000 } }, total: b => +b.t || 0, paid: b => (b.pays || []).reduce((a, p) => a + (+p.a || 0), 0), today: () => '2026-12-20', addD, wdOf: () => 'خميس', money: a => a + ' ج', ntM: a => String(a), esc: s => String(s), pendOwn: b => !!b.discReq, toast() {}, go() {}, openBooking() {}, sv: async () => {}, obxFlush() {}, navigator: { onLine: true }, document, window, setInterval() {}, setTimeout() {}, EMP, EXG: [], SUP: [{ n: 'المصور', x: 1 }], ATT: [{ d: '2026-12-20', e: 'e1', in: '12:05', inBy: 'تلقائي' }], loanBal: () => 0, sbT: s => s.x ? 4500 : 0, PAYM: {} };
+  const k = Object.keys(env); new Function(...k, c3)(...k.map(x => env[x]));
+  const R = q => window.__brain.route(q).k;
+  for (const q of ['نسمه ليها كام فلوس اخر الشهر', 'نسمة هتقبض كام', 'باقي لنسمة كام', 'مرتبات الموظفين', 'غادة ليها كام']) assert.equal(R(q), 'staff', q);
+  for (const q of ['نسمة جت امتى النهارده', 'مواعيد الحضور', 'مين حضر النهارده']) assert.equal(R(q), 'att', q);
+  for (const q of ['فيه ايام فاضيه في لامور', 'الخميس الجاي متاح؟']) assert.equal(R(q), 'free', q);
+  for (const q of ['مين باقي عليه فلوس', 'الحجوزات المبدئي عليها كام']) assert.equal(R(q), 'bal', q);
+  for (const q of ['الموردين ليهم كام', 'المصور ليه كام']) assert.equal(R(q), 'sup', q);
+  for (const q of ['حجز MC-100 عامل ايه', 'حجز محمود دفع كام']) assert.equal(R(q), 'bk', q);
+  for (const q of ['فيه حاجه مستنياني', 'طلبات الخصم']) assert.equal(R(q), 'pend', q);
+  for (const q of ['مصاريف البيت كام', 'صرفنا كام على الصيدليه']) assert.equal(R(q), 'home', q);
+  for (const q of ['حصلنا كام الشهر ده', 'الطابعه مش شغاله']) assert.ok(['coll', 'health'].includes(R(q)), q);
+  const a = window.__brain.answer('نسمة ليها كام آخر الشهر؟');
+  assert.match(a.say, /نسمة: مرتبها 6000 ج، اتصرف لها 2000 ج، والباقي لآخر الشهر 4000 ج/);
+  assert.match(window.__brain.answer('الموردين ليهم كام').say, /4500/);
+  assert.match(window.__brain.aiCtx(), /نسمة: مستحق لحد النهارده 6000/);
 });
