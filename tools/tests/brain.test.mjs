@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HTML } from './lib.mjs';
-const i = HTML.lastIndexOf('<script>/*BRAIN1'), j = HTML.indexOf('</script>', i);
-const code = HTML.slice(i + 8, j);
+const i = HTML.indexOf('/*BRAIN1'), j = HTML.indexOf('/*BRAIN1-END*/', i);
+const code = HTML.slice(i, j);
 const T = '2026-12-20';
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
 function load({ owner = true, B = [], cfg = {} } = {}) {
@@ -57,7 +57,7 @@ test('money/booking change: brain only prepares it; nothing saved without the wi
 test('home expenses «البيت»: day / week / month / year with details', () => {
   const br = load();
   // EXG is read from the page; pass it through a fresh load with EXG in scope
-  const i2 = HTML.lastIndexOf('<script>/*BRAIN1'), j2 = HTML.indexOf('</script>', i2), c2 = HTML.slice(i2 + 8, j2);
+  const i2 = HTML.indexOf('/*BRAIN1'), j2 = HTML.indexOf('/*BRAIN1-END*/', i2), c2 = HTML.slice(i2, j2);
   const window = {}, document = { addEventListener() {}, getElementById: () => null, createElement: () => ({ style: {}, setAttribute() {}, remove() {} }), body: { appendChild() {} } };
   const EXG = [{ d: '2026-12-20', cat: 'البيت', i: 'صيدلية', a: 500, fs: 1, u: 'المالك', no: 'V-1' }, { d: '2026-12-15', cat: 'البيت', i: 'أكسجين', a: 1000, mt: 'cash', u: 'غادة' }, { d: '2026-11-02', cat: 'البيت', i: 'علاج', a: 300 }, { d: '2026-12-20', cat: 'أخرى', a: 99 }];
   const env = { S: { owner: true }, B: [], CFG: {}, HALLS: { m: { n: 'M', p: 1 }, l: { n: 'L', p: 1 } }, total: () => 0, paid: () => 0, today: () => '2026-12-20', addD, wdOf: () => '', money: a => a + ' ج', esc: s => String(s), pendOwn: () => false, toast() {}, go() {}, openBooking() {}, sv: async () => {}, obxFlush() {}, navigator: { onLine: true }, document, window, setInterval() {}, setTimeout() {}, EXG, PAYM: { cash: 'نقدي' } };
@@ -66,4 +66,8 @@ test('home expenses «البيت»: day / week / month / year with details', () 
   assert.deepEqual([r.day, r.week, r.month, r.year], [500, 500, 1500, 1800]);   // week starts Saturday 19/12
   assert.match(r.rows[0], /20\/12\/2026 · صيدلية · 500 ج · خزنة المكتب · المالك · V-1/);
   assert.match(window.__brain.answer('مصاريف البيت كام').say, /الشهر ده 1500 ج/);
+});
+test('brain and attendance run inside the main script block, where S, B, EXG, ATT live (20/12: a separate <script> could not see them, so the 🧠 never showed)', () => {
+  const s = HTML.indexOf("const S={route:'dashboard'"), e = HTML.indexOf('</script>', s);
+  for (const m of ['/*BRAIN1', '/*AUTOATT1']) { const k = HTML.indexOf(m); assert.ok(k > s && k < e, m + ' inside the main block') }
 });

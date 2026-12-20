@@ -7225,23 +7225,8 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
   else{const r=+String(f.r&&f.r.value||'').replace(/[^\d.]/g,'')||0;Object.assign(up,{k:'elc',t:'قراءة '+METERS[v[1]]+(r?' — '+r:''),r:'كهرباء'});if(r>0){ELC.push({id:uid(),d:x.d,mtr:v[1],a:0,r,i:'من جروب «'+(x.wg||'')+'»',ts:x.wt||x.ts,u:meName(),mt:'cash',sc:x.id});await sv('elc',ELC)}}
   delete up.wk;await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};try{lg('📲 صورة واتساب اتربطت بإيد '+meName()+' — '+up.t,up.r||'')}catch(_){}closeModal();toast('اتربطت ✓');renderView()}catch(err){a.disabled=false;try{wErr(err)}catch(_){}}});
 
-}
-</script>
-<script>document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=prshare]');if(!a||!window.__prFile)return;e.preventDefault();try{await navigator.share({files:[window.__prFile]})}catch(x){try{window.open(URL.createObjectURL(window.__prFile),'_blank')}catch(_){}}});</script>
 
-<script>
-/*PHONEBACK 2026-12-12: big «✕ رجوع» on every full-screen page (#pr) + swipe from the screen edge closes the page/popup (phones)*/
-try{(()=>{const pr=document.getElementById('pr'),bx=document.getElementById('prx');if(!pr||!bx)return;const sync=()=>document.body.classList.toggle('prOn',pr.classList.contains('show'));
- new MutationObserver(sync).observe(pr,{attributes:true,attributeFilter:['class']});sync();
- bx.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();pr.className='';sync()});
- let t0=null;document.addEventListener('touchstart',e=>{const t=e.touches&&e.touches[0];t0=null;if(!t||e.touches.length>1)return;const W=innerWidth;if(t.clientX>28&&t.clientX<W-28)return;
-  const onPr=pr.classList.contains('show'),onM=document.getElementById('modal').classList.contains('on');if(onPr||onM)t0={x:t.clientX,y:t.clientY,pr:onPr}},{passive:true});
- document.addEventListener('touchend',e=>{if(!t0)return;const t=e.changedTouches&&e.changedTouches[0],s0=t0;t0=null;if(!t)return;const dx=t.clientX-s0.x,dy=t.clientY-s0.y;
-  if(Math.abs(dx)<70||Math.abs(dy)>60)return;if(document.getElementById('modal').classList.contains('on'))(typeof closeModal=='function'&&closeModal(false));else if(s0.pr){pr.className='';sync()}},{passive:true});
-})()}catch(_){}
-</script>
-
-<script>/*BRAIN1 owner-only brain (2026-12-20, owner: «يبقى ليه عقل… يظهر للمالك بس… واقدر أكلمه… ويتكلم بصوت»).
+/*BRAIN1 owner-only brain (2026-12-20, owner: «يبقى ليه عقل… يظهر للمالك بس… واقدر أكلمه… ويتكلم بصوت»).
   Lives inside the hall system, so it works on the owner's phone and every PC with nothing to install. Shows only when signed in as the owner.
   Read-only on bookings and money: answers from the app's own data; «افتح» opens the normal booking screen where the owner decides as usual.
   Its actions: check the printer, resend waiting saves, save a competitor hall, and (owner 20/12) prepare a money/booking change:
@@ -7336,8 +7321,9 @@ function btn(){let b=document.getElementById('brainbtn');if(!own()){if(b)b.remov
 setInterval(()=>{try{btn();if(BR.open&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#brain')))paint()}catch(_){}},5000);setTimeout(()=>{try{btn()}catch(_){}},3000);
 window.__brain={answer,change,homeRep,freeDays,balances,pending,upcoming,N};
 })();
-</script>
-<script>/*AUTOATT1 automatic attendance (owner 20/12: «أول ما أي موظفة تدخل على السيستم الخاص بالكمبيوتر بتاعها يعملها حضور… ولما تمشي يعملها انصراف»).
+/*BRAIN1-END*/
+
+/*AUTOATT1 automatic attendance (owner 20/12: «أول ما أي موظفة تدخل على السيستم الخاص بالكمبيوتر بتاعها يعملها حضور… ولما تمشي يعملها انصراف»).
   Office PCs only (desktop program). The employee is known by her PC (PCNM: نسمة / الأستاذة غادة), not by the shared sign-in.
   Check-in: first time the program is up that day. Check-out: last real use (click/typing) of the day, written when the program closes or the PC
   shuts down, after 60 min idle past 8 PM, or on the next day's first open if it was left on. Marked «تلقائي»; any hand edit (owner or accountant
@@ -7366,6 +7352,22 @@ addEventListener('pagehide',()=>{try{noteAct();const la=lastAct();if(la&&setOut(
 setTimeout(tick,20000);setInterval(tick,5*60e3);setInterval(noteAct,60e3);
 window.__autoatt={who,setOut,checkIn,tick};
 })();
+/*AUTOATT1-END*/
+}
 </script>
+<script>document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=prshare]');if(!a||!window.__prFile)return;e.preventDefault();try{await navigator.share({files:[window.__prFile]})}catch(x){try{window.open(URL.createObjectURL(window.__prFile),'_blank')}catch(_){}}});</script>
+
+<script>
+/*PHONEBACK 2026-12-12: big «✕ رجوع» on every full-screen page (#pr) + swipe from the screen edge closes the page/popup (phones)*/
+try{(()=>{const pr=document.getElementById('pr'),bx=document.getElementById('prx');if(!pr||!bx)return;const sync=()=>document.body.classList.toggle('prOn',pr.classList.contains('show'));
+ new MutationObserver(sync).observe(pr,{attributes:true,attributeFilter:['class']});sync();
+ bx.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();pr.className='';sync()});
+ let t0=null;document.addEventListener('touchstart',e=>{const t=e.touches&&e.touches[0];t0=null;if(!t||e.touches.length>1)return;const W=innerWidth;if(t.clientX>28&&t.clientX<W-28)return;
+  const onPr=pr.classList.contains('show'),onM=document.getElementById('modal').classList.contains('on');if(onPr||onM)t0={x:t.clientX,y:t.clientY,pr:onPr}},{passive:true});
+ document.addEventListener('touchend',e=>{if(!t0)return;const t=e.changedTouches&&e.changedTouches[0],s0=t0;t0=null;if(!t)return;const dx=t.clientX-s0.x,dy=t.clientY-s0.y;
+  if(Math.abs(dx)<70||Math.abs(dy)>60)return;if(document.getElementById('modal').classList.contains('on'))(typeof closeModal=='function'&&closeModal(false));else if(s0.pr){pr.className='';sync()}},{passive:true});
+})()}catch(_){}
+</script>
+
 </body>
 </html>

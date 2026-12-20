@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HTML } from './lib.mjs';
-const i = HTML.lastIndexOf('<script>/*AUTOATT1'), j = HTML.indexOf('</script>', i);
-const code = HTML.slice(i + 8, j);
+const i = HTML.indexOf('/*AUTOATT1'), j = HTML.indexOf('/*AUTOATT1-END*/', i);
+const code = HTML.slice(i, j);
 function load({ pc = 'نسمة', owner = false, desk = {}, ATT = [] } = {}) {
   const store = {}, L = {};
   const env = { window: {}, DESK: desk, S: { owner, ready: true }, db: {}, myPcName: () => pc, EMP: [{ id: 'e1', n: 'نسمة محمد' }, { id: 'e2', n: 'غادة' }], ATT,
