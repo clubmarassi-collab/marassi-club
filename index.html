@@ -2207,7 +2207,7 @@ function waTemplates(b){const n=HALLS[b.hall||'m'].n,t=total(b),pd=paid(b),r=t-p
 /* ===== accounting logic — ported from the original system ===== */
 const METERS={m:'عداد Marassi Club',l:'عداد Lamour',o:'عداد المكتب'};
 const mtrOf=c=>/لامور|lamour/i.test(c)?'l':/مراسي|marassi/i.test(c)?'m':/مكتب/.test(c)?'o':/خدمات|الخدمه|الخدمة/.test(c)?'l':'';   // caption → meter (owner 18/12: «الخدمات» = عداد لامور)
-const CATS=['منظفات ومستلزمات','إكراميات','مواصلات ونقل (توكتوك/عربية)','تلج للكانز','صيانة سباكة','صيانة كهرباء','تجديدات سنوية (طلاء/كراسي/ليزر/بارات)','مشتريات للقاعة','إيجار المكتب','مصاريف إدارية','أخرى'];
+const CATS=['منظفات ومستلزمات','إكراميات','مواصلات ونقل (توكتوك/عربية)','تلج للكانز','صيانة سباكة','صيانة كهرباء','تجديدات سنوية (طلاء/كراسي/ليزر/بارات)','مشتريات للقاعة','إيجار المكتب','مصاريف إدارية','البيت','أخرى'];
 const ITK=['can','water','fork','plate','gat','gat3','pat','shr'];
 const inM=(d,ym)=>String(d||'').slice(0,7)==ym;
 const othM=ym=>OTH.filter(o=>inM(o.d,ym)).reduce((s,o)=>s+(+o.a||0),0);
