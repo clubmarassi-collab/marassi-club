@@ -6,7 +6,7 @@ on:
     branches-ignore: [main]
     paths: ['tools/brainshot/**', '.github/workflows/brainshot.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   shot:
     runs-on: ubuntu-24.04
@@ -26,3 +26,9 @@ jobs:
           name: brain-shots
           path: tools/brainshot/out/*.png
           retention-days: 3
+      - name: Publish sample screenshots to branch brain-shots-out (sample data only)
+        run: |
+          mkdir -p /tmp/o && cp tools/brainshot/out/*.png /tmp/o/
+          cd /tmp/o && git init -q -b brain-shots-out && git add . \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "brain sample shots" \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" brain-shots-out
