@@ -12,6 +12,8 @@ const app = firebase.initializeApp({ projectId: 'demo-marassi' });
 const fs = app.firestore();
 fs.useEmulator(HOST[0], +HOST[1]);
 
+// wrapDoc decodes with dec (added 2026-12-18), so the test takes the exact dec line too
+const dec = eval('(' + line('const dec =').replace(/^const dec =\s*/, '').replace(/;$/, '') + ')');
 const wrapDoc = eval('(' + line('const wrapDoc =').replace(/^const wrapDoc =\s*/, '').replace(/;$/, '') + ')');
 const txLine = line('tx: fn =>').replace(/^tx:\s*/, '');
 const mkTx = new Function('fs', 'wrapDoc', 'return ' + txLine)(fs, wrapDoc);
