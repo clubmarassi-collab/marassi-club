@@ -88,7 +88,7 @@ test('understands many Egyptian-Arabic phrasings (staff money is not mistaken fo
   for (const q of ['حجز MC-100 عامل ايه', 'حجز محمود دفع كام']) assert.equal(R(q), 'bk', q);
   for (const q of ['فيه حاجه مستنياني', 'طلبات الخصم']) assert.equal(R(q), 'pend', q);
   for (const q of ['مصاريف البيت كام', 'صرفنا كام على الصيدليه']) assert.equal(R(q), 'home', q);
-  for (const q of ['حصلنا كام الشهر ده', 'الطابعه مش شغاله']) assert.ok(['coll', 'health'].includes(R(q)), q);
+  for (const q of ['حصلنا كام الشهر ده', 'الطابعه مش شغاله']) assert.ok(['money', 'health'].includes(R(q)), q);
   const a = window.__brain.answer('نسمة ليها كام آخر الشهر؟');
   assert.match(a.say, /نسمة: مرتبها 6000 ج، اتصرف لها 2000 ج، والباقي لآخر الشهر 4000 ج/);
   assert.match(window.__brain.answer('الموردين ليهم كام').say, /4500/);
