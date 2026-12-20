@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "unit": "node --test check.test.mjs merge.test.mjs waapi.test.mjs slotpend.test.mjs gift.test.mjs fastphotos.test.mjs syncfix.test.mjs speed.test.mjs pcpill.test.mjs buildpatch.test.mjs powershell.test.mjs discount.test.mjs safetynet.test.mjs approvals.test.mjs brain.test.mjs brain3.test.mjs wafinal.test.mjs brain4.test.mjs autoatt.test.mjs",
+    "unit": "node --test check.test.mjs merge.test.mjs waapi.test.mjs slotpend.test.mjs gift.test.mjs fastphotos.test.mjs syncfix.test.mjs speed.test.mjs pcpill.test.mjs buildpatch.test.mjs powershell.test.mjs discount.test.mjs safetynet.test.mjs approvals.test.mjs brain.test.mjs brain3.test.mjs wafinal.test.mjs waowner.test.mjs brain4.test.mjs autoatt.test.mjs",
     "emu": "firebase emulators:exec --only firestore --project demo-marassi \"node --test --test-concurrency=1 slot.test.mjs audit.test.mjs\"",
     "test": "npm run unit && npm run emu"
   },
