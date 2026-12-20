@@ -1,0 +1,34 @@
+name: Brain screenshots
+# Screenshots of the owner brain with SAMPLE data (no real data) at PC and iPhone width. Read-only, nothing deployed.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['tools/brainshot/**', '.github/workflows/brainshot.yml']
+permissions:
+  contents: write
+jobs:
+  shot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Shots
+        working-directory: tools/brainshot
+        run: |
+          npm install --no-audit --no-fund >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node shot.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brain-shots
+          path: tools/brainshot/out/*.png
+          retention-days: 3
+      - name: Publish sample screenshots to branch brain-shots-out (sample data only)
+        run: |
+          mkdir -p /tmp/o && cp tools/brainshot/out/*.png /tmp/o/
+          cd /tmp/o && git init -q -b brain-shots-out && git add . \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "brain sample shots" \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" brain-shots-out

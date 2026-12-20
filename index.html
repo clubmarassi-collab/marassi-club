@@ -7226,42 +7226,57 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
   delete up.wk;await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};try{lg('📲 صورة واتساب اتربطت بإيد '+meName()+' — '+up.t,up.r||'')}catch(_){}closeModal();toast('اتربطت ✓');renderView()}catch(err){a.disabled=false;try{wErr(err)}catch(_){}}});
 
 
-/*BRAIN1 owner-only brain (2026-12-20, owner: «يبقى ليه عقل… يظهر للمالك بس… واقدر أكلمه… ويتكلم بصوت»).
-  Lives inside the hall system, so it works on the owner's phone and every PC with nothing to install. Shows only when signed in as the owner.
-  Read-only on bookings and money: answers from the app's own data; «افتح» opens the normal booking screen where the owner decides as usual.
-  Its actions: check the printer, resend waiting saves, save a competitor hall, and (owner 20/12) prepare a money/booking change:
-  it opens the system's own expense / income / payment / booking-edit window filled in; nothing is saved until the owner presses that window's Save.
-  Voice can't save anything. Free: the browser's own speech (ar-EG). */
+/*BRAIN1 owner-only brain v2 (2026-12-20). Lives inside the main script block, so it reads the app's own data (S, B, EXG, EMP, SUP, ATT…).
+  Owner only. Full-screen «Atelier» dashboard (black, ivory, gold) + chat, typed or by voice (ar-EG, browser speech, free).
+  Read-only on bookings and money, except: it can OPEN the system's own expense / income / payment / booking-edit window filled in;
+  nothing is saved until the owner presses that window's Save. Voice can't save anything. */
 (function(){
-const N=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
 const BRAIN_CHANGES=true;
-const BR={open:false,log:[],call:false,rec:null,speaking:false,pend:[]};
+const N=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
+const AD=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const BR={open:false,log:[],call:false,rec:null,speaking:false,pend:[],anim:true,hist:[],ai:null,aiT:0};
 const own=()=>{try{return !!(S&&S.owner&&!S.readonly)}catch(_){return false}};
 const hallOf=t=>/لامور|lamour/.test(t)?'l':/مراسي|marassi/.test(t)?'m':'';
 const dmy=d=>String(d||'').split('-').reverse().join('/');
 const rest=b=>Math.max(0,Math.round(total(b)-paid(b)));
+const L_=x=>Array.isArray(x)?x:[];
+const _ex=()=>{try{return L_(EXG)}catch(_){return []}},_emp=()=>{try{return L_(EMP)}catch(_){return []}},_sup=()=>{try{return L_(SUP)}catch(_){return []}},_att=()=>{try{return L_(ATT)}catch(_){return []}};
+/* ---------- data ---------- */
 function pending(){const L=[];B.forEach(b=>{if(!b||b.st=='ملغي')return;if(pendOwn(b))L.push({b,t:b.discReq&&!b.freeReq?'طلب خصم '+money(b.discReq):'طلب مجاني/رمزي'});(b.erq||[]).forEach(q=>{if(q&&q.st=='wait')L.push({b,t:'طلب تعديل: '+(q.lab||'')})});(b.rq||[]).forEach(q=>{if(q&&!q.ok)L.push({b,t:'طلب تعديل: '+String(q.t||'').slice(0,50)})})});return L}
 function upcoming(days,h){const T=today(),E=addD(T,days);return B.filter(b=>b&&b.st!='ملغي'&&b.date>=T&&b.date<=E&&(!h||(b.hall||'m')==h)).sort((a,c)=>a.date.localeCompare(c.date))}
-function freeDays(days,h){const T=today(),out=[];for(let i=0;i<=days;i++){const d=addD(T,i),wd=new Date(d+'T12:00:00').getDay();if(wd!=4&&wd!=5)continue;['m','l'].filter(x=>!h||x==h).forEach(x=>{if(!B.some(b=>b&&b.st!='ملغي'&&b.date==d&&(b.hall||'m')==x&&b.per!='d'))out.push({d,h:x})})}return out}
+const booked=(d,h)=>B.some(b=>b&&b.st!='ملغي'&&b.date==d&&(b.hall||'m')==h&&b.per!='d');
+function freeDays(days,h){const T=today(),out=[];for(let i=0;i<=days;i++){const d=addD(T,i),wd=new Date(d+'T12:00:00').getDay();if(wd!=4&&wd!=5)continue;['m','l'].filter(x=>!h||x==h).forEach(x=>{if(!booked(d,x))out.push({d,h:x})})}return out}
 function balances(){return B.filter(b=>b&&b.st=='مبدئي'&&b.date>=today()&&rest(b)>0).sort((a,c)=>a.date.localeCompare(c.date))}
-function attToday(){const T=today();return (typeof ATT!='undefined'?ATT:[]).filter(r=>r&&r.d==T).map(r=>{const e=(typeof EMP!='undefined'?EMP:[]).find(x=>x&&x.id==r.e)||{};return (e.n||'موظف')+': حضور '+(r.in||'—')+(String(r.inBy||'').startsWith('تلقائي')?' (تلقائي)':'')+' · انصراف '+(r.out||'لسه')+(String(r.outBy||'').startsWith('تلقائي')?' (تلقائي)':'')})}
-function homeRep(){const T=today(),wd=new Date(T+'T12:00:00').getDay(),ws=addD(T,-((wd+1)%7)),L=(typeof EXG!='undefined'?EXG:[]).filter(o=>o&&o.cat=='البيت').sort((a,c)=>String(c.d).localeCompare(String(a.d)));
+function inMonth(ym){let s=0;B.forEach(b=>((b&&b.pays)||[]).forEach(p=>{if(String(p.d||'').startsWith(ym))s+=+p.a||0}));return s}
+const monthIn=()=>inMonth(today().slice(0,7));
+function months6(){const out=[],T=today();let y=+T.slice(0,4),m=+T.slice(5,7);for(let i=0;i<6;i++){const ym=y+'-'+String(m).padStart(2,'0');out.unshift({ym,v:inMonth(ym)});m--;if(!m){m=12;y--}}return out}
+function homeRep(){const T=today(),wd=new Date(T+'T12:00:00').getDay(),ws=addD(T,-((wd+1)%7)),L=_ex().filter(o=>o&&o.cat=='البيت').sort((a,c)=>String(c.d).localeCompare(String(a.d)));
  const sum=f=>L.filter(f).reduce((a,o)=>a+(+o.a||0),0),safe=o=>o.fs?'خزنة المكتب':((typeof PAYM!='undefined'&&PAYM[o.mt])||o.mt||'نقدي');
  return {day:sum(o=>o.d==T),week:sum(o=>o.d>=ws&&o.d<=T),month:sum(o=>String(o.d).slice(0,7)==T.slice(0,7)),year:sum(o=>String(o.d).slice(0,4)==T.slice(0,4)),
   rows:L.slice(0,25).map(o=>dmy(o.d)+' · '+(o.i||'—')+' · '+money(+o.a||0)+' · '+safe(o)+' · '+(o.u||'')+(o.no?' · '+o.no:''))}}
-function monthIn(){const m=today().slice(0,7);let s=0;B.forEach(b=>((b&&b.pays)||[]).forEach(p=>{if(String(p.d||'').startsWith(m))s+=+p.a||0}));return s}
-function health(){const r=[];try{const q=(typeof OBX!='undefined'?OBX.filter(o=>o&&o.c!='diag'):[]);r.push(q.length?'⏳ '+q.length+' حركة محفوظة على الجهاز ولسه بتتبعت':'✅ كل الحركات وصلت للسيرفر')}catch(_){}
- r.push(navigator.onLine?'✅ النت شغال على الجهاز ده':'⚠️ الجهاز ده من غير نت (الحفظ شغال على الجهاز)');
- try{if(typeof PRNH!='undefined'&&PRNH.t)r.push(PRNH.down?'⚠️ الطابعة مش بترد من آخر فحص':'✅ الطابعة ردت في آخر فحص');else r.push('ℹ️ الطابعة بتتفحص من كمبيوتر المكتب')}catch(_){}
+/* staff money: same rules as the «الموظفين» screen (monthly salary or per-wedding wage × count, + bonuses; paid = this month's entries except loans) */
+const fM=x=>x.m||String(x.d||'').slice(0,7);
+function staff(e,ym){ym=ym||today().slice(0,7);const T=today(),mb=B.filter(b=>b&&b.st!='ملغي'&&String(b.date||'').slice(0,7)==ym);
+ const nW=all=>{const L=(all?mb:mb.filter(b=>b.date<=T)).filter(b=>!e.h||(b.hall||'m')==e.h);return e.h?L.length:new Set(L.map(b=>b.date)).size};
+ const bon=L_(e.l).filter(x=>x.k=='bon'&&fM(x)==ym).reduce((t,x)=>t+(+x.a||0),0);
+ const due=(e.t=='m'?+e.r||0:(+e.r||0)*(+e.c||1)*nW(false))+bon,end=(e.t=='m'?+e.r||0:(+e.r||0)*(+e.c||1)*nW(true))+bon;
+ const pd=L_(e.l).filter(x=>fM(x)==ym&&!(x.k=='adv'&&(x.loan||e.t=='d'))).reduce((s,x)=>s+(+x.a||0),0);
+ let loan=0;try{loan=loanBal(e)}catch(_){}
+ return {n:e.n||'',t:e.t,due:Math.round(due),end:Math.round(end),paid:Math.round(pd),left:Math.round(due-pd),leftEnd:Math.round(end-pd),loan:Math.round(loan),bon:Math.round(bon)}}
+function staffAll(){return _emp().filter(e=>e&&e.n&&!e.hid).map(e=>staff(e))}
+function supDues(){return _sup().map(s=>{let v=0;try{v=Math.round(sbT(s))}catch(_){}return {n:s.n||'',v}}).filter(x=>x.v>0).sort((a,c)=>c.v-a.v)}
+function attToday(){const T=today();return _att().filter(r=>r&&r.d==T).map(r=>{const e=_emp().find(x=>x&&x.id==r.e)||{};return {n:e.n||'موظف',in:r.in||'—',out:r.out||'',ai:String(r.inBy||'').startsWith('تلقائي'),ao:String(r.outBy||'').startsWith('تلقائي')}})}
+const attTxt=a=>a.n+': حضور '+a.in+(a.ai?' (تلقائي)':'')+' · انصراف '+(a.out||'لسه')+(a.ao?' (تلقائي)':'');
+function health(){const r=[];try{const q=(typeof OBX!='undefined'?OBX.filter(o=>o&&o.c!='diag'):[]);r.push(q.length?{ok:0,t:q.length+' حركة لسه بتتبعت'}:{ok:1,t:'كل الحركات وصلت'})}catch(_){}
+ r.push(navigator.onLine?{ok:1,t:'النت شغال'}:{ok:0,t:'من غير نت — الحفظ على الجهاز'});
+ try{if(typeof PRNH!='undefined'&&PRNH.t)r.push(PRNH.down?{ok:0,t:'الطابعة مش بترد'}:{ok:1,t:'الطابعة شغالة'});else r.push({ok:1,t:'الطابعة بتتفحص من المكتب'})}catch(_){}
  return r}
-const line=b=>esc((b.no||'')+' – '+(b.gn||'')+' · '+HALLS[b.hall||'m'].n+' · '+dmy(b.date));
-const ob=b=>'<button type="button" class="btn btn-s btn-sm" data-brop="'+esc(b.id)+'">افتح</button>';
-function ideas(av){const o=[];if(HALLS.m.p>av*1.15)o.push('مراسي أعلى من متوسط المنافسين بأكتر من 15%: ممكن باقة نهاري أو أيام وسط الأسبوع بسعر أقل');if(HALLS.l.p<av*0.85)o.push('لامور أرخص من المتوسط: ممكن ترفعها شوية في المواسم');if(!o.length)o.push('أسعارك قريبة من متوسط المنافسين');return 'أفكار: '+o.join('، ')}
-const AD=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+/* ---------- who / which booking ---------- */
+function findEmp(t){const E=_emp().filter(e=>e&&e.n);let best=null;E.forEach(e=>{N(e.n).split(/\s+/).filter(w=>w.length>2&&!/^(الاستاذه|استاذه|مدام|ام)$/.test(w)).forEach(w=>{if(t.includes(w)&&(!best||w.length>best.w))best={e,w:w.length}})});return best?best.e:null}
+function findBk(q){const m=AD(q).match(/\b(MC|LM)\s*-?\s*(K?\d{1,4})\b/i);if(m){const r=m[2].toUpperCase(),no=m[1].toUpperCase()+'-'+(r[0]=='K'?'K'+r.slice(1).padStart(3,'0'):r.padStart(4,'0'));return B.find(b=>b&&String(b.no||'').toUpperCase()==no)||null}
+ const t=N(q);const L=B.filter(b=>{if(!b||b.st=='ملغي'||!b.gn)return false;const w=N(b.gn).split(' ')[0];return w.length>2&&t.includes(w)});return L.length==1?L[0]:null}
 const amt=q=>{const m=AD(q).replace(/,/g,'').match(/\d+(?:\.\d+)?/);return m?+m[0]:0};
-function findBk(q){const m=AD(q).match(/\b(MC|LM)\s*-?\s*(K?\d{1,4})\b/i);if(m){const r=m[2].toUpperCase(),no=m[1].toUpperCase()+'-'+(r[0]=='K'?'K'+r.slice(1).padStart(3,'0'):r.padStart(4,'0'));return B.find(b=>b&&String(b.no||'').toUpperCase()==no)||B.find(b=>b&&String(b.no||'').toUpperCase().endsWith(m[2].toUpperCase()))}
- const t=N(q);const L=B.filter(b=>b&&b.st!='ملغي'&&b.gn&&t.includes(N(b.gn).split(' ')[0])&&N(b.gn).split(' ')[0].length>2);return L.length==1?L[0]:null}
-/* a change = the brain only fills the system's own window; the owner checks it and presses that window's own Save (normal receipts, safes, log). */
+/* ---------- changes (open the system's own window; owner presses Save) ---------- */
 function change(q){const t=N(q);if(!/سجل|ضيف|اعمل|عدل|غير|اصرف|صرفت/.test(t))return null;const a=amt(q);
  if(/مصروف|صرفت|اصرف/.test(t))return {k:'exp',a,desc:String(q).replace(/[\d٠-٩.,]+/g,'').replace(/سجل|ضيف|اعمل|مصروف|جنيه|ج\b/g,'').trim().slice(0,60),txt:'مصروف عام '+(a?money(a):'(من غير مبلغ)')};
  if(/ايراد/.test(t))return {k:'oth',a,txt:'إيراد آخر '+(a?money(a):'(من غير مبلغ)')};
@@ -7271,55 +7286,180 @@ function change(q){const t=N(q);if(!/سجل|ضيف|اعمل|عدل|غير|اصر
  return null}
 function fill(sel,vals){let n=0;const iv=setInterval(()=>{const f=document.querySelector(sel);if(f||++n>20){clearInterval(iv);if(!f)return;Object.keys(vals).forEach(k=>{const el=f.elements[k];if(el&&vals[k]!==''&&vals[k]!=null){el.value=vals[k];el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}})}},100)}
 function doChange(c){if(!c||!own())return;BR.open=false;paint();
- try{if(c.k=='exp'){expModal(null);fill('#expf',{a:c.a||'',i:c.desc||''})}
-  else if(c.k=='oth'){othModal(null,'oth');fill('#othf',{a:c.a||''})}
-  else if(c.k=='pay'){payModal(c.b.id);fill('#payf',{amount:c.a||''})}
-  else if(c.k=='edit'){startWiz({},c.b.id)}
+ try{if(c.k=='exp'){expModal(null);fill('#expf',{a:c.a||'',i:c.desc||''})}else if(c.k=='oth'){othModal(null,'oth');fill('#othf',{a:c.a||''})}else if(c.k=='pay'){payModal(c.b.id);fill('#payf',{amount:c.a||''})}else if(c.k=='edit'){startWiz({},c.b.id)}
   lg('🧠 العقل فتح للمالك: '+c.txt,(c.b&&c.b.no)||'');toast('راجع البيانات في الشباك ودوس «حفظ» — مفيش حاجة اتحفظت لسه')}catch(e){toast('مقدرتش أفتح الشباك ده — افتحه من مكانه',true)}}
-function answer(q){const t=N(q),h=hallOf(t);let html='',say='';
- const c=BRAIN_CHANGES?change(q):null;if(c){if(c.k=='none'){say=c.txt;return {html:esc(say),say}}BR.pend.push(c);const ix=BR.pend.length-1;say=c.txt+'. دوس «افتح الشباك متعبي»، وراجعه ودوس حفظ منه. أنا مش بحفظ حاجة لوحدي.';return {html:'<b>التغيير المطلوب:</b> '+esc(c.txt)+'<br><span class="muted">هيتفتح شباك السيستم نفسه متعبي، وانت اللي تراجع وتدوس «حفظ» (إيصال، خزنة، واتساب وطباعة زي العادي). التراجع من نفس الشاشة زي الأول.</span><br><button type="button" class="btn btn-p btn-sm" data-brgo="'+ix+'">افتح الشباك متعبي</button>',say}}
- if(/فاضي|متاح|فاض/.test(t)){const L=freeDays(60,h);say=L.length?'فيه '+L.length+' ليلة خميس وجمعة فاضية في الشهرين الجايين'+(h?' في '+HALLS[h].n:''):'مفيش ليالي خميس وجمعة فاضية في الشهرين الجايين';html=esc(say)+'<br>'+L.slice(0,12).map(x=>esc(wdOf(x.d)+' '+dmy(x.d)+' · '+HALLS[x.h].n)).join('<br>')}
- else if(/جاي|الافراح|اسبوع|بكره|النهارده/.test(t)){const days=/اسبوع/.test(t)?7:/بكره|النهارده/.test(t)?1:14,L=upcoming(days,h);say=L.length?L.length+' فرح في '+(days==1?'النهارده وبكره':days+' يوم')+' الجايين':'مفيش أفراح في الفترة دي';html=esc(say)+'<br>'+L.map(b=>line(b)+' · '+esc(b.st||'')+' '+ob(b)).join('<br>')}
- else if(/باقي|متبقي|مستحق|مبدئي|عليهم/.test(t)){const L=balances(),s=L.reduce((a,b)=>a+rest(b),0);say=L.length+' حجز مبدئي باقي عليهم '+money(s);html=esc(say)+'<br>'+L.slice(0,15).map(b=>line(b)+' · باقي '+esc(money(rest(b)))+' '+ob(b)).join('<br>')}
- else if(/خصم|موافق|مستني|طلب/.test(t)){const L=pending();say=L.length?'فيه '+L.length+' حاجة مستنية قرارك':'مفيش حاجة مستنية قرارك';html=esc(say)+'<br>'+L.map(x=>esc(x.t)+' · '+line(x.b)+' '+ob(x.b)).join('<br>')}
- else if(/حصل|محصل|دخل|ايراد/.test(t)){say='اللي اتحصّل الشهر ده '+money(monthIn());html=esc(say)}
- else if(/طابع|طباع/.test(t)){if(typeof prnHealth=='function'&&/افحص|شوف|جرب|صحي/.test(t)){Promise.resolve(prnHealth(true)).catch(()=>{});say='بفحص الطابعة وبصحّيها دلوقتي، والنتيجة هتظهر فوق';}else say=health().find(x=>/طابع/.test(x))||'';html=esc(say)}
- else if(/ابعت|مزامن|اتبعت/.test(t)){try{obxFlush()}catch(_){}say='بعت الحركات المستنية تاني';html=esc(say)}
- else if(/بيت|صيدل|اكسجين|علاج|دوا/.test(t)){const r=homeRep();say='مصاريف البيت: النهارده '+money(r.day)+'، الأسبوع ده '+money(r.week)+'، الشهر ده '+money(r.month)+'، السنة دي '+money(r.year);html=esc(say)+(r.rows.length?'<br><b>آخر المصاريف:</b><br>'+r.rows.map(esc).join('<br>'):'<br>'+esc('لسه مفيش مصاريف متسجلة على بند «البيت».'))}
- else if(/حضور|انصراف|موظف|نسمه|غاده/.test(t)){const L=attToday();say=L.length?L.join('. '):'مفيش حضور متسجل النهارده لسه';html=L.length?L.map(esc).join('<br>')+'<br>'+esc('التعديل من شاشة الحضور والانصراف زي الأول.'):esc(say)}
- else if(/جهاز|اجهزه|سيستم|عطل|مشكله|حاله/.test(t)){const L=health();say=L.join('. ');html=L.map(esc).join('<br>')}
- else if(/منافس|القاعات|اسعار|سوق|بدرشين|مريوطي/.test(t)){const M=Array.isArray(CFG.mkh)?CFG.mkh:[];if(!M.length){say='لسه مفيش قاعات منافسة متسجلة. أغلب القاعات في البدرشين وطريق المريوطية مش بتنشر أسعارها، فسجّل اللي تعرفه من «ضيف قاعة منافسة».';html=esc(say)}
+/* ---------- understanding: each topic scores the question; the best one answers ---------- */
+const MONEYW=/فلوس|مرتب|مرتبات|قبض|تقبض|تاخد|هتاخد|ليه كام|ليها كام|ليهم|مستحق|مستحقات|سلفه|سلف|يوميه|يوميات|حساب|عليها|عليه|باقي ليه|باقي ليها|اخر الشهر/;
+function route(q){const t=N(q),e=findEmp(t),b=findBk(q),s={};
+ const sw=/موظف|الموظفين|مرتبات|المرتبات|العمال/.test(t);s.staff=(e?2:0)+(MONEYW.test(t)?((e||sw)?3:1):0)+(sw?2:0)+(e&&/كام|قد ايه|باقي ل/.test(t)?2:0);
+ s.att=(/حضور|انصراف|حضر|حضرت|جت|جات|مشيت|روحت|ميعاد|مواعيد|اتاخرت|وصلت/.test(t)?4:0)+(e?1:0);
+ s.home=(/البيت|بيت|صيدل|اكسجين|علاج|دوا/.test(t)?5:0);
+ s.free=(/فاضي|فاضيه|متاح|ينفع نحجز|في ايام/.test(t)?5:0);
+ s.up=(/الجاي|الجايه|الافراح|فرح|اسبوع|بكره|النهارده|الليله/.test(t)?3:0);
+ s.bal=(/باقي|متبقي|عليهم|لسه مدفعش|متاخر|ديون|العملا|العرسان/.test(t)?3:0)+(/مبدئي/.test(t)?3:0)+(e?-3:0);
+ s.pend=(/مستني|مستنيه|موافق|موافقتي|طلب|طلبات|خصم/.test(t)?3:0);
+ s.coll=(/حصلنا|محصل|المحصل|اتحصل|دخل|ايراد|كسبنا|دخلنا/.test(t)?4:0);
+ s.sup=(/مورد|موردين|الموردين|المصور|الدي جي|بوفيه|فراشه/.test(t)?5:0);
+ s.bk=(b?6:0);
+ s.health=(/جهاز|اجهزه|طابع|طباع|عطل|مشكله|النت|واقع/.test(t)?4:0);
+ s.mkt=(/منافس|المنافسين|القاعات|اسعار|سوق|بدرشين|مريوطي/.test(t)?5:0);
+ let k='help',v=2;Object.keys(s).forEach(x=>{if(s[x]>v){v=s[x];k=x}});return {k,t,e,b}}
+const ob=b=>'<button type="button" class="bz-mini" data-brop="'+esc(b.id)+'">افتح</button>';
+const line=b=>esc((b.no||'')+' – '+(b.gn||'')+' · '+HALLS[b.hall||'m'].n+' · '+dmy(b.date));
+function ideas(av){const o=[];if(HALLS.m.p>av*1.15)o.push('مراسي أعلى من متوسط المنافسين بأكتر من 15%: ممكن باقة نهاري أو أيام وسط الأسبوع بسعر أقل');if(HALLS.l.p<av*0.85)o.push('لامور أرخص من المتوسط: ممكن ترفعها شوية في المواسم');if(!o.length)o.push('أسعارك قريبة من متوسط المنافسين');return 'أفكار: '+o.join('، ')}
+function answer(q){const c=BRAIN_CHANGES?change(q):null;
+ if(c){if(c.k=='none')return {html:esc(c.txt),say:c.txt};BR.pend.push(c);const ix=BR.pend.length-1,say=c.txt+'. دوس «افتح الشباك متعبي»، وراجعه ودوس حفظ منه. أنا مش بحفظ حاجة لوحدي.';
+  return {html:'<b>التغيير المطلوب:</b> '+esc(c.txt)+'<br><span class="bz-sub">هيتفتح شباك السيستم نفسه متعبي، وانت اللي تراجع وتدوس «حفظ».</span><br><button type="button" class="bz-btn" data-brgo="'+ix+'">افتح الشباك متعبي</button>',say}}
+ const r=route(q),h=hallOf(r.t);let html='',say='';
+ if(r.k=='staff'){const L=r.e?[staff(r.e)]:staffAll();if(!L.length){say='مفيش موظفين متسجلين';html=esc(say)}else{
+   say=L.map(x=>x.n+': '+(x.t=='m'?'مرتبها '+money(x.end):'يوميتها لحد النهارده '+money(x.due)+' ولآخر الشهر '+money(x.end))+'، اتصرف لها '+money(x.paid)+'، والباقي لآخر الشهر '+money(Math.max(0,x.leftEnd))+(x.loan>0?'، وعليها سلفة '+money(x.loan):'')).join('. ');
+   html=L.map(x=>'<div class="bz-row"><b>'+esc(x.n)+'</b><span>المستحق لحد النهارده '+esc(money(x.due))+'</span><span>آخر الشهر '+esc(money(x.end))+'</span><span>اتصرف '+esc(money(x.paid))+'</span><span class="bz-gold">الباقي '+esc(money(Math.max(0,x.leftEnd)))+'</span>'+(x.loan>0?'<span>سلفة '+esc(money(x.loan))+'</span>':'')+'</div>').join('')}}
+ else if(r.k=='att'){const L=attToday().filter(a=>!r.e||N(a.n).includes(N(r.e.n).split(' ')[0]));say=L.length?L.map(attTxt).join('. '):'مفيش حضور متسجل النهارده لسه';html=L.length?L.map(a=>esc(attTxt(a))).join('<br>'):esc(say)}
+ else if(r.k=='home'){const x=homeRep();say='مصاريف البيت: النهارده '+money(x.day)+'، الأسبوع ده '+money(x.week)+'، الشهر ده '+money(x.month)+'، السنة دي '+money(x.year);html=esc(say)+(x.rows.length?'<br><b>آخر المصاريف:</b><br>'+x.rows.map(esc).join('<br>'):'<br>'+esc('لسه مفيش مصاريف متسجلة على بند «البيت».'))}
+ else if(r.k=='free'){const L=freeDays(60,h);say=L.length?'فيه '+L.length+' ليلة خميس وجمعة فاضية في الشهرين الجايين'+(h?' في '+HALLS[h].n:''):'مفيش ليالي خميس وجمعة فاضية في الشهرين الجايين';html=esc(say)+'<br>'+L.slice(0,12).map(x=>esc(wdOf(x.d)+' '+dmy(x.d)+' · '+HALLS[x.h].n)).join('<br>')}
+ else if(r.k=='up'){const days=/اسبوع/.test(r.t)?7:/بكره|النهارده|الليله/.test(r.t)?1:14,L=upcoming(days,h);say=L.length?L.length+' فرح في '+(days==1?'النهارده وبكره':days+' يوم')+' الجايين':'مفيش أفراح في الفترة دي';html=esc(say)+'<br>'+L.map(b=>line(b)+' · '+esc(b.st||'')+' '+ob(b)).join('<br>')}
+ else if(r.k=='bal'){const L=balances(),s=L.reduce((a,b)=>a+rest(b),0);say=L.length+' حجز مبدئي باقي عليهم '+money(s);html=esc(say)+'<br>'+L.slice(0,15).map(b=>line(b)+' · باقي '+esc(money(rest(b)))+' '+ob(b)).join('<br>')}
+ else if(r.k=='pend'){const L=pending();say=L.length?'فيه '+L.length+' حاجة مستنية قرارك':'مفيش حاجة مستنية قرارك';html=esc(say)+'<br>'+L.map(x=>esc(x.t)+' · '+line(x.b)+' '+ob(x.b)).join('<br>')}
+ else if(r.k=='coll'){say='اللي اتحصّل الشهر ده '+money(monthIn());html=esc(say)}
+ else if(r.k=='sup'){const L=supDues(),s=L.reduce((a,x)=>a+x.v,0);say=L.length?'الموردين ليهم '+money(s)+' عند '+L.length+' مورد':'مفيش فلوس مستحقة للموردين دلوقتي';html=esc(say)+'<br>'+L.slice(0,12).map(x=>esc(x.n+' · '+money(x.v))).join('<br>')}
+ else if(r.k=='bk'){const b=r.b;say='حجز '+(b.no||'')+' – '+(b.gn||'')+': '+HALLS[b.hall||'m'].n+' يوم '+dmy(b.date)+'، الإجمالي '+money(Math.round(total(b)))+'، المدفوع '+money(Math.round(paid(b)))+'، الباقي '+money(rest(b))+'، والحالة '+(b.st||'')+(pendOwn(b)?'، ومستني موافقتك':'');html=esc(say)+' '+ob(b)}
+ else if(r.k=='health'){if(typeof prnHealth=='function'&&/طابع|طباع/.test(r.t)&&/افحص|شوف|جرب|صحي/.test(r.t)){Promise.resolve(prnHealth(true)).catch(()=>{});say='بفحص الطابعة وبصحّيها دلوقتي'}else say=health().map(x=>x.t).join('، ');html=esc(say)}
+ else if(r.k=='mkt'){const M=Array.isArray(CFG.mkh)?CFG.mkh:[];if(!M.length){say='لسه مفيش قاعات منافسة متسجلة. أغلب القاعات في البدرشين وطريق المريوطية مش بتنشر أسعارها، فسجّل اللي تعرفه من «ضيف قاعة منافسة».';html=esc(say)}
   else{const pr=M.filter(x=>+x.p>0),av=pr.length?Math.round(pr.reduce((a,x)=>a+(+x.p),0)/pr.length):0;say=M.length+' قاعة منافسة متسجلة'+(av?'، ومتوسط أسعارهم '+money(av):'');html=esc(say)+'<br>'+M.map(x=>esc(x.n+' · '+(x.a||'')+' · '+(+x.p?money(+x.p):'مفيش سعر معروف')+(x.s?' · المصدر: '+x.s:'')+(x.d?' · '+dmy(x.d):''))).join('<br>')+(av?'<br>'+esc(ideas(av)):'')}}
- else{say='أقدر أقولك: الأيام الفاضية، الأفراح الجاية، الفلوس الباقية على المبدئي، اللي مستني موافقتك، المحصّل الشهر ده، مصاريف البيت، حضور الموظفين، حالة الأجهزة والطابعة، والقاعات المنافسة.';html=esc(say)}
- return {html,say}}
+ else{say='اسألني عن: فلوس أي موظفة آخر الشهر، الأيام الفاضية، الأفراح الجاية، الفلوس الباقية على المبدئي، أي حجز برقمه، اللي مستني موافقتك، المحصّل، مصاريف البيت، الموردين، الحضور، الأجهزة، أو المنافسين.';html=esc(say)}
+ return {html,say,k:r.k}}
+/* ---------- real AI (free, private): a local model (Ollama) on the owner PC, fed the live numbers below. Elsewhere (phone) the rules answer. ---------- */
+const SYS='انت «العقل» بتاع قاعتي Marassi Club و Lamour، مساعد ذكي للمالك. رد بالمصري، جمل قصيرة وواضحة، ومن البيانات اللي تحت بس. لو المعلومة مش موجودة قول إنها مش موجودة، وما تخترعش أرقام أبدًا. المبالغ بالجنيه. لو فيه عطل في البيانات اشرحه ببساطة وقول الحل. لو طلب تسجيل أو تعديل فلوس أو حجز قوله يقولها كده: «سجل مصروف ...» أو «سجل دفعة ... على حجز MC-...» عشان يتفتحله الشباك ويأكد بنفسه.';
+function aiCtx(){const T=today(),st=staffAll(),bal=balances(),up=upcoming(14),hr=homeRep(),sd=supDues(),P=pending(),M=months6(),fr=freeDays(45);let err=[];try{err=JSON.parse(localStorage.getItem('mc2err')||'[]').slice(-5).map(x=>x[1])}catch(_){}
+ return ['النهارده '+T+' ('+wdOf(T)+')','القاعات: '+['m','l'].map(h=>HALLS[h].n+' سعرها '+HALLS[h].p).join('، '),
+ 'الحالة: '+health().map(x=>x.t).join('، '),'مستني قرار المالك: '+(P.map(x=>x.t+' — '+(x.b.no||'')+' '+(x.b.gn||'')).join('؛ ')||'مفيش'),
+ 'الموظفين (الشهر ده): '+(st.map(x=>x.n+': مستحق لحد النهارده '+x.due+'، آخر الشهر '+x.end+'، اتصرف '+x.paid+'، باقي لآخر الشهر '+Math.max(0,x.leftEnd)+(x.loan?'، سلفة '+x.loan:'')).join('؛ ')||'مفيش'),
+ 'حضور النهارده: '+(attToday().map(attTxt).join('؛ ')||'مفيش'),
+ 'حجوزات مبدئي عليها فلوس: '+(bal.slice(0,15).map(b=>(b.no||'')+' '+(b.gn||'')+' '+HALLS[b.hall||'m'].n+' '+b.date+' باقي '+rest(b)).join('؛ ')||'مفيش'),
+ 'أفراح ١٤ يوم: '+(up.map(b=>(b.no||'')+' '+(b.gn||'')+' '+HALLS[b.hall||'m'].n+' '+b.date+' '+(b.st||'')+' باقي '+rest(b)).join('؛ ')||'مفيش'),
+ 'ليالي خميس وجمعة فاضية: '+(fr.slice(0,12).map(x=>x.d+' '+HALLS[x.h].n).join('، ')||'مفيش'),
+ 'المحصّل بالشهور: '+M.map(x=>x.ym+'='+x.v).join('، '),
+ 'مصاريف البيت: النهارده '+hr.day+'، الأسبوع '+hr.week+'، الشهر '+hr.month+'، السنة '+hr.year,
+ 'مستحقات الموردين: '+(sd.slice(0,10).map(x=>x.n+' '+x.v).join('، ')||'مفيش'),
+ 'آخر أخطاء على الجهاز: '+(err.join(' | ')||'مفيش')].join('\n').slice(0,6000)}
+async function aiAsk(q){try{if(BR.ai===false&&Date.now()-BR.aiT<10*60e3)return null;if(typeof DESK=='undefined'||!DESK||!DESK.childProcess||!DESK.fs||!/Windows/i.test(navigator.userAgent))return null;
+ const body={model:'__MODEL__',stream:false,options:{temperature:0.2,num_ctx:4096},messages:[{role:'system',content:SYS+'\n\nالبيانات:\n'+aiCtx()}].concat(BR.hist.slice(-4),[{role:'user',content:String(q)}])};
+ const dir='~/Downloads/Marassi Club/ai';await DESK.fs.mkdir(dir,{recursive:true}).catch(()=>{});await DESK.fs.writeFile(dir+'/q.json',btoa(unescape(encodeURIComponent(JSON.stringify(body)))),'base64');
+ const ps="$ErrorActionPreference='Stop'\n$d=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\ai'\n$m='qwen2.5:3b';$mf=Join-Path $d 'model.txt';if(Test-Path $mf){$m=(Get-Content $mf -Raw).Trim()}\n$j=[IO.File]::ReadAllText((Join-Path $d 'q.json'),[Text.Encoding]::UTF8).Replace('__MODEL__',$m)\n$b=[Text.Encoding]::UTF8.GetBytes($j)\ntry{$r=Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body $b -TimeoutSec 150;'AIOK '+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$r.message.content))}catch{'AIERR '+$_.Exception.Message}";
+ const o=await psRun(ps,160000);const out=String(o&&o.stdout||'').trim(),m=/AIOK (\S+)/.exec(out);if(!m){BR.ai=false;BR.aiT=Date.now();return null}
+ BR.ai=true;const a=decodeURIComponent(escape(atob(m[1]))).trim();BR.hist.push({role:'user',content:String(q)},{role:'assistant',content:a});BR.hist=BR.hist.slice(-8);return a}catch(_){BR.ai=false;BR.aiT=Date.now();return null}}
+/* ---------- voice ---------- */
 function speak(s){try{if(!s||!window.speechSynthesis)return Promise.resolve();return new Promise(r=>{const u=new SpeechSynthesisUtterance(s);u.lang='ar-EG';const v=speechSynthesis.getVoices().find(x=>/^ar/i.test(x.lang));if(v)u.voice=v;u.onend=r;u.onerror=r;speechSynthesis.speak(u)})}catch(_){return Promise.resolve()}}
 function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('الجهاز ده مش بيسمع الكلام — اكتب سؤالك',true);BR.call=false;paint();return}
  const r=new SR();r.lang='ar-EG';r.interimResults=false;r.maxAlternatives=1;BR.rec=r;
  r.onresult=e=>{try{qa(e.results[0][0].transcript,true)}catch(_){}};r.onerror=()=>{};r.onend=()=>{BR.rec=null;if(BR.call&&!BR.speaking)setTimeout(()=>{if(BR.call&&!BR.rec&&!BR.speaking)listen()},400)};try{r.start()}catch(_){}}
-async function qa(q,voice){if(!q||!String(q).trim())return;const a=answer(q);BR.log.push({q:String(q),a:a.html});BR.log=BR.log.slice(-20);paint();
- if(voice||BR.call){BR.speaking=true;try{BR.rec&&BR.rec.stop()}catch(_){}await speak(a.say);BR.speaking=false;if(BR.call)listen()}}
-function paint(){let el=document.getElementById('brain');if(!own()||!BR.open){if(el)el.remove();return}
- if(!el){el=document.createElement('div');el.id='brain';el.style.cssText='position:fixed;left:8px;right:8px;bottom:70px;max-height:75vh;overflow:auto;z-index:9997;background:#fffdf7;color:#1b1712;border:1px solid rgba(212,175,55,.8);border-radius:14px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.35)';document.body.appendChild(el)}
- const P=pending(),bal=balances(),up=upcoming(7);
- el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b>🧠 العقل — للمالك بس</b><button type="button" class="btn btn-s btn-sm" data-br="x">قفل</button></div>'
- +'<div class="small" style="margin:8px 0">'+health().map(esc).join('<br>')+'</div>'
- +'<div class="small"><b>محتاج قرارك:</b> '+(P.length?P.length+' · '+P.slice(0,3).map(x=>esc(x.t)+' ('+esc(x.b.no||'')+') '+ob(x.b)).join(' · '):'مفيش')+'</div>'
- +'<div class="small"><b>أفراح الأسبوع:</b> '+up.length+' · <b>مبدئي عليه فلوس:</b> '+bal.length+' ('+esc(money(bal.reduce((a,b)=>a+rest(b),0)))+') · <b>المحصّل الشهر ده:</b> '+esc(money(monthIn()))+'</div>'
- +(()=>{const r=homeRep();return '<div class="small"><b>🏠 البيت:</b> النهارده '+esc(money(r.day))+' · الأسبوع '+esc(money(r.week))+' · الشهر '+esc(money(r.month))+' · السنة '+esc(money(r.year))+'</div>'})()+(attToday().length?'<div class="small"><b>الحضور النهارده:</b> '+attToday().map(esc).join(' · ')+'</div>':'')+'<div style="margin:10px 0;max-height:34vh;overflow:auto">'+BR.log.map(x=>'<div class="small" style="margin:6px 0"><b>انت:</b> '+esc(x.q)+'<br>'+x.a+'</div>').join('')+'</div>'
- +'<form id="brf" style="display:flex;gap:6px"><input class="in" name="q" placeholder="اسأل: الأيام الفاضية في لامور؟" style="flex:1"><button class="btn btn-p btn-sm">اسأل</button><button type="button" class="btn btn-s btn-sm" data-br="call">'+(BR.call?'⏹️ وقف الكلام':'🎙️ كلّمني')+'</button></form>'
- +'<details class="small" style="margin-top:8px"><summary>ضيف قاعة منافسة</summary><form id="brm" style="display:grid;gap:4px;margin-top:6px"><input class="in" name="n" placeholder="اسم القاعة"><input class="in" name="a" placeholder="المكان (البدرشين / المريوطية)"><input class="in" name="p" type="number" placeholder="السعر لو معروف"><input class="in" name="s" placeholder="المصدر (صفحة / اتصال)"><button class="btn btn-s btn-sm">حفظ</button></form></details>'}
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-br],[data-brop],[data-brgo]');if(!a||!own())return;e.preventDefault();
+async function qa(q,voice){if(!q||!String(q).trim())return;const a=answer(q),it={q:String(q),a:a.html,think:false};BR.log.push(it);BR.log=BR.log.slice(-20);
+ let say=a.say;const ch=a.html.includes('data-brgo');if(!ch&&typeof DESK!='undefined'&&DESK&&DESK.childProcess&&!(BR.ai===false&&Date.now()-BR.aiT<10*60e3)){it.think=true;paintChat();const t=await aiAsk(q);it.think=false;if(t){it.ai=t;say=t}}
+ paintChat();if(voice||BR.call){BR.speaking=true;try{BR.rec&&BR.rec.stop()}catch(_){}const o=document.querySelector('#brain .bz-orb');o&&o.classList.add('talk');await speak(say);o&&o.classList.remove('talk');BR.speaking=false;if(BR.call)listen()}}
+/* ---------- look: «Atelier» black / ivory / gold ---------- */
+const CSS=`#brain{position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:#F4F1EB;font-family:Alexandria,Tajawal,system-ui,sans-serif;
+background:radial-gradient(1200px 600px at 85% -10%,rgba(201,164,92,.22),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(201,164,92,.12),transparent 60%),linear-gradient(160deg,#16130F,#0B0907 60%,#120F0B);animation:bzIn .35s ease}
+@keyframes bzIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+#brain *{box-sizing:border-box}#brain .bz-wrap{max-width:1380px;margin:0 auto;padding:22px 26px 40px}
+#brain .bz-top{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid rgba(201,164,92,.35);padding-bottom:14px}
+#brain .bz-mark{display:flex;align-items:center;gap:14px}#brain .bz-orb{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:radial-gradient(circle at 35% 30%,#F3DFA8,#C9A45C 45%,#7A5A1E);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 0 32px rgba(201,164,92,.45)}
+#brain h1{font-family:Amiri,"Cormorant Garamond","Times New Roman",serif;font-size:30px;margin:0;letter-spacing:.5px;background:linear-gradient(90deg,#F3DFA8,#C9A45C 60%,#E2C68C);-webkit-background-clip:text;background-clip:text;color:transparent}
+#brain .bz-sub{color:#B8AE9C;font-size:13px}#brain .bz-x{background:transparent;border:1px solid rgba(201,164,92,.6);color:#E2C68C;border-radius:999px;padding:8px 18px;cursor:pointer;font:inherit}
+#brain .bz-pills{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}#brain .bz-pill{font-size:12.5px;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+#brain .bz-pill i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:7px;background:#5DBB7A;box-shadow:0 0 10px #5DBB7A}#brain .bz-pill.bad i{background:#E0715F;box-shadow:0 0 10px #E0715F}
+#brain .bz-grid{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-top:16px}#brain .bz-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+#brain .bz-card{position:relative;border-radius:20px;padding:18px 20px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(201,164,92,.28);box-shadow:0 20px 50px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+#brain .bz-card:before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,transparent,#C9A45C,transparent);opacity:.7}
+#brain .bz-k{font-size:12.5px;color:#B8AE9C;letter-spacing:.3px}#brain .bz-v{font-family:Amiri,"Cormorant Garamond",serif;font-size:36px;line-height:1.15;margin-top:6px;color:#F4F1EB}#brain .bz-v small{font-size:15px;color:#C9A45C;margin-inline-start:6px}
+#brain .bz-h{font-family:Amiri,"Cormorant Garamond",serif;font-size:21px;color:#E2C68C;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline}
+#brain .bz-cal{display:grid;grid-template-columns:80px repeat(14,1fr);gap:5px;align-items:center;font-size:11.5px}
+#brain .bz-d{height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;color:#8F8676}#brain .bz-d.we{border-color:rgba(201,164,92,.55);color:#E2C68C}
+#brain .bz-d.bk{background:linear-gradient(180deg,#E2C68C,#C9A45C);border-color:#C9A45C;color:#16130F;font-weight:700;box-shadow:0 6px 18px -8px rgba(201,164,92,.8)}#brain .bz-hd{color:#B8AE9C;text-align:center}
+#brain .bz-bars{display:flex;align-items:flex-end;gap:12px;height:150px;padding-top:8px}#brain .bz-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+#brain .bz-bar b{width:100%;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#F3DFA8,#C9A45C 55%,#7A5A1E);transform-origin:bottom;animation:bzGrow .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bzGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}#brain .bz-bar span{font-size:11px;color:#B8AE9C}#brain .bz-bar em{font-style:normal;font-size:11px;color:#E2C68C}
+#brain .bz-list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}#brain .bz-row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);font-size:13.5px}
+#brain .bz-gold{color:#E2C68C;font-weight:600}#brain .bz-mini,#brain .bz-btn{border:1px solid rgba(201,164,92,.7);background:transparent;color:#E2C68C;border-radius:999px;padding:3px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+#brain .bz-btn{background:linear-gradient(180deg,#E2C68C,#C9A45C);color:#16130F;font-weight:700;padding:7px 16px;margin-top:8px}
+#brain .bz-chat{display:flex;flex-direction:column;height:100%;min-height:520px}#brain .bz-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 10px;max-height:52vh}
+#brain .bz-q{align-self:flex-start;background:rgba(201,164,92,.16);border:1px solid rgba(201,164,92,.35);padding:8px 12px;border-radius:14px 14px 14px 4px;font-size:14px}
+#brain .bz-a{align-self:flex-end;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);padding:10px 13px;border-radius:14px 14px 4px 14px;font-size:14px;line-height:1.75;max-width:100%}
+#brain form{display:flex;gap:8px;margin-top:10px}#brain input{flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid rgba(201,164,92,.4);border-radius:14px;color:#F4F1EB;padding:12px 14px;font:inherit}
+#brain .bz-mic{width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;font-size:22px;background:radial-gradient(circle at 35% 30%,#F3DFA8,#C9A45C 50%,#7A5A1E);box-shadow:0 0 24px rgba(201,164,92,.5)}
+#brain .bz-ai{line-height:1.85}#brain .bz-think i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:#C9A45C;animation:bzDot 1s infinite}#brain .bz-think i:nth-child(2){animation-delay:.15s}#brain .bz-think i:nth-child(3){animation-delay:.3s}@keyframes bzDot{50%{opacity:.2;transform:translateY(-3px)}}
+#brain .bz-orb.talk{animation:bzPulse 1s infinite}
+#brain .bz-mic.on{animation:bzPulse 1.3s infinite}@keyframes bzPulse{0%{box-shadow:0 0 0 0 rgba(201,164,92,.7)}100%{box-shadow:0 0 0 22px rgba(201,164,92,0)}}
+#brain .bz-send{border:0;border-radius:14px;padding:0 18px;background:linear-gradient(180deg,#E2C68C,#C9A45C);color:#16130F;font:inherit;font-weight:700;cursor:pointer}
+#brain .bz-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#brain .bz-chip{font-size:12px;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:4px 10px;background:transparent;color:#D9D0BF;cursor:pointer;font-family:inherit}
+#brain details{margin-top:10px;font-size:13px;color:#B8AE9C}#brain details form{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#brain .bz-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
+#brain .bz-area{width:100%;height:190px;display:block}#brain .bz-line{stroke-dasharray:1;stroke-dashoffset:1;animation:bzDraw 1.6s cubic-bezier(.3,.7,.2,1) forwards}@keyframes bzDraw{to{stroke-dashoffset:0}}#brain .bz-fill{opacity:0;animation:bzFade 1.2s .6s forwards}@keyframes bzFade{to{opacity:1}}#brain .bz-dot{opacity:0;animation:bzFade .4s forwards}
+#brain .bz-rings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}#brain .bz-ring svg{width:100%;max-width:130px}#brain .bz-arc{animation:bzArc 1.6s .2s cubic-bezier(.3,.7,.2,1) forwards}@keyframes bzArc{to{stroke-dashoffset:var(--to)}}
+#bzbg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}#brain .bz-wrap{position:relative;z-index:1}#brain .bz-card{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#brainbtn{position:fixed;left:14px;bottom:80px;z-index:9996;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;font-size:27px;background:radial-gradient(circle at 35% 30%,#F3DFA8,#C9A45C 45%,#7A5A1E);box-shadow:0 0 0 2px #16130F,0 0 0 3px rgba(201,164,92,.8),0 10px 30px rgba(0,0,0,.45);animation:bzGlow 3s ease-in-out infinite}
+@keyframes bzGlow{50%{box-shadow:0 0 0 2px #16130F,0 0 0 3px rgba(201,164,92,.8),0 0 34px rgba(201,164,92,.75)}}
+@media (max-width:900px){#brain .bz-wrap{padding:14px 12px 30px}#brain .bz-grid,#brain .bz-3{grid-template-columns:1fr}#brain .bz-kpis{grid-template-columns:1fr 1fr}#brain .bz-v{font-size:28px}#brain h1{font-size:24px}
+#brain .bz-cal{grid-template-columns:54px repeat(14,minmax(16px,1fr));gap:3px;font-size:10px}#brain .bz-d{height:28px;border-radius:7px}#brain .bz-chat{min-height:0;order:-1}#brain .bz-grid{display:flex;flex-direction:column}#brain .bz-log{max-height:46vh}}`;
+function css(){if(document.getElementById('bzcss'))return;const s=document.createElement('style');s.id='bzcss';s.textContent=CSS;document.head.appendChild(s)}
+const K=(k,v,sub)=>'<div class="bz-card"><div class="bz-k">'+k+'</div><div class="bz-v" data-cnt="'+(+v||0)+'">'+esc(ntM(+v||0))+'<small>ج</small></div>'+(sub?'<div class="bz-sub">'+sub+'</div>':'')+'</div>';
+const Kn=(k,v,sub)=>'<div class="bz-card"><div class="bz-k">'+k+'</div><div class="bz-v" data-cnt="'+(+v||0)+'">'+esc(String(+v||0))+'</div>'+(sub?'<div class="bz-sub">'+sub+'</div>':'')+'</div>';
+function cal(){const T=today(),D=[...Array(14)].map((_,i)=>addD(T,i));const wd=d=>new Date(d+'T12:00:00').getDay();
+ const head='<div></div>'+D.map(d=>'<div class="bz-hd">'+esc(String(+d.slice(8,10)))+'</div>').join('');
+ const row=h=>'<div class="bz-hd" style="text-align:start">'+esc(HALLS[h].n)+'</div>'+D.map(d=>{const bk=booked(d,h),we=wd(d)==4||wd(d)==5;return '<div class="bz-d'+(bk?' bk':we?' we':'')+'" title="'+esc(dmy(d))+'">'+(bk?'●':we?'○':'·')+'</div>'}).join('');
+ return '<div class="bz-cal">'+head+row('m')+row('l')+'</div><div class="bz-sub" style="margin-top:8px">● محجوز · ○ خميس/جمعة فاضي</div>'}
+function bars(){const M=months6(),mx=Math.max(1,...M.map(x=>x.v)),W=600,H=170,P=18,n=M.length,X=i=>P+i*(W-2*P)/(n-1),Y=v=>H-24-(v/mx)*(H-50);
+ const mn=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+ let d='';M.forEach((x,i)=>{const px=X(i),py=Y(x.v);if(!i)d='M'+px+' '+py;else{const qx=X(i-1),qy=Y(M[i-1].v),cx=(qx+px)/2;d+=' C'+cx+' '+qy+' '+cx+' '+py+' '+px+' '+py}});
+ const area=d+' L'+X(n-1)+' '+(H-24)+' L'+X(0)+' '+(H-24)+' Z';
+ return '<svg viewBox="0 0 '+W+' '+H+'" class="bz-area" preserveAspectRatio="none"><defs><linearGradient id="bzg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2C68C" stop-opacity=".55"/><stop offset="1" stop-color="#C9A45C" stop-opacity="0"/></linearGradient></defs>'
+ +[0,1,2,3].map(k=>'<line x1="'+P+'" x2="'+(W-P)+'" y1="'+(26+k*(H-50)/3)+'" y2="'+(26+k*(H-50)/3)+'" stroke="rgba(255,255,255,.07)"/>').join('')
+ +'<path d="'+area+'" fill="url(#bzg)" class="bz-fill"/><path d="'+d+'" fill="none" stroke="#E2C68C" stroke-width="3" class="bz-line" pathLength="1"/>'
+ +M.map((x,i)=>'<circle cx="'+X(i)+'" cy="'+Y(x.v)+'" r="4.5" fill="#16130F" stroke="#F3DFA8" stroke-width="2" class="bz-dot" style="animation-delay:'+(0.9+i*.08)+'s"/><text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle" fill="#B8AE9C" font-size="12">'+mn[+x.ym.slice(5,7)-1]+'</text><text x="'+X(i)+'" y="'+(Y(x.v)-10)+'" text-anchor="middle" fill="#E2C68C" font-size="11">'+(x.v>=1000?Math.round(x.v/1000)+'K':x.v)+'</text>').join('')+'</svg>'}
+function occ(h,days){const T=today();let all=0,bk=0;for(let i=0;i<=days;i++){const d=addD(T,i),w=new Date(d+'T12:00:00').getDay();if(w!=4&&w!=5)continue;all++;if(booked(d,h))bk++}return all?bk/all:0}
+function ring(p,label,sub){const r=46,c=2*Math.PI*r;return '<div class="bz-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="'+r+'" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/><circle cx="60" cy="60" r="'+r+'" fill="none" stroke="url(#bzr)" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+c+'" style="--to:'+(c*(1-p))+'" class="bz-arc" transform="rotate(-90 60 60)"/><defs><linearGradient id="bzr"><stop offset="0" stop-color="#F3DFA8"/><stop offset="1" stop-color="#C9A45C"/></linearGradient></defs><text x="60" y="66" text-anchor="middle" fill="#F4F1EB" font-size="22" font-family="Amiri,serif">'+Math.round(p*100)+'%</text></svg><div class="bz-k">'+label+'</div><div class="bz-sub">'+sub+'</div></div>'}
+/* geometric animated background: drifting gold nodes joined by fine lines (light on phones, pauses when closed or hidden) */
+function bg(){const cv=document.getElementById('bzbg');if(!cv)return;const g=cv.getContext('2d'),mob=innerWidth<700,Nn=mob?22:46,pts=[...Array(Nn)].map(()=>({x:Math.random(),y:Math.random(),vx:(Math.random()-.5)*.00045,vy:(Math.random()-.5)*.00045}));
+ const fit=()=>{cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio};fit();addEventListener('resize',fit);
+ const step=()=>{if(!BR.open||!cv.isConnected)return;if(!document.hidden){const W=cv.width,H=cv.height,dl=(mob?120:160)*devicePixelRatio;g.clearRect(0,0,W,H);
+  pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>1)p.vx*=-1;if(p.y<0||p.y>1)p.vy*=-1});
+  for(let i=0;i<Nn;i++){const a=pts[i];for(let j=i+1;j<Nn;j++){const b=pts[j],dx=(a.x-b.x)*W,dy=(a.y-b.y)*H,d=Math.hypot(dx,dy);if(d<dl){g.strokeStyle='rgba(201,164,92,'+(0.22*(1-d/dl))+')';g.lineWidth=devicePixelRatio;g.beginPath();g.moveTo(a.x*W,a.y*H);g.lineTo(b.x*W,b.y*H);g.stroke()}}
+   g.fillStyle='rgba(226,198,140,.55)';g.beginPath();g.arc(a.x*W,a.y*H,1.6*devicePixelRatio,0,7);g.fill()}}requestAnimationFrame(step)};requestAnimationFrame(step)}
+function paintChat(){const el=document.getElementById('bzlog');if(!el)return paint();el.innerHTML=(BR.log.length?BR.log.map(x=>'<div class="bz-q">'+esc(x.q)+'</div><div class="bz-a">'+(x.think?'<span class="bz-think"><i></i><i></i><i></i></span> بيفكّر…':x.ai?'<div class="bz-ai">✦ '+esc(x.ai).replace(/\n/g,'<br>')+'</div><details><summary>الأرقام</summary>'+x.a+'</details>':x.a)+'</div>').join(''):'<div class="bz-a">أهلًا 👋 اسألني بالكلام أو بالكتابة عن أي حاجة في القاعتين.</div>');el.scrollTop=el.scrollHeight}
+function paint(){let el=document.getElementById('brain');if(!own()||!BR.open){if(el)el.remove();return}css();
+ if(!el){el=document.createElement('div');el.id='brain';el.innerHTML='<canvas id="bzbg"></canvas><div id="bzc"></div>';document.body.appendChild(el);BR.anim=true;BR.sig=''}
+ const P=pending(),bal=balances(),up=upcoming(7),hr=homeRep(),st=staffAll(),sd=supDues(),at=attToday(),H=health();
+ const now=new Date(),hh=+new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hourCycle:'h23'}).format(now);
+ const sig=JSON.stringify([P.length,bal.map(x=>x.id+rest(x)),up.length,hr,st,sd,at,H,monthIn()]);if(sig==BR.sig&&!BR.anim)return;BR.sig=sig;
+ el.querySelector('#bzc').innerHTML='<div class="bz-wrap"><div class="bz-top"><div class="bz-mark"><div class="bz-orb">🧠</div><div><h1>العقل</h1><div class="bz-sub">'+(BR.ai?'✦ ذكاء اصطناعي على جهازك · ':'')+(hh<12?'صباح الخير':'مساء الخير')+' · '+esc(new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}))+' · Marassi Club & Lamour</div></div></div><button type="button" class="bz-x" data-br="x">قفل ✕</button></div>'
+ +'<div class="bz-pills">'+H.map(x=>'<span class="bz-pill'+(x.ok?'':' bad')+'"><i></i>'+esc(x.t)+'</span>').join('')+(P.length?'<span class="bz-pill bad"><i></i>'+P.length+' مستني قرارك</span>':'<span class="bz-pill"><i></i>مفيش حاجة مستنياك</span>')+'</div>'
+ +'<div class="bz-grid"><div><div class="bz-kpis">'+K('المحصّل الشهر ده',monthIn())+K('باقي على المبدئي',bal.reduce((a,b)=>a+rest(b),0),bal.length+' حجز')+Kn('أفراح الأسبوع',up.length,up.slice(0,2).map(b=>esc(HALLS[b.hall||'m'].n+' '+dmy(b.date))).join(' · '))+K('البيت الشهر ده',hr.month,'النهارده '+esc(money(hr.day)))+'</div>'
+ +'<div class="bz-card" style="margin-top:18px"><div class="bz-h">الأسبوعين الجايين<span class="bz-sub">القاعتين</span></div>'+cal()+'</div>'
+ +'<div class="bz-card" style="margin-top:18px"><div class="bz-h">التحصيل آخر ٦ شهور<span class="bz-sub">ج</span></div>'+bars()+'</div>'+'<div class="bz-card" style="margin-top:18px"><div class="bz-h">إشغال الخميس والجمعة<span class="bz-sub">الـ ٦٠ يوم الجايين</span></div><div class="bz-rings">'+ring(occ('m',60),HALLS.m.n,'محجوز من الليالي')+ring(occ('l',60),HALLS.l.n,'محجوز من الليالي')+ring((st.reduce((a,x)=>a+x.paid,0))/Math.max(1,st.reduce((a,x)=>a+x.end,0)),'مرتبات الشهر','اتصرف من المستحق')+'</div></div></div>'
+ +'<div class="bz-card bz-chat"><div class="bz-h">كلّمني<span class="bz-sub">بالمصري</span></div><div class="bz-log" id="bzlog"></div>'
+ +'<form id="brf"><button type="button" class="bz-mic'+(BR.call?' on':'')+'" data-br="call" title="كلّمني">🎙️</button><input name="q" placeholder="نسمة ليها كام آخر الشهر؟" autocomplete="off"><button class="bz-send">اسأل</button></form>'
+ +'<div class="bz-chips">'+['نسمة ليها كام آخر الشهر؟','الأيام الفاضية في لامور','مين باقي عليه فلوس؟','مصاريف البيت','الموردين ليهم كام؟','فيه حاجة مستنياني؟'].map(x=>'<button type="button" class="bz-chip" data-brq="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'
+ +'<details><summary>ضيف قاعة منافسة</summary><form id="brm"><input name="n" placeholder="اسم القاعة"><input name="a" placeholder="المكان"><input name="p" type="number" placeholder="السعر لو معروف"><input name="s" placeholder="المصدر"><button class="bz-send" style="padding:10px">حفظ</button></form></details></div></div>'
+ +'<div class="bz-3"><div class="bz-card"><div class="bz-h">مستني قرارك<span class="bz-sub">'+P.length+'</span></div><div class="bz-list">'+(P.length?P.map(x=>'<div class="bz-row"><span class="bz-gold">'+esc(x.t)+'</span><span>'+line(x.b)+'</span>'+ob(x.b)+'</div>').join(''):'<div class="bz-sub">مفيش</div>')+'</div></div>'
+ +'<div class="bz-card"><div class="bz-h">الموظفين<span class="bz-sub">الشهر ده</span></div><div class="bz-list">'+(st.length?st.map(x=>'<div class="bz-row"><b>'+esc(x.n)+'</b><span>اتصرف '+esc(money(x.paid))+'</span><span class="bz-gold">باقي لآخر الشهر '+esc(money(Math.max(0,x.leftEnd)))+'</span>'+(x.loan>0?'<span>سلفة '+esc(money(x.loan))+'</span>':'')+'</div>').join(''):'<div class="bz-sub">مفيش</div>')+(at.length?'<div class="bz-sub" style="margin-top:6px">الحضور النهارده: '+at.map(a=>esc(a.n+' '+a.in+(a.out?'–'+a.out:''))).join(' · ')+'</div>':'')+'</div></div>'
+ +'<div class="bz-card"><div class="bz-h">باقي على المبدئي<span class="bz-sub">'+bal.length+'</span></div><div class="bz-list">'+(bal.length?bal.slice(0,12).map(b=>'<div class="bz-row"><span>'+line(b)+'</span><span class="bz-gold">'+esc(money(rest(b)))+'</span>'+ob(b)+'</div>').join(''):'<div class="bz-sub">مفيش</div>')+'</div></div>'
+ +'<div class="bz-card"><div class="bz-h">🏠 البيت<span class="bz-sub">صيدلية · أكسجين · مصاريف</span></div><div class="bz-kpis" style="grid-template-columns:1fr 1fr">'+[['النهارده',hr.day],['الأسبوع',hr.week],['الشهر',hr.month],['السنة',hr.year]].map(x=>'<div><div class="bz-k">'+x[0]+'</div><div class="bz-v" style="font-size:24px" data-cnt="'+x[1]+'">'+esc(ntM(x[1]))+'</div></div>').join('')+'</div></div>'
+ +'<div class="bz-card"><div class="bz-h">الموردين<span class="bz-sub">مستحق</span></div><div class="bz-list">'+(sd.length?sd.slice(0,10).map(x=>'<div class="bz-row"><span>'+esc(x.n)+'</span><span class="bz-gold">'+esc(money(x.v))+'</span></div>').join(''):'<div class="bz-sub">مفيش مستحقات</div>')+'</div></div>'
+ +'<div class="bz-card"><div class="bz-h">ليالي فاضية<span class="bz-sub">خميس وجمعة · ٦٠ يوم</span></div><div class="bz-list">'+freeDays(60).slice(0,10).map(x=>'<div class="bz-row"><span>'+esc(wdOf(x.d)+' '+dmy(x.d))+'</span><span class="bz-gold">'+esc(HALLS[x.h].n)+'</span></div>').join('')+'</div></div></div></div>';
+ paintChat();
+ if(BR.anim){bg();BR.anim=false;el.querySelectorAll('[data-cnt]').forEach(n=>{const to=+n.dataset.cnt||0,sm=n.querySelector('small'),sfx=sm?sm.outerHTML:'',t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/900),v=Math.round(to*(1-Math.pow(1-p,3)));n.innerHTML=esc(ntM(v))+sfx;if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-br],[data-brop],[data-brgo],[data-brq]');if(!a||!own())return;e.preventDefault();
+ if(a.dataset.brq){qa(a.dataset.brq);return}
  if(a.dataset.brgo!=null){doChange(BR.pend[+a.dataset.brgo]);return}
- if(a.dataset.brop){const b=B.find(x=>x.id==a.dataset.brop);if(b){try{go('bookings');setTimeout(()=>openBooking(b.id),120)}catch(_){}}return}
+ if(a.dataset.brop){const b=B.find(x=>x.id==a.dataset.brop);if(b){BR.open=false;paint();try{go('bookings');setTimeout(()=>openBooking(b.id),120)}catch(_){}}return}
  const k=a.dataset.br;if(k=='open'){BR.open=!BR.open;paint();return}
  if(k=='x'){BR.open=false;BR.call=false;try{BR.rec&&BR.rec.stop()}catch(_){}try{speechSynthesis.cancel()}catch(_){}paint();return}
- if(k=='call'){BR.call=!BR.call;if(BR.call)listen();else{try{BR.rec&&BR.rec.stop()}catch(_){}try{speechSynthesis.cancel()}catch(_){}}paint()}},true);
+ if(k=='call'){BR.call=!BR.call;if(BR.call)listen();else{try{BR.rec&&BR.rec.stop()}catch(_){}try{speechSynthesis.cancel()}catch(_){}}const m=document.querySelector('#brain .bz-mic');if(m)m.classList.toggle('on',BR.call)}},true);
 document.addEventListener('submit',async e=>{const f=e.target;if(!f||(f.id!='brf'&&f.id!='brm')||!own())return;e.preventDefault();e.stopPropagation();const fd=new FormData(f);
- if(f.id=='brf'){qa(String(fd.get('q')||''));return}
+ if(f.id=='brf'){const q=String(fd.get('q')||'');f.reset();qa(q);return}
  const n=String(fd.get('n')||'').trim();if(!n)return;CFG.mkh=(Array.isArray(CFG.mkh)?CFG.mkh:[]).concat([{n,a:String(fd.get('a')||'').trim(),p:+fd.get('p')||0,s:String(fd.get('s')||'').trim(),d:today()}]);try{await sv('cfg',CFG)}catch(_){}toast('القاعة اتسجلت');paint()},true);
-function btn(){let b=document.getElementById('brainbtn');if(!own()){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='brainbtn';b.type='button';b.setAttribute('data-br','open');b.textContent='🧠';b.title='العقل';b.style.cssText='position:fixed;left:12px;bottom:78px;z-index:9996;width:48px;height:48px;border-radius:50%;border:1px solid rgba(212,175,55,.8);background:#0f0d09;color:#d4af37;font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.35)';document.body.appendChild(b)}}
-setInterval(()=>{try{btn();if(BR.open&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#brain')))paint()}catch(_){}},5000);setTimeout(()=>{try{btn()}catch(_){}},3000);
-window.__brain={answer,change,homeRep,freeDays,balances,pending,upcoming,N};
+function btn(){let b=document.getElementById('brainbtn');if(!own()){if(b)b.remove();return}css();if(!b){b=document.createElement('button');b.id='brainbtn';b.type='button';b.setAttribute('data-br','open');b.textContent='🧠';b.title='العقل';document.body.appendChild(b)}}
+setInterval(()=>{try{btn();if(BR.open&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#brain')))paint()}catch(_){}},15000);setTimeout(()=>{try{btn()}catch(_){}},3000);
+window.__brain={aiCtx,answer,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,open:()=>{BR.open=true;paint()}};
 })();
 /*BRAIN1-END*/
 

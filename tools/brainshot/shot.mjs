@@ -1,0 +1,35 @@
+// Screenshots of the owner brain with SAMPLE data (no real names or money) at PC and iPhone width, for review before release.
+import { chromium, devices } from 'playwright';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+const H = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+const code = H.slice(H.indexOf('/*BRAIN1'), H.indexOf('/*BRAIN1-END*/'));
+const T = new Date().toISOString().slice(0, 10), add = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
+const bk = (i, o) => ({ id: 'b' + i, no: (o.hall == 'l' ? 'LM-' : 'MC-') + String(100 + i).padStart(4, '0'), gn: o.gn, hall: o.hall || 'm', per: 'e', st: o.st || 'مؤكد', date: o.date, t: o.t || 30000, pays: o.pays || [], discReq: o.discReq });
+const ym = k => { const d = new Date(); d.setMonth(d.getMonth() - k); return d.toISOString().slice(0, 7) };
+const B = [bk(1, { gn: 'أحمد', date: add(T, 4), pays: [{ d: ym(0) + '-03', a: 18000 }] }), bk(2, { gn: 'محمد', hall: 'l', date: add(T, 5), st: 'مبدئي', t: 20000, pays: [{ d: ym(0) + '-08', a: 5000 }] }),
+  bk(3, { gn: 'كريم', date: add(T, 11), st: 'مبدئي', pays: [{ d: ym(1) + '-12', a: 9000 }] }), bk(4, { gn: 'يوسف', hall: 'l', date: add(T, 12), discReq: 5800, t: 20000, pays: [{ d: ym(2) + '-02', a: 12000 }] }),
+  bk(5, { gn: 'عمر', date: add(T, 25), pays: [{ d: ym(3) + '-15', a: 22000 }, { d: ym(4) + '-01', a: 16000 }, { d: ym(5) + '-20', a: 11000 }] })];
+const EXG = [{ d: T, cat: 'البيت', i: 'صيدلية', a: 650, fs: 1, u: 'المالك' }, { d: add(T, -3), cat: 'البيت', i: 'أكسجين', a: 1200, mt: 'cash', u: 'غادة' }];
+const EMP = [{ id: 'e1', n: 'نسمة', t: 'm', r: 6000, l: [{ d: ym(0) + '-05', a: 2000 }] }, { id: 'e2', n: 'غادة', t: 'm', r: 7000, l: [{ d: ym(0) + '-05', a: 3500 }] }, { id: 'e3', n: 'سعيد', t: 'd', r: 300, c: 1, l: [] }];
+const DATA = { B, EXG, EMP, SUP: [{ n: 'المصور', v: 4500 }, { n: 'الدي جي', v: 2500 }], ATT: [{ d: T, e: 'e1', in: '12:05', inBy: 'تلقائي' }, { d: T, e: 'e2', in: '13:20', inBy: 'تلقائي' }] };
+const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Alexandria:wght@300;400;600&display=swap" rel="stylesheet"></head><body style="margin:0;background:#F4F1EB">
+<script>const D=${JSON.stringify(DATA)};const S={owner:true},B=D.B,EXG=D.EXG,EMP=D.EMP,SUP=D.SUP,ATT=D.ATT,CFG={},PAYM={cash:'نقدي'};
+const HALLS={m:{n:'Marassi Club',p:30000},l:{n:'Lamour',p:20000}};const total=b=>b.t,paid=b=>b.pays.reduce((a,p)=>a+p.a,0),today=()=>'${T}';
+const addD=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};const wdOf=d=>new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long'});
+const ntM=a=>(+a||0).toLocaleString('en-US'),money=a=>ntM(a)+' ج',esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const pendOwn=b=>!!b.discReq,toast=()=>{},loanBal=e=>e.n=='نسمة'?1000:0,sbT=s=>s.v;
+${code}
+</script></body></html>`;
+mkdirSync('out', { recursive: true }); writeFileSync('out/harness.html', html);
+const br = await chromium.launch();
+for (const [name, opt] of [['pc', { viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 }], ['iphone', devices['iPhone 13']]]) {
+  const p = await (await br.newContext({ ...opt, locale: 'ar-EG' })).newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.goto('file://' + process.cwd() + '/out/harness.html'); await p.waitForTimeout(3500);
+  await p.screenshot({ path: 'out/' + name + '-button.png' });
+  await p.evaluate(() => window.__brain.open()); await p.waitForTimeout(2500);
+  await p.fill('#brf input[name=q]', 'نسمة ليها كام آخر الشهر؟'); await p.press('#brf input[name=q]', 'Enter'); await p.waitForTimeout(1500);
+  await p.screenshot({ path: 'out/' + name + '.png' }); await p.screenshot({ path: 'out/' + name + '-full.png', fullPage: true });
+  console.log(name, 'errors:', errs.length, errs.slice(0, 3).join(' | '));
+}
+await br.close();
