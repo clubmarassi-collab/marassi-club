@@ -7334,6 +7334,35 @@ function wrongs(){let I=[];try{I=auditIssues()}catch(_){}return I.filter(x=>x&&(
 /* ---------- one supplier ---------- */
 function findSup(t){let best=null;_sup().forEach(x=>{if(!x||!x.n)return;const w=N(x.n).split(/\s+/).filter(z=>z.length>2&&!/^(ال)?(مورد|استوديو)$/.test(z));const sc=w.filter(z=>t.includes(z)).length;if(sc&&(!best||sc>best.sc))best={x,sc}});return best?best.x:null}
 function supDetail(x){let v=0;try{v=Math.round(sbT(x))}catch(_){}const L=L_(x.l).slice().sort((a,c)=>String(c.d||'').localeCompare(String(a.d||''))).slice(0,10).map(e=>dmy(e.d)+' · '+(e.k=='p'?'دفعة له':e.k=='b'?'مشتريات':'حركة')+' · '+money(+e.a||0)+(e.k=='p'?' · '+MT(e.mt):'')+(e.i?' · '+e.i:''));return {n:x.n,v,L}}
+/* ---------- costs per day / month / year and a feasibility study, from the same monthly P&L as «فحص الحسابات» (auditSummary) ---------- */
+const dim=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();
+const ymAdd=(ym,n)=>{let y=+ym.slice(0,4),m=+ym.slice(5,7)+n;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+String(m).padStart(2,'0')};
+function pl(ym){let x=null;try{x=auditSummary(ym)}catch(_){}if(!x)return null;const over=(+x.sal||0)+(+x.gx||0)+(+x.el||0)+(+x.fx||0)+(+x.smf||0),rev=(+x.rv||0)+(+x.ck||0)+(+x.oi||0);
+ return {ym,n:(x.mb||[]).length,rev,dd:+x.dd||0,sal:+x.sal||0,gx:+x.gx||0,el:+x.el||0,fx:+x.fx||0,smf:+x.smf||0,over,net:+x.net||0,byCat:x.byCat||{},tOut:+x.tOut||0,tIn:+x.tIn||0}}
+let FZC=null;
+function feas(){if(FZC&&Date.now()-FZC.at<5*60e3)return FZC.v;const T=today(),cur=T.slice(0,7),M=[];for(let i=11;i>=0;i--){const r=pl(ymAdd(cur,-i));if(r)M.push(r)}
+ const done=M.filter(r=>r.ym<cur),A=done.length?done:M,sum=k=>A.reduce((a,r)=>a+(+r[k]||0),0),nW=sum('n'),rev=sum('rev'),dd=sum('dd'),over=sum('over'),net=sum('net');
+ const perW=nW?Math.round((rev-dd)/nW):0,overM=A.length?Math.round(over/A.length):0,be=perW>0?Math.ceil(overM/perW):0;
+ const cat={};A.forEach(r=>Object.keys(r.byCat).forEach(k=>{cat[k]=(cat[k]||0)+(+r.byCat[k]||0)}));const out=Object.values(cat).reduce((a,v)=>a+v,0);
+ const top=Object.keys(cat).map(k=>({k,v:Math.round(cat[k]),pc:out?Math.round(cat[k]*100/out):0})).sort((a,c)=>c.v-a.v).slice(0,6);
+ let disc=0;try{B.forEach(b=>{if(b&&b.st!='ملغي'&&A.some(r=>String(b.date||'').slice(0,7)==r.ym))disc+=+b.disc||0})}catch(_){}
+ const v={M,A,nW,rev:Math.round(rev),dd:Math.round(dd),over:Math.round(over),net:Math.round(net),margin:rev?Math.round(net*100/rev):0,perW,overM,be,top,disc:Math.round(disc),cur};FZC={at:Date.now(),v};return v}
+function dayCost(d){const r=pl(d.slice(0,7));if(!r)return null;const per=Math.round(r.over/dim(r.ym));let dir=0,wd=[];try{wd=B.filter(b=>b&&b.st!='ملغي'&&b.date==d);dir=Math.round(wd.reduce((a,b)=>a+dc(b),0))}catch(_){}
+ let ex=0;try{ex=Math.round(_ex().filter(o=>o&&o.d==d).reduce((a,o)=>a+(+o.a||0),0))}catch(_){}
+ return {d,per,sal:Math.round(r.sal/dim(r.ym)),fx:Math.round((r.fx+r.smf)/dim(r.ym)),el:Math.round(r.el/dim(r.ym)),gx:Math.round(r.gx/dim(r.ym)),dir,wd,ex,tot:per+dir}}
+function advice(f){const o=[],pc=(a,b)=>b?Math.round(a*100/b):0;
+ if(f.be&&f.nW&&f.A.length){const avg=f.nW/f.A.length;o.push(avg>=f.be?'بتعمل '+avg.toFixed(1)+' فرح في الشهر، وده فوق نقطة التعادل ('+f.be+' فرح). كل فرح زيادة بيدخلك حوالي '+money(f.perW)+' صافي.':'بتعمل '+avg.toFixed(1)+' فرح في الشهر، ونقطة التعادل '+f.be+' فرح. محتاج '+Math.ceil(f.be-avg)+' فرح زيادة في الشهر عشان تغطي المصاريف الثابتة.')}
+ if(f.top[0])o.push('أكبر مصروف عندك «'+f.top[0].k+'»: '+f.top[0].pc+'% من كل اللي اتصرف. ده أول مكان تراجعه.');
+ const sal=f.A.reduce((a,r)=>a+r.sal,0);if(pc(sal,f.rev)>25)o.push('المرتبات '+pc(sal,f.rev)+'% من الإيراد، وده عالي. راجع عدد الموظفين في الأيام الهادية.');
+ const el=f.A.reduce((a,r)=>a+r.el,0);if(pc(el,f.rev)>8)o.push('الكهربا '+pc(el,f.rev)+'% من الإيراد. اقفل التكييف والإضاءة بعد الفرح وراجع العدادات.');
+ if(pc(f.disc,f.rev+f.disc)>8)o.push('الخصومات '+money(f.disc)+' ('+pc(f.disc,f.rev+f.disc)+'% من الأسعار). شد على حد الخصم في المواسم.');
+ try{const fr=freeDays(60);if(fr.length>6)o.push('فيه '+fr.length+' ليلة خميس وجمعة فاضية في الشهرين الجايين: عرض للحجز السريع أو باقة نهاري ممكن يملاها.')}catch(_){}
+ if(f.margin<15&&f.rev)o.push('هامش الربح '+f.margin+'% بس. ارفع السعر شوية في المواسم أو قلل التكاليف المباشرة لكل فرح.');
+ return o}
+function renov(){const T=today(),y=+T.slice(0,4),jan=(T.slice(5)>'01-15'?y+1:y)+'-01-15';let cash=0;try{cash=Math.round(trzTotal())}catch(_){}
+ let coll=0;try{coll=Math.round(B.filter(b=>b&&b.st!='ملغي'&&b.date>=T&&b.date<=jan).reduce((a,b)=>a+rest(b),0))}catch(_){}
+ const f=feas(),months=Math.max(0,(new Date(jan)-new Date(T))/(30.4*864e5)),need=Math.round(f.overM*months),sup=supDues().reduce((a,x)=>a+x.v,0);
+ return {jan,cash,coll,need,sup,free:cash+coll-need-sup,months:Math.round(months*10)/10}}
 /* ---------- who / which booking ---------- */
 function findEmp(t){const E=_emp().filter(e=>e&&e.n);let best=null;E.forEach(e=>{N(e.n).split(/\s+/).filter(w=>w.length>2&&!/^(الاستاذه|استاذه|مدام|ام)$/.test(w)).forEach(w=>{if(t.includes(w)&&(!best||w.length>best.w))best={e,w:w.length}})});return best?best.e:null}
 function findBk(q){const L=findBks(q);return L.length==1?L[0]:null}
@@ -7368,6 +7397,9 @@ function route(q){const t=N(q),e=findEmp(t),bl=findBks(q),b=bl.length==1?bl[0]:n
  s.edits=(/اتعدل|عدلت|عدلو|عدل ايه|عدلت ايه|التعديلات|تعديلات|اتغير|غيرت|غيرو|مين عدل|مين غير|القديم|الجديد|لعبت|لعب/.test(t)?6:0)-(APW?3:0);
  s.wrong=(/غلط|اخطاء|خطا|مشاكل|مشكله|افحص الحسابات|فحص|ناقص|مش مظبوط|مش مضبوط/.test(t)?5:0)+(/الطابعه|النت|جهاز/.test(t)?-3:0);
  s.mkt=(/منافس|المنافسين|القاعات|اسعار|سوق|بدرشين|مريوطي/.test(t)?5:0);
+ s.feas=(/جدوي|مكسب|خسار|ربح|الربح|كسبان|خسران|ارباح|بصرف ايه كتير|اقلل|اوفر|توفير|استراتيج|خطه|المفروض اعمل|نصيحه|انصحني|تحليل|حلل|التعادل/.test(t)?7:0);
+ s.dcost=(/تكلفه اليوم|التكلفه|تكلفه|بيكلف|بتكلف|بيتكلف/.test(t)?6:0);
+ s.renov=(/تجديد|تجديدات|ترميم|صيانه سنويه/.test(t)?7:0);
  let k='help',v=2;Object.keys(s).forEach(x=>{if(s[x]>v){v=s[x];k=x}});return {k,t,e,b,bl,sp}}
 const ob=b=>'<button type="button" class="bz-mini" data-brop="'+esc(b.id)+'">افتح</button>';
 const line=b=>esc((b.no||'')+' – '+(b.gn||'')+' · '+HALLS[b.hall||'m'].n+' · '+dmy(b.date));
@@ -7407,10 +7439,21 @@ function answer(q){const c=BRAIN_CHANGES?change(q):null;
   later=editsRep(p.f,p.t).then(x=>{if(x.err)return {html:esc(x.err),say:x.err};if(!x.L.length){const s0='مفيش تعديلات من الموظفين '+p.lb;return {html:esc(s0),say:s0}}
    const s1=x.L.length+' تعديل من الموظفين '+p.lb+'. آخر واحد: '+x.L[0].un+' عدّل '+x.L[0].what+(x.L[0].ch[0]?'، '+x.L[0].ch[0]:'');
    return {say:s1,html:esc(x.L.length+' تعديل من الموظفين '+p.lb)+x.L.slice(0,30).map(e=>'<div class="bz-row"><span class="bz-sub">'+esc(tHM(e.t)+' · '+dmy(new Date(e.t).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})))+'</span><b>'+esc(e.un)+'</b><span>'+esc(e.what)+'</span>'+(e.b?ob(e.b):'')+'</div><div class="bz-sub">'+e.ch.map(esc).join('<br>')+(e.more?'<br>…وتغييرات تانية':'')+'</div>').join('')}})}
+ else if(r.k=='feas'){const f=feas(),A=advice(f);say='آخر '+f.A.length+' شهور: الإيراد '+money(f.rev)+'، المصاريف '+money(f.rev-f.net)+'، والصافي '+money(f.net)+' (هامش '+f.margin+'%). '+(A[0]||'');
+  html='<div class="bz-row"><b>المكسب والخسارة · آخر '+f.A.length+' شهور</b></div>'+[['إيراد الأفراح والإيرادات التانية',f.rev],['تكاليف الأفراح المباشرة',-f.dd],['المصاريف الثابتة (مرتبات، عامة، كهربا، بنود شهرية)',-f.over],['الصافي',f.net]].map(x=>'<div class="bz-row"><span>'+esc(x[0])+'</span><span class="'+(x[1]<0?'bz-bad':'bz-gold')+'">'+esc(money(x[1]))+'</span></div>').join('')
+   +'<div class="bz-row"><span>عدد الأفراح</span><span>'+f.nW+'</span></div><div class="bz-row"><span>صافي الفرح الواحد قبل الثابت</span><span>'+esc(money(f.perW))+'</span></div><div class="bz-row"><span>المصاريف الثابتة في الشهر</span><span>'+esc(money(f.overM))+'</span></div><div class="bz-row"><span>نقطة التعادل</span><span>'+f.be+' فرح في الشهر</span></div>'
+   +'<div class="bz-row"><b>بتصرف على إيه أكتر</b></div>'+f.top.map(x=>'<div class="bz-sub">'+esc(x.k+' · '+money(x.v)+' · '+x.pc+'%')+'</div>').join('')
+   +'<div class="bz-row"><b>بالشهر</b></div>'+f.M.map(r=>'<div class="bz-sub">'+esc(r.ym+' · '+r.n+' فرح · إيراد '+money(Math.round(r.rev))+' · صافي '+money(Math.round(r.net)))+'</div>').join('')
+   +'<div class="bz-row"><b>اقتراحاتي</b></div>'+(A.length?A.map(x=>'<div class="bz-sub">• '+esc(x)+'</div>').join(''):'<div class="bz-sub">محتاج بيانات أكتر</div>')+'<div class="bz-sub" style="margin-top:6px">الأرقام من نفس حسابات «فحص الحسابات». المرتبات محسوبة بمرتبات الموظفين الحالية.</div>'}
+ else if(r.k=='dcost'){const d=dateIn(q)||(/امبارح/.test(r.t)?addD(today(),-1):/بكره/.test(r.t)?addD(today(),1):today()),x=dayCost(d);if(!x){say='مقدرتش أحسب التكلفة دلوقتي';html=esc(say)}else{
+  say='تكلفة يوم '+dmy(d)+': '+money(x.tot)+'. منها نصيب اليوم من المصاريف الثابتة '+money(x.per)+(x.wd.length?' وتكاليف '+x.wd.length+' فرح '+money(x.dir):'، ومفيش فرح اليوم ده')+'.';
+  html=esc(say)+[['مرتبات (نصيب اليوم)',x.sal],['بنود شهرية ثابتة',x.fx],['كهربا (متوسط اليوم)',x.el],['مصروفات عامة (متوسط اليوم)',x.gx],['تكاليف الأفراح المباشرة',x.dir],['مصروفات اتسجلت اليوم ده فعلًا',x.ex]].map(z=>'<div class="bz-row"><span>'+esc(z[0])+'</span><span>'+esc(money(z[1]))+'</span></div>').join('')+x.wd.map(b=>'<div class="bz-sub">'+line(b)+' '+ob(b)+'</div>').join('')}}
+ else if(r.k=='renov'){const x=renov();say='لحد '+dmy(x.jan)+' (التجديدات): معاك في الخزن '+money(x.cash)+'، وجاي من الحجوزات قبلها '+money(x.coll)+'. بعد المصاريف الثابتة لحد يومها ('+money(x.need)+') وفلوس الموردين ('+money(x.sup)+')، المتاح للتجديدات حوالي '+money(Math.max(0,x.free))+'.';
+  html=esc(say)+'<div class="bz-sub" style="margin-top:6px">ده تقدير: المصاريف الثابتة محسوبة بمتوسط آخر شهور، والحجوزات بالمتبقي عليها دلوقتي. قولّي ميزانية التجديدات اللي في دماغك وأقولك ينفع ولا لأ.</div>'}
  else if(r.k=='health'){if(typeof prnHealth=='function'&&/طابع|طباع/.test(r.t)&&/افحص|شوف|جرب|صحي/.test(r.t)){Promise.resolve(prnHealth(true)).catch(()=>{});say='بفحص الطابعة وبصحّيها دلوقتي'}else say=health().map(x=>x.t).join('، ');html=esc(say)}
  else if(r.k=='mkt'){const M=Array.isArray(CFG.mkh)?CFG.mkh:[];if(!M.length){say='لسه مفيش قاعات منافسة متسجلة. أغلب القاعات في البدرشين وطريق المريوطية مش بتنشر أسعارها، فسجّل اللي تعرفه من «ضيف قاعة منافسة».';html=esc(say)}
   else{const pr=M.filter(x=>+x.p>0),av=pr.length?Math.round(pr.reduce((a,x)=>a+(+x.p),0)/pr.length):0;say=M.length+' قاعة منافسة متسجلة'+(av?'، ومتوسط أسعارهم '+money(av):'');html=esc(say)+'<br>'+M.map(x=>esc(x.n+' · '+(x.a||'')+' · '+(+x.p?money(+x.p):'مفيش سعر معروف')+(x.s?' · المصدر: '+x.s:'')+(x.d?' · '+dmy(x.d):''))).join('<br>')+(av?'<br>'+esc(ideas(av)):'')}}
- else{say='اسألني عن: فلوس أي موظفة آخر الشهر، الأيام الفاضية، الأفراح الجاية، الفلوس الباقية على المبدئي، أي حجز برقمه أو باسم العريس أو بيومه، أي مورد بالاسم، تعديلات الموظفين (القديم والجديد)، فيه حاجة غلط، الوارد والمنصرف النهارده أو امبارح أو أي يوم أو الشهر، الخزنة فيها كام، اللي مستني موافقتك، مصاريف البيت، الموردين، الحضور، الأجهزة، أو المنافسين.';html=esc(say)}
+ else{say='اسألني عن: فلوس أي موظفة آخر الشهر، الأيام الفاضية، الأفراح الجاية، الفلوس الباقية على المبدئي، أي حجز برقمه أو باسم العريس أو بيومه، أي مورد بالاسم، المكسب والخسارة ودراسة الجدوى، تكلفة أي يوم، ميزانية التجديدات، تعديلات الموظفين (القديم والجديد)، فيه حاجة غلط، الوارد والمنصرف النهارده أو امبارح أو أي يوم أو الشهر، الخزنة فيها كام، اللي مستني موافقتك، مصاريف البيت، الموردين، الحضور، الأجهزة، أو المنافسين.';html=esc(say)}
  return {html,say,k:r.k,later}}
 /* ---------- real AI (free, private): a local model (Ollama) on the owner PC, fed the live numbers below. Elsewhere (phone) the rules answer. ---------- */
 const SYS='انت «العقل» بتاع قاعتي Marassi Club و Lamour، مساعد ذكي للمالك. رد بالمصري، جمل قصيرة وواضحة، ومن البيانات اللي تحت بس. لو المعلومة مش موجودة قول إنها مش موجودة، وما تخترعش أرقام أبدًا. المبالغ بالجنيه. لو فيه عطل في البيانات اشرحه ببساطة وقول الحل. لو طلب تسجيل أو تعديل فلوس أو حجز قوله يقولها كده: «سجل مصروف ...» أو «سجل دفعة ... على حجز MC-...» عشان يتفتحله الشباك ويأكد بنفسه.';
@@ -7423,6 +7466,7 @@ function aiCtx(){const T=today(),st=staffAll(),bal=balances(),up=upcoming(14),hr
  'أفراح ١٤ يوم: '+(up.map(b=>(b.no||'')+' '+(b.gn||'')+' '+HALLS[b.hall||'m'].n+' '+b.date+' '+(b.st||'')+' باقي '+rest(b)).join('؛ ')||'مفيش'),
  'ليالي خميس وجمعة فاضية: '+(fr.slice(0,12).map(x=>x.d+' '+HALLS[x.h].n).join('، ')||'مفيش'),
  (()=>{const x=moneyRep(T,T);return 'فلوس النهارده: دخل '+x.inT+' ('+byTxt(x.inBy)+')، اتصرف '+x.outT+' ('+byTxt(x.outBy)+')؛ أرصدة الخزنة: '+x.safes.map(z=>z.n+' '+z.v).join('، ')+'؛ المنصرف بالتفصيل: '+x.outs.slice(0,15).map(z=>(z.who||'')+' '+(+z.a||0)).join('، ')})(),
+ (()=>{try{const f=feas();return 'المكسب والخسارة آخر '+f.A.length+' شهور: إيراد '+f.rev+'، تكاليف أفراح مباشرة '+f.dd+'، ثابت '+f.over+'، صافي '+f.net+' (هامش '+f.margin+'%)، '+f.nW+' فرح، صافي الفرح قبل الثابت '+f.perW+'، الثابت في الشهر '+f.overM+'، نقطة التعادل '+f.be+' فرح/شهر؛ أكبر المصاريف: '+f.top.map(x=>x.k+' '+x.pc+'%').join('، ')}catch(_){return ''}})(),
  'المحصّل بالشهور: '+M.map(x=>x.ym+'='+x.v).join('، '),
  'مصاريف البيت: النهارده '+hr.day+'، الأسبوع '+hr.week+'، الشهر '+hr.month+'، السنة '+hr.year,
  'مستحقات الموردين: '+(sd.slice(0,10).map(x=>x.n+' '+x.v).join('، ')||'مفيش'),
@@ -7522,8 +7566,13 @@ function paint(){let el=document.getElementById('brain');if(!own()||!BR.open){if
  +'<div class="bz-card" style="margin-top:18px"><div class="bz-h">التحصيل آخر ٦ شهور<span class="bz-sub">ج</span></div>'+bars()+'</div>'+'<div class="bz-card" style="margin-top:18px"><div class="bz-h">إشغال الخميس والجمعة<span class="bz-sub">الـ ٦٠ يوم الجايين</span></div><div class="bz-rings">'+ring(occ('m',60),HALLS.m.n,'محجوز من الليالي')+ring(occ('l',60),HALLS.l.n,'محجوز من الليالي')+ring((st.reduce((a,x)=>a+x.paid,0))/Math.max(1,st.reduce((a,x)=>a+x.end,0)),'مرتبات الشهر','اتصرف من المستحق')+'</div></div></div>'
  +'<div class="bz-card bz-chat"><div class="bz-h">كلّمني<span class="bz-sub">بالمصري</span></div><div class="bz-log" id="bzlog"></div>'
  +'<form id="brf"><button type="button" class="bz-mic'+(BR.call?' on':'')+'" data-br="call" title="كلّمني">🎙️</button><input name="q" placeholder="نسمة ليها كام آخر الشهر؟" autocomplete="off"><button class="bz-send">اسأل</button></form>'
- +'<div class="bz-chips">'+['إيه اللي اتصرف النهارده؟','الوارد النهارده كام؟','الخزنة فيها كام؟','نسمة ليها كام آخر الشهر؟','مين باقي عليه فلوس؟','مصاريف البيت','الأيام الفاضية في لامور','فيه حاجة مستنياني؟'].map(x=>'<button type="button" class="bz-chip" data-brq="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'
+ +'<div class="bz-chips">'+['إيه اللي اتصرف النهارده؟','الوارد النهارده كام؟','الخزنة فيها كام؟','المكسب والخسارة','ميزانية التجديدات','نسمة ليها كام آخر الشهر؟','مين باقي عليه فلوس؟','مصاريف البيت','الأيام الفاضية في لامور','فيه حاجة مستنياني؟'].map(x=>'<button type="button" class="bz-chip" data-brq="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'
  +'<details><summary>ضيف قاعة منافسة</summary><form id="brm"><input name="n" placeholder="اسم القاعة"><input name="a" placeholder="المكان"><input name="p" type="number" placeholder="السعر لو معروف"><input name="s" placeholder="المصدر"><button class="bz-send" style="padding:10px">حفظ</button></form></details></div></div>'
+ +(()=>{try{const f=feas();if(!f.A.length)return '';const mx=Math.max(1,...f.M.map(r=>Math.abs(r.net)));
+ return '<div class="bz-card" style="margin-top:18px"><div class="bz-h">المكسب والخسارة<span class="bz-sub">آخر '+f.A.length+' شهور · اسألني «المكسب والخسارة» للتفاصيل</span></div><div class="bz-kpis">'
+ +[['الصافي',money(f.net)],['هامش الربح',f.margin+'%'],['نقطة التعادل',f.be+' فرح/شهر'],['أكبر مصروف',f.top[0]?f.top[0].k+' '+f.top[0].pc+'%':'—']].map(x=>'<div class="bz-card"><div class="bz-k">'+esc(x[0])+'</div><div class="bz-v" style="font-size:22px">'+esc(x[1])+'</div></div>').join('')+'</div>'
+ +'<div style="display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:14px">'+f.M.map(r=>'<div title="'+esc(r.ym+' · '+money(Math.round(r.net)))+'" style="flex:1;border-radius:6px 6px 2px 2px;height:'+Math.max(4,Math.round(Math.abs(r.net)*86/mx))+'px;background:'+(r.net<0?'linear-gradient(#E8806A,#8a3b2c)':'linear-gradient(#F3DFA8,#8a6a2c)')+';animation:bzGrow .9s ease both"></div>').join('')+'</div>'
+ +'<div class="bz-sub" style="display:flex;justify-content:space-between;margin-top:4px"><span>'+esc(f.M[0].ym)+'</span><span>'+esc(f.M[f.M.length-1].ym)+'</span></div></div>'}catch(_){return ''}})()
  +'<div class="bz-3"><div class="bz-card"><div class="bz-h">مستني قرارك<span class="bz-sub">'+P.length+'</span></div><div class="bz-list">'+(P.length?P.map(x=>'<div class="bz-row"><span class="bz-gold">'+esc(x.t)+'</span><span>'+line(x.b)+'</span>'+ob(x.b)+'</div>').join(''):'<div class="bz-sub">مفيش</div>')+'</div></div>'
  +'<div class="bz-card"><div class="bz-h">الموظفين<span class="bz-sub">الشهر ده</span></div><div class="bz-list">'+(st.length?st.map(x=>'<div class="bz-row"><b>'+esc(x.n)+'</b><span>اتصرف '+esc(money(x.paid))+'</span><span class="bz-gold">باقي لآخر الشهر '+esc(money(Math.max(0,x.leftEnd)))+'</span>'+(x.loan>0?'<span>سلفة '+esc(money(x.loan))+'</span>':'')+'</div>').join(''):'<div class="bz-sub">مفيش</div>')+(at.length?'<div class="bz-sub" style="margin-top:6px">الحضور النهارده: '+at.map(a=>esc(a.n+' '+a.in+(a.out?'–'+a.out:''))).join(' · ')+'</div>':'')+'</div></div>'
  +'<div class="bz-card"><div class="bz-h">باقي على المبدئي<span class="bz-sub">'+bal.length+'</span></div><div class="bz-list">'+(bal.length?bal.slice(0,12).map(b=>'<div class="bz-row"><span>'+line(b)+'</span><span class="bz-gold">'+esc(money(rest(b)))+'</span>'+ob(b)+'</div>').join(''):'<div class="bz-sub">مفيش</div>')+'</div></div>'
@@ -7544,7 +7593,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f||(f.id!='brf
  const n=String(fd.get('n')||'').trim();if(!n)return;CFG.mkh=(Array.isArray(CFG.mkh)?CFG.mkh:[]).concat([{n,a:String(fd.get('a')||'').trim(),p:+fd.get('p')||0,s:String(fd.get('s')||'').trim(),d:today()}]);try{await sv('cfg',CFG)}catch(_){}toast('القاعة اتسجلت');paint()},true);
 function btn(){let b=document.getElementById('brainbtn');if(!own()){if(b)b.remove();return}css();if(!b){b=document.createElement('button');b.id='brainbtn';b.type='button';b.setAttribute('data-br','open');b.textContent='🧠';b.title='العقل';document.body.appendChild(b)}}
 setInterval(()=>{try{btn();if(BR.open&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#brain')))paint()}catch(_){}},15000);setTimeout(()=>{try{btn()}catch(_){}},3000);
-window.__brain={aiCtx,answer,findBks,editsRep,wrongs,supDetail,findSup,aPath,period,moneyRep,bkDetail,dateIn,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,open:()=>{BR.open=true;paint()}};
+window.__brain={aiCtx,answer,feas,dayCost,renov,advice,pl,findBks,editsRep,wrongs,supDetail,findSup,aPath,period,moneyRep,bkDetail,dateIn,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,open:()=>{BR.open=true;paint()}};
 })();
 
 /*BRAIN1-END*/
