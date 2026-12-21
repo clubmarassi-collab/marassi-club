@@ -61,6 +61,8 @@ test('answers become clickable: numbers to their source, bookings open, actions 
   assert.ok(!/<script/i.test(br.rich('<script>x</script>')));
   assert.equal((br.rich('العريس (MC-0018) [[MC-0018]] والتاني [[MC-0018]] (MC-0018)').match(/data-brop=/g) || []).length, 2, 'a booking shows once each time');
   assert.ok(!/\[\[/.test(br.rich('للموردين [[sup: 157,350]]')));
+  assert.ok(!/\[\[|\]\]/.test(br.rich('المتأخرات (285,100 ج) [[F:overdue], 18 تمام')), 'a broken tag never shows');
+  { const n2 = Math.round(k.F.m202612net.v).toLocaleString('en-US'); const h3 = br.rich('(' + n2 + ' ج) [[F:m202612net]]'); assert.equal((h3.match(new RegExp(n2, 'g')) || []).length, 1, 'number in brackets shows once'); }
   assert.equal(br.pvScrub('فرح أحمد  على مع أحمد'), 'فرح أحمد مع أحمد', 'spacing and letter variants are caught too');
   assert.equal(br.pvScrub('أحمد علي اتصل من 01012345678 ورقمه 29901011234567'), 'أحمد اتصل من [رقم] ورقمه [رقم قومي]');
   const f = k.F.m202612net, n = Math.round(f.v).toLocaleString('en-US');
