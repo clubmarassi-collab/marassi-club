@@ -7865,8 +7865,9 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 #brain .nx-dr .rw .n{margin-inline-start:auto;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums}#brain .nx-dr .rw[data-brop]{cursor:pointer}#brain .nx-dr .rw[data-brop]:hover{background:rgba(67,243,255,.07)}
 #brain .neg{color:#FF8FA9!important}#brain .pos{color:#9CFFD5!important}#brain .gold,#brain .bz-gold{color:var(--g)}#brain .bz-bad{color:#FF8FA9}
 #brain .bz-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:6px 0;border-bottom:1px solid rgba(67,243,255,.08)}#brain .bz-sub{color:#A9C3D3;font-size:13px}
-#brain.lite .nx-core .gl,#brain.lite .nx-mic .mq-g{animation:none}#brain.lite .nx-core .r1{animation-duration:24s}#brain.lite .nx-core .tk{animation:none}#brain.lite .nx-pl .shine{display:none}
-@media (prefers-reduced-motion:reduce){#brain *{animation:none!important;transition:none!important}}
+#brain.lite .nx-core .gl,#brain.lite .nx-mic .mq-g{animation:none}#brain.lite .nx-core .r1{animation-duration:24s}#brain.lite .nx-core .tk{animation:none}
+/* the owner asked for motion: with «reduce motion» on, the slow turning stays and only pulses, flashes and sweeps stop */
+@media (prefers-reduced-motion:reduce){#brain .nx-core .orb,#brain .nx-radar .p,#brain .nx-radar .rg,#brain .nx-kpi:after,#brain .nx-days i,#brain .nx-occ .scan:after,#brain .nx-mic:before,#brain .nx-mic:after,#brain .nx-mic .mq-g,#brain .nx-bg:after,#brain .nx-pl .shine,#brainbtn,#brainbtn .p{animation:none!important}}
 @media (max-width:980px){#brain .nx-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#brain .nx-card,#brain .nx-card.t,#brain .nx-card.e{grid-column:span 12}}
 @media (max-width:700px){#brain .nx-wrap{padding:10px 12px 90px}#brain .nx-hero{grid-template-columns:1fr;gap:6px}#brain .nx-core{width:300px;height:300px}
  #brain .nx-h1{font-size:21px;text-align:center}#brain .nx-hi p{text-align:center;font-size:14px}#brain .nx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#brain .nx-kpi b{font-size:20px}#brain .nx-brand b{font-size:15px}
@@ -7878,7 +7879,6 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 #brainbtn .p{position:absolute;inset:-4px;border-radius:50%;border:1.5px solid rgba(67,243,255,.6);animation:nxping 2.6s ease-out infinite}
 #brainbtn.drag{cursor:grabbing;animation:none;transform:scale(1.12);box-shadow:0 0 0 2px #F4C46B,0 0 40px rgba(244,196,107,.7)}
 @keyframes nxbb{50%{transform:scale(1.06)}}
-@media (prefers-reduced-motion:reduce){#brainbtn,#brainbtn *{animation:none!important}}
 #brainbtn.has:before{content:"";position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#FF4D7D;box-shadow:0 0 10px #FF4D7D;border:2px solid #02040A}
 @media print{#brain,#brainbtn{display:none!important}}`;
 function css(){if(document.getElementById('bzcss'))return;const s=document.createElement('style');s.id='bzcss';s.textContent=CSS;document.head.appendChild(s)}
