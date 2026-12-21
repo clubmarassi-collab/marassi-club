@@ -284,6 +284,7 @@ function drMonth(r){const rows=r.mb.slice().sort((a,c)=>String(a.date).localeCom
  if(r.oi)rows.push({l:'إيرادات تانية',v:r.oi});if(r.ck)rows.push({l:'محتجز من حجوزات ملغية',v:r.ck});rows.push({h:1,l:'الصافي',v:r.net});
  return dr('المكسب والخسارة · '+mLbl2(r.ym)+(r.kind=='fc'?' (توقع)':r.kind=='cur'?' (لحد آخر الشهر)':''),rows,'audit',(r.home?'مصاريف البيت ('+money(Math.round(r.home))+') مش داخلة في مكسب القاعات. ':'')+(r.est?'الكهربا والمصروفات العامة تقدير من الشهور اللي فاتت.':''))}
 const drB=(t,L,f,r,note)=>dr(t,L.map(b=>bRow(b,f?f(b):rest(b))),r||'bookings',note);
+const k_safes=L=>L.map(x=>({l:x.n,v:x.v}));
 /* ---------- the knowledge pack: one place that computes every figure the brain shows or tells the AI, each with its drill ---------- */
 let KC=null;
 function sig(){let s=0;try{B.forEach(b=>{if(b)s+=(+paid(b)||0)+(+total(b)||0)})}catch(_){}return today()+'|'+B.length+'|'+Math.round(s)+'|'+_ex().length+'|'+_sup().length+'|'+_emp().length}
@@ -310,7 +311,7 @@ function KB(force){const g=sig();if(!force&&KC&&KC.g==g&&Date.now()-KC.at<90e3)r
  fx('be','نقطة التعادل (أفراح في الشهر)',f.be,dr('نقطة التعادل',[{l:'المصاريف الثابتة في الشهر',v:f.overM},{l:'صافي الفرح قبل الثابت',v:f.perW},{l:'أقل عدد أفراح يغطي الثابت',v:f.be}],'audit'),'');
  const hr=homeRep();fx('homeM','مصاريف البيت الشهر ده',hr.month,dr('مصاريف البيت',hr.rows.map(x=>({l:x})),'expenses'));
  const W=wrongs();fx('issues','أخطاء وتنبيهات في الحسابات',W.length,dr('فحص الحسابات',W.slice(0,60).map(x=>({l:(x.lv=='err'?'خطأ: ':'تنبيه: ')+x.t+(x.d?' — '+x.d:'')})),'audit'),'');
- const I=insights();I.forEach(x=>{const r=x.refs||{};let d='';if(r.b)d=dr(x.t,r.b.map(id=>B.find(b=>b&&b.id==id)).filter(Boolean).map(b=>bRow(b,rest(b))),'bookings');else if(r.m){const mo=M.find(z=>z.ym==r.m);if(mo)d=drMonth(mo)}else if(r.fr!=null)d=r.fr=='l'?F.occ_l.d:dF;else if(r.disc)d=F.disc.d;else if(r.r)d=dr(x.t,[],r.r);x.d=d});
+ const I=insights();I.forEach(x=>{const r=x.refs||{};let d='';if(r.b)d=dr(x.t,r.b.map(id=>B.find(b=>b&&b.id==id)).filter(Boolean).map(b=>bRow(b,rest(b))),'bookings');else if(r.m){const mo=M.find(z=>z.ym==r.m);if(mo)d=drMonth(mo)}else if(r.fr!=null)d=r.fr=='l'?F.occ_l.d:dF;else if(r.disc)d=F.disc.d;else if(r.r=='treasury')d=dr(x.t,[{h:1,l:'الكاش'}].concat(k_safes(safes),[{h:1,l:'الالتزامات'}],sd.map(z=>({l:'مورد: '+z.n,v:-z.v})),st.filter(z=>z.leftEnd>0).map(z=>({l:'مرتب: '+z.n,v:-z.leftEnd}))),'treasury');else if(r.r=='employees')d=F.staffLeft.d;else if(r.r=='expenses'){const ym=today().slice(0,7);d=dr(x.t,_ex().filter(o=>o&&String(o.d||'').slice(0,7)==ym&&o.cat!='البيت').sort((p,q)=>(+q.a||0)-(+p.a||0)).slice(0,80).map(o=>({l:dmy(o.d)+' · '+(o.cat||'')+' · '+String(o.i||'').slice(0,40),v:-(+o.a||0)})),'expenses')}else if(r.r)d=dr(x.t,[],r.r);x.d=d});
  const k={T,f,M,cur,safes,cash,F,I,P0,st,sd,fr,up30,od};KC={g,at:Date.now(),k};return k}
 /* ---------- the real thinking: Google Gemini (free key the owner pastes once). Sees the numbers above (no phone numbers, no IDs),
    answers anything, cites [[F:id]] / [[MC-0000]] so every number is clickable. Never saves: actions open the system's own window. ---------- */
@@ -330,7 +331,7 @@ async function aiModels(k){const r=await fetch(GEM+'models?pageSize=200',{header
  return {m:al||main[0]||lite[0]||'',ml:all||lite[0]||main[1]||'',tts}}
 async function aiSaveKey(k){k=String(k||'').trim();if(!/^[A-Za-z0-9_\-]{20,}$/.test(k))throw new Error('ده مش شكل المفتاح — انسخه تاني من جوجل');const x=await aiModels(k);if(!x.m)throw new Error('المفتاح شغال بس مفيش موديل مناسب متاح');
  const j=JSON.stringify({k,m:x.m,ml:x.ml,tts:x.tts,at:new Date().toISOString()});AI.k=k;AI.m=x.m;AI.ml=x.ml;AI.tts=x.tts;AI.st='ready';try{localStorage.setItem('mc2brk',j)}catch(_){}
- try{if(typeof db!='undefined'&&db)await db.collection('costs').doc('brk').set({j})}catch(_){}try{lg('🧠 العقل: اتسجّل مفتاح الذكاء (Gemini)','')}catch(_){}return x}
+ try{if(typeof db!='undefined'&&db)db.collection('costs').doc('brk').set({j}).catch(()=>{})}catch(_){}/* not awaited: offline, Firestore waits for the server; the key is already on this device */try{lg('🧠 العقل: اتسجّل مفتاح الذكاء (Gemini)','')}catch(_){}return x}
 const SYS=()=>['انت «العقل»: المدير المالي والاستراتيجي لصاحب قاعتين أفراح في البدرشين (جيزة، مصر): Marassi Club و Lamour. خبرتك: إدارة قاعات الأفراح في مصر، التسعير، التحصيل، المواسم (رمضان مفيهوش أفراح، الصيف والأعياد ذروة)، التكاليف، والتسويق المحلي.',
  'اتكلم بالمصري، بثقة وباختصار ومن غير مقدمات. أول سطر هو الإجابة أو القرار. بعده نقط قصيرة لو محتاج. التحليل والخطط ممكن تطول شوية، غير كده لحد 120 كلمة.',
  'اعتمد على البيانات اللي في الرسالة بس. ممنوع تخترع رقم أو اسم. لو حاجة مش موجودة قول ده بوضوح وقول نجيبها إزاي.',
@@ -401,7 +402,7 @@ async function recStart(){if(V.ctx)return;try{if(!V.st||!V.st.active)V.st=await 
  const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();try{await ctx.resume()}catch(_){}const src=ctx.createMediaStreamSource(V.st),proc=ctx.createScriptProcessor(4096,1,1);
  Object.assign(V,{ctx,src,proc,buf:[],t0:performance.now(),last:0,heard:false,floor:0,n:0});core('listen');hint('بسمعك… اتكلم');
  proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);V.buf.push(new Float32Array(d));let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]*d[i];const rms=Math.sqrt(s/(d.length/4)),now=performance.now();
-  if(V.n++<4){V.floor=Math.max(V.floor,rms);return}const th=Math.max(0.012,V.floor*2.5);if(rms>th){V.last=now;V.heard=true}
+  V.floor=V.n++?Math.min(V.floor,rms):rms;const th=Math.max(0.012,V.floor*3);if(rms>th&&V.n>1){V.last=now;V.heard=true}
   if((V.heard&&now-V.last>1400)||now-V.t0>25000||(!V.heard&&now-V.t0>9000))recStop(true)};
  src.connect(proc);proc.connect(ctx.destination)}
 async function recStop(send){if(!V.ctx)return;const ctx=V.ctx,rate=ctx.sampleRate,chunks=V.buf,heard=V.heard;try{V.proc.onaudioprocess=null;V.src.disconnect();V.proc.disconnect()}catch(_){}try{ctx.close()}catch(_){}V.ctx=null;V.buf=[];
@@ -627,6 +628,6 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape'&&BR.open&&own()){if(B
 function btn(){let b=document.getElementById('brainbtn');if(!own()){if(b)b.remove();return}css();if(!b){b=document.createElement('button');b.id='brainbtn';b.type='button';b.setAttribute('aria-label','العقل');b.title='العقل';document.body.appendChild(b)}
  let n=0;try{n=pending().length}catch(_){}b.classList.toggle('has',n>0);b.style.display=BR.open?'none':''}
 setInterval(()=>{try{btn();if(BR.open&&!BR.busy&&sig()!=BR.sig&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#brain form')))repaint()}catch(_){}},20000);setTimeout(()=>{try{btn()}catch(_){}},3000);
-window.__brain={insights,plan,hallMonths,occMonths,safesSeries,wedEcon,dueSoon,overdue,answer,feas,months,pl,bookStart,dayCost,renov,advice,findBks,editsRep,wrongs,supDetail,findSup,aPath,period,moneyRep,bkDetail,dateIn,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,KB,ctx,rich,plain,aiModels,ramadanIn,occ,AI,DR,open:()=>{BR.open=true;paint()},ask:qa};
+window.__brain={insights,plan,hallMonths,occMonths,safesSeries,wedEcon,dueSoon,overdue,answer,feas,months,pl,bookStart,dayCost,renov,advice,findBks,editsRep,wrongs,supDetail,findSup,aPath,period,moneyRep,bkDetail,dateIn,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,KB,ctx,rich,plain,aiModels,ramadanIn,occ,AI,DR,wav,V,open:()=>{BR.open=true;paint()},ask:qa};
 })();
 
