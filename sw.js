@@ -2,7 +2,7 @@
    The page itself: always from the internet first (so updates arrive as before); only if there is no answer
    (no internet, or nothing within 4s; the newer copy is still saved for next time). 2026-12-18: asks with no-cache, so an unchanged page answers
    «not modified» in a few bytes instead of downloading all 1.5 MB on every open the last copy that opened is used. Firebase/print libraries: kept after first use. */
-const C = 'mc-shell-v1';
+const C = 'mc-shell-v1'; // 2026-12-20 v2 logic: whole new page within 4 s, else last copy
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== C) await caches.delete(k);
@@ -16,12 +16,22 @@ self.addEventListener('fetch', e => {
 });
 async function page(r) {
   const c = await caches.open(C);
-  const net = fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { if (res && res.ok) c.put('/', res.clone()).catch(() => {}); return res });
+  const net = fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' });
   const old = await c.match('/');
-  if (!old) return net;
+  if (!old) return net.then(res => { if (res && res.ok) c.put('/', res.clone()).catch(() => {}); return res });
+  /* 2026-12-20: a new version used to be streamed to the screen as soon as its first bytes came (Ghada's PC: 10.6 s to show the page
+     while 3 PCs downloaded it at once on the office internet). Now the new page is used only if ALL of it arrived within 4 s;
+     otherwise the last copy opens at once and the new one is saved in the background for the next open. */
+  const full = net.then(async res => {
+    if (!res || !res.ok) return null;
+    const b = await res.blob();
+    const x = new Response(b, { status: 200, headers: { 'content-type': res.headers.get('content-type') || 'text/html; charset=utf-8' } });
+    c.put('/', x.clone()).catch(() => {});
+    return x;
+  }, () => null);
   return new Promise(ok => {
     let done = false; const t = setTimeout(() => { if (!done) { done = true; ok(old) } }, 4000);
-    net.then(res => { if (done) return; done = true; clearTimeout(t); ok(res && res.ok ? res : old) }, () => { if (done) return; done = true; clearTimeout(t); ok(old) });
+    full.then(x => { if (done) return; done = true; clearTimeout(t); ok(x || old) }, () => { if (done) return; done = true; clearTimeout(t); ok(old) });
   });
 }
 async function lib(r) {

@@ -1,0 +1,19 @@
+// Read-only: how fast is the WhatsApp number check today? Prints counts and times only (public repo: no numbers, no names).
+import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+initializeApp({ credential: applicationDefault() });
+const db = getFirestore(), since = new Date(Date.now() - 30 * 864e5).toISOString();
+const q = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))]) };
+const res = {};
+const L = (await db.collection('wklog').where('ts', '>=', since).get()).docs.map(d => d.data());
+res.wklog = { n: L.length, bySt: {}, bySrc: {} };
+const ms = {}; L.forEach(x => { res.wklog.bySt[x.st] = (res.wklog.bySt[x.st] || 0) + 1; res.wklog.bySrc[x.src || '—'] = (res.wklog.bySrc[x.src || '—'] || 0) + 1; if (+x.ms) (ms[x.st] = ms[x.st] || []).push(+x.ms) });
+res.wklog.msByStatus = Object.fromEntries(Object.entries(ms).map(([k, a]) => [k, { n: a.length, p50: q(a, .5), p90: q(a, .9), min: q(a, 0) }]));
+const W = (await db.collection('wkq').get()).docs.map(d => d.data()).filter(x => String(x.ts || '') >= since);
+const dt = W.map(x => Date.parse(x.lt || x.at || '') - Date.parse(x.ts || '')).filter(v => v > 0 && v < 36e5);
+res.wkq = { n: W.length, answered: dt.length, bySt: {}, waitMs: { p50: q(dt, .5), p90: q(dt, .9), min: q(dt, 0) }, keys: [...new Set(W.flatMap(x => Object.keys(x)))] };
+W.forEach(x => { res.wkq.bySt[x.st || 'pending'] = (res.wkq.bySt[x.st || 'pending'] || 0) + 1 });
+const ntf = (await db.doc('costs/ntf').get()).data(); let N = {}; try { N = JSON.parse(ntf.j) } catch (_) {}
+const wk = Object.keys(N).filter(k => k.startsWith('wak|')); res.cache = { numbers: wk.length, ok: wk.filter(k => N[k] && N[k].ok).length, bad: wk.filter(k => N[k] && N[k].ok === false).length, bySt: {} };
+wk.forEach(k => { const s = (N[k] && N[k].st) || '—'; res.cache.bySt[s] = (res.cache.bySt[s] || 0) + 1 });
+console.log(JSON.stringify(res, null, 1));

@@ -1,0 +1,34 @@
+name: Rollback last update
+# One step back: puts the live site on the version just before the newest one. Only that one update is undone, never earlier fixes
+# (owner rule 2026-12-18). Refuses if the newest release is already a rollback. Actions > Rollback last update > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'show = list the last releases only; rollback = undo the newest update'
+        required: true
+        default: show
+        type: choice
+        options: [show, rollback]
+permissions:
+  contents: read
+concurrency:
+  group: build-refs/heads/main
+  cancel-in-progress: false
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Rollback
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          P="${GOOGLE_CLOUD_PROJECT:-marassi-club}"
+          pip install --quiet --break-system-packages google-auth requests >/dev/null 2>&1 || pip install --quiet google-auth requests
+          if [ "$MODE" = "rollback" ]; then python3 tools/rollback/rollback.py "$P" --do | tee res.txt; else python3 tools/rollback/rollback.py "$P" | tee res.txt; fi
+          { echo '```'; cat res.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

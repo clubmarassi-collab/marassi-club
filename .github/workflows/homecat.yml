@@ -1,0 +1,37 @@
+name: Home expenses category
+# One-off (owner 20/12): move past pharmacy/oxygen/medicine expenses into «البيت». Category only; backup to the private bucket first; prints counts only.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'list = count only (writes nothing); write = move them'
+        required: true
+        default: list
+        type: choice
+        options: [list, write]
+permissions:
+  contents: read
+jobs:
+  homecat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup costs/exg, then recategorize
+        working-directory: tools/homecat
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          F="exg-before-homecat-$STAMP.json"
+          node homecat.mjs "$F" "${{ inputs.mode }}" > res.json || { gzip -9 "$F" 2>/dev/null; gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet 2>/dev/null; exit 1; }
+          gzip -9 "$F"
+          gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f exg-before-homecat-*.json.gz
+          cat res.json
+          { echo "### Home category"; echo; echo '```'; cat res.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
