@@ -7668,12 +7668,13 @@ function rich(t){const k=KB();let h=esc(String(t||''));
  h=h.replace(/(^|[^\[\w-])((?:MC|LM)-K?\d{3,4})(?![\w\]])/g,'$1[[$2]]');
  const chip=x=>'<button type="button" class="nx-ref" data-brd="'+x.d+'" title="'+esc(x.t)+'">'+esc(ntM(x.v)+(x.u=='%'?'%':''))+'<i>↗</i></button>';
  // the model usually writes the number and then its source: show the number once, as the clickable chip
- h=h.replace(/(\d[\d,.]*)(\s*(?:ج|جنيه|%))?\s*\[\[F:([A-Za-z0-9_]+)\]\]/g,(m,n,u,id)=>{const x=k.F[id];if(!x)return n+(u||'');const v=+String(n).replace(/,/g,'');return Math.abs(v-Math.round(+x.v||0))<=1||Math.abs(v-(+x.v||0))<0.6?chip(x)+(u&&!/%/.test(u)?u:''):n+(u||'')+' '+chip(x)});
+ h=h.replace(/(\d[\d,.]*)(\s*(?:ج|جنيه|%))?(\s*\))?\s*\[\[F:([A-Za-z0-9_]+)\]\]/g,(m,n,u,pr,id)=>{const x=k.F[id];pr=pr||'';if(!x)return n+(u||'')+pr;const v=+String(n).replace(/,/g,'');return Math.abs(v-Math.round(+x.v||0))<=1||Math.abs(v-(+x.v||0))<0.6?chip(x)+(u&&!/%/.test(u)?u:'')+pr:n+(u||'')+pr+' '+chip(x)});
  h=h.replace(/\[\[F:([A-Za-z0-9_]+)\]\]/g,(m,id)=>{const x=k.F[id];return x?'<button type="button" class="nx-ref" data-brd="'+x.d+'" title="'+esc(x.t)+'">'+esc(ntM(x.v)+(x.u=='%'?'%':''))+'<i>↗</i></button>':''});
  h=h.replace(/\[\[(MC|LM)-?(K?\d{1,4})\]\]/gi,(m,a,b)=>{const no=a.toUpperCase()+'-'+(b[0]=='K'?b:b.padStart(4,'0'));const x=B.find(z=>z&&String(z.no||'').toUpperCase()==no);return x?'<button type="button" class="nx-ref bk" data-brop="'+esc(x.id)+'">'+esc(no)+'<i>↗</i></button>':esc(no)});
  h=h.replace(/\[\[ACT:([^\]]{1,120})\]\]/g,(m,s)=>{const p=s.split(':'),k2=p[0];let c=null;if(k2=='exp')c={k:'exp',a:+p[1]||0,desc:(p[2]||'').slice(0,60),txt:'مصروف '+money(+p[1]||0)+(p[2]?' – '+p[2]:'')};else if(k2=='oth')c={k:'oth',a:+p[1]||0,txt:'إيراد تاني '+money(+p[1]||0)};else{const b=findBk(p[1]||'');if(b&&k2=='pay')c={k:'pay',b,a:+p[2]||0,txt:'دفعة '+money(+p[2]||0)+' على '+(b.no||'')};if(b&&k2=='edit')c={k:'edit',b,txt:'تعديل حجز '+(b.no||'')}}
   if(!c)return '';BR.pend.push(c);return '<button type="button" class="nx-btn" data-brgo="'+(BR.pend.length-1)+'">افتح الشباك: '+esc(c.txt)+'</button>'});
  h=h.replace(/\[\[([^\]]{0,80})\]\]/g,(m,x)=>x.replace(/^[A-Za-z_]+:\s*/,''));
+ h=h.replace(/\[\[F:[A-Za-z0-9_]*\]?/g,'').replace(/\[\[|\]\]/g,'');
  return h.replace(/\n/g,'<br>')}
 const plain=t=>String(t||'').replace(/\[\[F:[^\]]+\]\]/g,'').replace(/\[\[ACT:[^\]]+\]\]/g,'').replace(/\[\[|\]\]/g,'').replace(/\*\*/g,'').replace(/[•*#]/g,'').trim();
 
