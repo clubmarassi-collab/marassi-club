@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import crypto from 'node:crypto';
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-const FROM = '2026-12-17';
+const FROM = '2026-12-19';
 initializeApp({ credential: applicationDefault() });
 const db = getFirestore();
 const out = { at: new Date().toISOString(), scans: [], diag: [], elc: [], bookings: [], pays: [] };
@@ -100,3 +100,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run img19
 // run 1797723492
 // run 1797724102
+// run 1797887524
