@@ -42,3 +42,4 @@ const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.conca
 const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
 console.log([ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
 // run 2026-12-21T17:05:14Z
+// run 2026-12-21T17:09:29Z
