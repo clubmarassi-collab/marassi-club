@@ -562,14 +562,14 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 #brain .nx-st .bt{grid-column:2/4;display:flex;gap:8px;flex-wrap:wrap}#brain .nx-st .bt button,#brain .nx-mini,#brain .bz-mini{border:1px solid var(--line);background:rgba(67,243,255,.07);border-radius:10px;padding:5px 11px;font-size:12.5px}
 #brain .nx-pl svg{width:100%;height:auto;display:block}#brain .nx-pl{overflow:hidden}
 #brain .nx-pl .gb{transform-box:fill-box;transform-origin:50% 100%}#brain .nx-pl .gn{transform-box:fill-box;transform-origin:50% 0}
-#brain .nx-card.in .nx-pl .gb,#brain .nx-pl.in .gb,#brain .nx-pl.in .gn{animation:nxgrow .9s cubic-bezier(.2,.9,.2,1) both}#brain .nx-pl.in .gl2{animation:nxfade .6s .7s both}
+#brain .nx-pl.nx-in .gb,#brain .nx-pl.nx-in .gn{animation:nxgrow .9s cubic-bezier(.2,.9,.2,1) both}#brain .nx-pl.nx-in .gl2{animation:nxfade .6s .7s both}
 @keyframes nxgrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes nxfade{from{opacity:0}to{opacity:1}}
 #brain .nx-pl .shine{position:absolute;top:44px;bottom:60px;left:0;width:18%;background:linear-gradient(90deg,transparent,rgba(67,243,255,.10),transparent);animation:nxshine 5s linear infinite;pointer-events:none}@keyframes nxshine{from{transform:translateX(-120%)}to{transform:translateX(650%)}}
 #brain .nx-pl .cur{animation:nxcur 1.6s ease-in-out infinite}@keyframes nxcur{50%{opacity:.35}}
-#brain .in .nx-days i{animation:nxpop .5s both}@keyframes nxpop{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
+#brain .nx-in .nx-days i{animation:nxpop .5s both}@keyframes nxpop{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
 #brain .nx-days{position:relative}#brain .nx-occ .scan{grid-column:2;height:0;position:relative}#brain .nx-occ .scan:after{content:"";position:absolute;top:-58px;height:56px;width:3%;right:0;background:linear-gradient(90deg,transparent,rgba(244,196,107,.35),transparent);animation:nxscan2 7s linear infinite;pointer-events:none}@keyframes nxscan2{from{transform:translateX(0)}to{transform:translateX(-3300%)}}
 #brain .nx-days i.bk{animation:none}#brain .nx-days i.we{animation:nxwe 2.4s ease-in-out infinite}@keyframes nxwe{50%{box-shadow:inset 0 0 0 1px rgba(255,77,125,.25)}}
-#brain .in .nx-bar i{animation:nxbar 1.1s cubic-bezier(.2,.9,.2,1) both;transform-origin:100% 50%}@keyframes nxbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#brain .nx-in .nx-bar i{animation:nxbar 1.1s cubic-bezier(.2,.9,.2,1) both;transform-origin:100% 50%}@keyframes nxbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 #brain .nx-kpi:after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.06),transparent);animation:nxkpi 6s ease-in-out infinite;pointer-events:none}#brain .nx-kpi:nth-child(2n):after{animation-delay:1.5s}#brain .nx-kpi:nth-child(3n):after{animation-delay:3s}@keyframes nxkpi{0%,60%{transform:translateX(0)}100%{transform:translateX(380%)}}#brain .nx-pl g[data-brd]:hover rect{filter:brightness(1.35)}
 #brain .nx-legend{display:flex;gap:14px;font-size:12px;color:var(--m);margin-top:6px;flex-wrap:wrap}#brain .nx-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
 #brain .nx-occ{display:grid;grid-template-columns:70px 1fr;gap:8px 10px;align-items:center;font-size:12px}
@@ -617,8 +617,8 @@ const num=v=>ntM(Math.round(+v||0));
 function countUp(root){try{root.querySelectorAll('.nx-kpi b').forEach(b=>{const t=b.firstChild;if(!t||t.nodeType!=3)return;const f=t.nodeValue,v=+f.replace(/[^\d.-]/g,'');if(!isFinite(v)||Math.abs(v)<20)return;let i=0;const N=16,st=()=>{i++;if(!t.isConnected)return;const e=1-Math.pow(1-i/N,3);t.nodeValue=i>=N?f:num(Math.round(v*e));if(i<N)setTimeout(st,40)};st()})}catch(_){}}
 function lvSet(x){const v=String(Math.round(Math.max(0,Math.min(1,x))*100)/100);if(!V.lvEl||!(V.lvEl[0]&&V.lvEl[0].isConnected))V.lvEl=[document.querySelector('#brain .nx-mic'),document.getElementById('nxcore')];for(const e of V.lvEl)if(e){e.style.setProperty('--lv',v);e.style.setProperty('--lj',String(.4+Math.random()*.6))}}
 /* charts animate the first time they come into view (one observer, no per-frame JavaScript) */
-function ioObs(){try{const root=document.getElementById('brain');if(!root)return;const L=root.querySelectorAll('.nx-card:not(.in)');if(!('IntersectionObserver' in window)){L.forEach(c=>c.classList.add('in'));return}
- if(!BR.io||BR.ioRoot!==root){try{BR.io&&BR.io.disconnect()}catch(_){}BR.ioRoot=root;BR.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');BR.io.unobserve(e.target)}}),{root,threshold:.15})}
+function ioObs(){try{const root=document.getElementById('brain');if(!root)return;const L=root.querySelectorAll('.nx-card:not(.nx-in)');if(!('IntersectionObserver' in window)){L.forEach(c=>c.classList.add('nx-in'));return}
+ if(!BR.io||BR.ioRoot!==root){try{BR.io&&BR.io.disconnect()}catch(_){}BR.ioRoot=root;BR.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('nx-in');BR.io.unobserve(e.target)}}),{root,threshold:.15})}
  L.forEach(c=>BR.io.observe(c))}catch(_){}}
 function kpi(x,cls,sub){if(!x)return '';return '<button type="button" class="nx-kpi '+(cls||'')+'" data-brd="'+x.d+'"><small>'+esc(x.t)+'</small><b>'+esc(num(x.v))+(x.u?'<u>'+esc(x.u=='%'?'%':x.u)+'</u>':'')+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</button>'}
 function plSvg(M){if(!M.length)return '';const W=760,P=26,mxP=Math.max(1,...M.map(r=>Math.max(r.rev,r.net))),mxN=Math.max(0,...M.map(r=>-Math.min(0,r.net))),PH=170,NH=mxN?Math.max(30,Math.min(90,PH*mxN/mxP)):0,y0=22+PH,H=y0+NH+58,bw=(W-2*P)/M.length,sp=v=>v/mxP*PH,sn=v=>mxN?v/mxN*NH:0;
