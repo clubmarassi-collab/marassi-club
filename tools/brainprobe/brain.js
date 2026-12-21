@@ -349,8 +349,10 @@ const SYS=()=>['انت «العقل»: المدير المالي والاستر�
  'لو المالك طلب يسجل أو يعدل فلوس أو حجز، ما تقولش إنك سجلت. اكتب زرار واحد من دول في آخر الرد: [[ACT:exp:المبلغ:الوصف]] مصروف، [[ACT:oth:المبلغ]] إيراد تاني، [[ACT:pay:رقم الحجز:المبلغ]] دفعة على حجز، [[ACT:edit:رقم الحجز]] تعديل حجز. هيفتح شباك السيستم متعبي وهو اللي يراجع ويدوس حفظ.',
  'الأرقام بالجنيه بفواصل (25,000 ج). التواريخ يوم/شهر. ما تذكرش أرقام تليفونات ولا أرقام قومية.'].join('\n');
 /* nothing personal leaves the device: full names of couples become the first name only, phone and national-ID numbers are removed */
-function pvScrub(t){t=String(t||'');const R=new Map();(B||[]).forEach(b=>{if(!b)return;['gn','bn'].forEach(f=>{const w=String(b[f]||'').trim().split(/\s+/).filter(Boolean);if(w.length<2)return;R.set(w.join(' '),w[0]);for(let i=1;i<w.length;i++)if(w[i].length>1)R.set(w[0]+' '+w[i],w[0])})});
- [...R.keys()].sort((a,c)=>c.length-a.length).forEach(k=>{if(k.length>3)t=t.split(k).join(R.get(k))});
+function pvScrub(t){t=String(t||'');const F=new Set(),R=new Set(),cl=w=>String(w||'').replace(/[\u064B-\u0652\u0640]/g,'');
+ (B||[]).forEach(b=>{if(!b)return;['gn','bn'].forEach(f=>{const w=cl(b[f]).trim().split(/\s+/).filter(Boolean);if(w.length<2)return;if(w[0].length>1)F.add(w[0]);w.slice(1).forEach(x=>{if(x.length>1)R.add(x)})})});
+ if(F.size&&R.size){const rx=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[اأإآ]/g,'[اأإآ]').replace(/[يى]/g,'[يى]').replace(/[هة]/g,'[هة]'),alt=S=>[...S].sort((a,c)=>c.length-a.length).map(rx).join('|');
+  try{const re=new RegExp('(^|[^\\u0600-\\u06FF])('+alt(F)+')((?:[\\s\\u00A0]+(?:'+alt(R)+'))+)(?![\\u0600-\\u06FF])','g');t=t.replace(re,'$1$2')}catch(_){}}
  return t.replace(/(^|\D)[23]\d{13}(?!\d)/g,'$1[رقم قومي]').replace(/(^|[^\d])(?:\+?20|0020)?0?1[0125][\s-]?\d{4}[\s-]?\d{4}(?!\d)/g,'$1[رقم]')}
 function ctx(){const k=KB(),T=k.T,f=k.f,L=[];const n=x=>Math.round(+x||0);
  L.push('النهارده: '+wdOf(T)+' '+dmy(T)+'. بداية الحسابات في السيستم: '+mLbl2(f.start)+' (قبلها مفيش بيانات).');
@@ -379,8 +381,8 @@ async function gem(model,body,onText,ctl){const r=await fetch(GEM+'models/'+mode
 async function aiAsk(q,it){aiLoad();if(!AI.k){vDiag('ask-nokey','');return null}vDiag('ask',AI.m);const hist=BR.hist.slice(-6).map(x=>({role:x.role=='assistant'?'model':'user',parts:[{text:x.content}]}));
  const body={systemInstruction:{parts:[{text:SYS()}]},contents:hist.concat([{role:'user',parts:[{text:'البيانات دلوقتي:\n'+ctx()+'\n\n---\nسؤال المالك: '+q}]}]),generationConfig:{temperature:0.35,maxOutputTokens:3000}};
  let last=0;const on=t=>{it.ai=t;const n=Date.now();if(n-last>120){last=n;paintChat()}};
- for(const m of [AI.m,AI.ml].filter(Boolean)){try{const ctl=new AbortController();let first=false,tm=setTimeout(()=>ctl.abort(),m==AI.ml?30000:12000);/* a busy model that sends nothing for 12 s gives way to the light one */const on2=t=>{if(!first){first=true;clearTimeout(tm);tm=setTimeout(()=>ctl.abort(),60000)}on&&on(t)};const r=await gem(m,body,on2,ctl);clearTimeout(tm);if(r.text){AI.st='ready';AI.err='';vDiag('ask-ok',m+' '+r.text.length);BR.hist.push({role:'user',content:q},{role:'assistant',content:r.text});BR.hist=BR.hist.slice(-8);return r.text}}
-  catch(e){AI.err=e&&e.status?gErr(e.status,e.message):String(e&&e.message||e);keyDiag('ask',e&&e.status,e&&e.message);if(e&&(e.status==400&&/key/i.test(String(e.message))||e.status==403)){AI.st='bad';break}}}
+ const ord=(AI.busy||0)>Date.now()?[AI.ml,AI.m]:[AI.m,AI.ml];for(const m of ord.filter(Boolean)){try{const ctl=new AbortController();let first=false,tm=setTimeout(()=>ctl.abort(),m==AI.ml?30000:12000);/* a busy model that sends nothing for 12 s gives way to the light one */const on2=t=>{if(!first){first=true;clearTimeout(tm);tm=setTimeout(()=>ctl.abort(),60000)}on&&on(t)};const r=await gem(m,body,on2,ctl);clearTimeout(tm);if(r.text){AI.st='ready';AI.err='';vDiag('ask-ok',m+' '+r.text.length);BR.hist.push({role:'user',content:q},{role:'assistant',content:r.text});BR.hist=BR.hist.slice(-8);return r.text}}
+  catch(e){if(m==AI.m&&AI.ml&&(e&&(e.status==503||e.status==429||e.name=='AbortError')))AI.busy=Date.now()+600e3;/* the main model is crowded: the light one goes first for 10 minutes */AI.err=e&&e.status?gErr(e.status,e.message):String(e&&e.message||e);keyDiag('ask',e&&e.status,e&&e.message);if(e&&(e.status==400&&/key/i.test(String(e.message))||e.status==403)){AI.st='bad';break}}}
  return null}
 /* competitors' prices: Google search through Gemini (free tier), with the pages it read as sources; saved only when the owner presses */
 async function aiResearch(){aiLoad();if(!AI.k)return {err:'محتاج مفتاح الذكاء الأول'};const H=nearHalls().filter(h=>!h.me).map(h=>h.n+' ('+h.a+')').join('، ');
