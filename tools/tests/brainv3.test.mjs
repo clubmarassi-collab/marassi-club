@@ -127,3 +127,10 @@ test('spoken text: what the voice says is clean Egyptian Arabic, matching the st
   assert.equal((br.rich('حسين (MC-0018) عليه 5 ج [[MC-0018]] ومن 10 ج MC-0018.').match(/data-brop=/g) || []).length, 1, 'said once and shown once per sentence');
   const long = br.sayText('جملة طويلة شوية فيها كلام كتير. '.repeat(30)); assert.ok(long.length < 380 && /مكتوب قدامك/.test(long));
 });
+
+test('system health card: errors on all devices today, printer from office PCs, WhatsApp sending; no customer data', () => {
+  const src = HTML.slice(HTML.indexOf('/*BRAIN1'), HTML.indexOf('/*BRAIN1-END*/'));
+  assert.match(src, /function sysHealth\(/); assert.match(src, /diag\/h_/); assert.match(src, /مفيش أعطال النهارده/); assert.match(src, /إرسال الواتساب/);
+  const st = src.slice(src.indexOf('function hbState'), src.indexOf('let HBL'));
+  assert.ok(!/\.gn\b|\.gp\b|\.gi\b|\.bn\b/.test(st), 'the shared state has no customer fields');
+});
