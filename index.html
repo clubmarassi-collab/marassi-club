@@ -7854,7 +7854,7 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 #brain .nx-radar .sw{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(67,243,255,0) 0 72%,rgba(67,243,255,.12) 88%,rgba(67,243,255,.55) 99.6%,rgba(190,255,255,.9) 100%);animation:nxspin 6s linear infinite}
 #brain .nx-radar .rg{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(67,243,255,.5);animation:nxrg 3s ease-out infinite;pointer-events:none}#brain .nx-radar .rg2{animation-delay:1.5s}
 @keyframes nxrg{from{transform:scale(.05);opacity:.9}to{transform:scale(1);opacity:0}}
-#brain .nx-radar .p{animation:nxblip 6s linear infinite}@keyframes nxblip{0%{transform:scale(2.1);filter:brightness(2)}12%{transform:scale(1);filter:none}100%{transform:scale(1)}}
+#brain .nx-radar .p:before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid currentColor;opacity:0;animation:nxblip 6s linear infinite;animation-delay:inherit}@keyframes nxblip{0%{transform:scale(.6);opacity:1}14%{transform:scale(2.2);opacity:0}100%{opacity:0}}
 #brain .nx-radar .x{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(67,243,255,.12)}#brain .nx-radar .y{position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(67,243,255,.12)}
 #brain .nx-radar .p{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;box-shadow:0 0 10px currentColor;background:currentColor}
 #brain .nx-radar .p span{position:absolute;top:12px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10.5px;color:#CFE9F5;text-shadow:0 0 4px #000}
@@ -7868,7 +7868,7 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 #brain .bz-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:6px 0;border-bottom:1px solid rgba(67,243,255,.08)}#brain .bz-sub{color:#A9C3D3;font-size:13px}
 #brain.lite .nx-core .gl,#brain.lite .nx-mic .mq-g{animation:none}#brain.lite .nx-core .r1{animation-duration:24s}#brain.lite .nx-core .tk{animation:none}
 /* the owner asked for motion: with «reduce motion» on, the slow turning stays and only pulses, flashes and sweeps stop */
-@media (prefers-reduced-motion:reduce){#brain .nx-core .orb,#brain .nx-radar .p,#brain .nx-radar .rg,#brain .nx-kpi:after,#brain .nx-days i,#brain .nx-occ .scan:after,#brain .nx-mic:before,#brain .nx-mic:after,#brain .nx-mic .mq-g,#brain .nx-bg:after,#brain .nx-pl .shine,#brainbtn,#brainbtn .p{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#brain .nx-core .orb,#brain .nx-radar .p:before,#brain .nx-radar .rg,#brain .nx-kpi:after,#brain .nx-days i,#brain .nx-occ .scan:after,#brain .nx-mic:before,#brain .nx-mic:after,#brain .nx-mic .mq-g,#brain .nx-bg:after,#brain .nx-pl .shine,#brainbtn,#brainbtn .p{animation:none!important}}
 @media (max-width:980px){#brain .nx-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#brain .nx-card,#brain .nx-card.t,#brain .nx-card.e{grid-column:span 12}}
 @media (max-width:700px){#brain .nx-wrap{padding:10px 12px 90px}#brain .nx-hero{grid-template-columns:1fr;gap:6px}#brain .nx-core{width:300px;height:300px}
  #brain .nx-h1{font-size:21px;text-align:center}#brain .nx-hi p{text-align:center;font-size:14px}#brain .nx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#brain .nx-kpi b{font-size:20px}#brain .nx-brand b{font-size:15px}
