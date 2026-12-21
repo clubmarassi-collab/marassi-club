@@ -96,6 +96,7 @@ const BT = [
 for (const [n, c] of BT) { const t = Date.now(); const r = await step(n, c); out.ft.buttons.push({ name: n, ms: Date.now() - t, note: r === null ? 'PAGE RELOADED' : String(r) }); }
 await cdp0.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 await p.evaluate(() => { try { localStorage.removeItem('mc2brk'); window.__brain.AI.k = ''; } catch (_) {} });
+try {
 out.shots = {};
 const shot = async (name, w, h0) => { await p.setViewportSize({ width: w, height: h0 }); await p.waitForTimeout(800);
   const H = await p.evaluate(() => { const b = document.getElementById('brain'); return b ? Math.min(7000, b.scrollHeight) : 1000; });
@@ -120,7 +121,8 @@ out.perf = await p.evaluate(async () => {
   po.disconnect(); fr.sort((a, b) => a - b);
   return { openMs: Math.round(openMs), longTasks: L.length, longest: L.sort((a, b) => b[1] - a[1]).slice(0, 10), blockedMsTotal: L.reduce((a, x) => a + x[1], 0), frames: fr.length, fps: Math.round(fr.length / 30), p50: Math.round(fr[fr.length >> 1]), p95: Math.round(fr[Math.floor(fr.length * 0.95)]) };
 });
-out.fnTimes = await p.evaluate(() => window.__probe.times());
+} catch (e) { out.lateErr = String(e).slice(0, 300); }
+try { out.fnTimes = await p.evaluate(() => window.__probe.times()); } catch (_) {}
 await br.close();
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
