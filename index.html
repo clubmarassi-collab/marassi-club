@@ -7622,7 +7622,7 @@ async function aiSaveKey(raw){const k=keyClean(raw);if(k.length<20||/\s/.test(k)
 const SYS=()=>['انت «العقل»: المدير المالي والاستراتيجي لصاحب قاعتين أفراح في البدرشين (جيزة، مصر): Marassi Club و Lamour. خبرتك: إدارة قاعات الأفراح في مصر، التسعير، التحصيل، المواسم (رمضان مفيهوش أفراح، الصيف والأعياد ذروة)، التكاليف، والتسويق المحلي.',
  'اتكلم بالمصري، بثقة وباختصار ومن غير مقدمات. أول سطر هو الإجابة أو القرار. بعده نقط قصيرة لو محتاج. التحليل والخطط ممكن تطول شوية، غير كده لحد 120 كلمة.',
  'اعتمد على البيانات اللي في الرسالة بس. ممنوع تخترع رقم أو اسم. لو حاجة مش موجودة قول ده بوضوح وقول نجيبها إزاي.',
- 'كل رقم بتاخده من البيانات حط بعده مرجعه بالظبط: [[F:id]] للأرقام المحسوبة (id من جدول الأرقام)، و[[MC-0018]] أو [[LM-0007]] لأي حجز. لو حسبت رقم جديد اكتب الحسبة في سطر صغير (مثال: 25,000 × 3 = 75,000).',
+ 'كل رقم بتاخده من البيانات حط بعده مرجعه بالظبط: [[F:id]] للأرقام المحسوبة (id من جدول الأرقام)، و[[MC-0018]] أو [[LM-0007]] لأي حجز، واذكر رقم الحجز مرة واحدة بس في الجملة. لو حسبت رقم جديد اكتب الحسبة في سطر صغير (مثال: 25,000 × 3 = 75,000).',
  'في أي تحليل أو استراتيجية: رتّب الاقتراحات بالأهم، وكل اقتراح: المشكلة بالرقم ← تعمل إيه بالظبط ← أثره بالجنيه تقريبًا. فكّر زي صاحب البيزنس: كاش، مكسب، مخاطرة.',
  'لو المالك طلب يسجل أو يعدل فلوس أو حجز، ما تقولش إنك سجلت. اكتب زرار واحد من دول في آخر الرد: [[ACT:exp:المبلغ:الوصف]] مصروف، [[ACT:oth:المبلغ]] إيراد تاني، [[ACT:pay:رقم الحجز:المبلغ]] دفعة على حجز، [[ACT:edit:رقم الحجز]] تعديل حجز. هيفتح شباك السيستم متعبي وهو اللي يراجع ويدوس حفظ.',
  'الأرقام بالجنيه بفواصل (25,000 ج). التواريخ يوم/شهر. ما تذكرش أرقام تليفونات ولا أرقام قومية.'].join('\n');
@@ -7671,7 +7671,9 @@ async function aiResearch(){aiLoad();if(!AI.k)return {err:'محتاج مفتاح
   const rows=r.text.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(p=>p.length>=3&&+String(p[1]).replace(/[^\d]/g,'')>1000).map(p=>({n:p[0].replace(/^[-*•\d.\s]+/,''),p:+String(p[1]).replace(/[^\d]/g,''),k:p[2]||'',d:p[3]||'',u:(p[4]||'').match(/https?:\/\/\S+/)?(p[4].match(/https?:\/\/\S+/)[0]):''}));
   return {rows,src,text:r.text}}catch(e){AI.err=String(e&&e.message||e)}}return {err:'البحث ما رجعش نتيجة: '+AI.err}}
 /* ---------- turn the AI's text into safe HTML: [[F:id]] → clickable number, [[MC-0018]] → open booking, [[ACT:…]] → button that opens the system's window ---------- */
-function rich(t){const k=KB();let h=esc(String(t||''));
+/* a booking number repeated in the same sentence shows (and is said) once */
+function dedupRefs(t){return String(t||'').split(/(?<=[.!؟?\n•])/).map(seg=>{const seen=new Set();return seg.replace(/\(?\s*\[{0,2}((?:MC|LM)-K?\d{3,4})\]{0,2}\s*\)?/gi,(m,c)=>{c=c.toUpperCase();if(seen.has(c))return '';seen.add(c);return m})}).join('')}
+function rich(t){const k=KB();let h=esc(dedupRefs(t));
  h=h.replace(/\*\*([^*\n]{1,120})\*\*/g,'<b>$1</b>').replace(/^\s*[-•*]\s+/gm,'• ');
  h=h.replace(/\(?\s*((?:MC|LM)-K?\d{3,4})\s*\)?\s*\[\[\1\]\]/g,'[[$1]]').replace(/\[\[((?:MC|LM)-K?\d{3,4})\]\]\s*\(\s*\1\s*\)/g,'[[$1]]').replace(/\(\s*\[\[((?:MC|LM)-K?\d{3,4})\]\]\s*\)/g,'[[$1]]');
  h=h.replace(/(^|[^\[\w-])((?:MC|LM)-K?\d{3,4})(?![\w\]])/g,'$1[[$2]]');
@@ -7732,13 +7734,13 @@ async function gemSay(s){if(!AI.k||!AI.tts)return false;try{const ctl=new AbortC
  return await new Promise(res=>{const s0=ctx.createBufferSource();s0.buffer=buf;s0.connect(ctx.destination);s0.onended=()=>res(true);s0.start()})}catch(_){return false}}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 /* what the voice says: the start of the shown answer, written the way it should be heard (no codes, arrows or symbols; whole numbers; "جنيه", "في المية") */
-function sayText(t){let x=String(t||'');
+function sayText(t){let x=String(t||'');{const seen=new Set();x=x.replace(/\(?\s*\[{0,2}((?:MC|LM)-K?\d{3,4})\]{0,2}\s*\)?/gi,(m,c)=>{c=c.toUpperCase();if(seen.has(c))return '';seen.add(c);return ' '+c+' '})}
  x=x.replace(/\[\[ACT:[^\]]*\]\]/g,'').replace(/\[\[F:[^\]]*\]\]/g,'').replace(/\[\[|\]\]/g,'');
  x=x.replace(/\b(MC|LM)-K?0*(\d+)\b/gi,(m,a,n)=>'حجز '+(a.toUpperCase()=='MC'?'مراسي':'لامور')+' '+n);
  x=x.replace(/Marassi\s*Club/gi,'مراسي كلوب').replace(/Marassi/gi,'مراسي').replace(/Lamour|L'?amour/gi,'لامور').replace(/\bcash\b/gi,'كاش').replace(/\bGoogle\b/gi,'جوجل');
  x=x.replace(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g,(m,d,mo,y)=>(+d)+' '+(MON[(+mo)-1]||mo)).replace(/(\d{1,2})\/(\d{1,2})(?!\d)/g,(m,d,mo)=>MON[(+mo)-1]?(+d)+' '+MON[(+mo)-1]:m);
  x=x.replace(/(\d),(?=\d{3}\b)/g,'$1').replace(/(\d[\d.]*)\s*k\b/gi,'$1 ألف').replace(/(\d[\d.]*)\s*%/g,'$1 في المية').replace(/(\d[\d.]*)\s*(ج\.?م?|جنيه)(?![\u0600-\u06FF])/g,'$1 جنيه');
- x=x.replace(/[↗•*#|_~`>\[\]{}()«»"“”]/g,' ').replace(/\s*[\n\r]+\s*/g,'. ').replace(/\s*\.\s*\.+/g,'.').replace(/\s+/g,' ').trim();
+ x=x.replace(/(^|\n)\s*[-–]\s+/g,'$1').replace(/[↗•*#|_~`>\[\]{}()«»"“”]/g,' ').replace(/\s*[\n\r]+\s*/g,'. ').replace(/\s*\.\s*\.+/g,'.').replace(/\s+/g,' ').trim();
  if(x.length>320){const cut=x.slice(0,320),i=Math.max(cut.lastIndexOf('.'),cut.lastIndexOf('؟'),cut.lastIndexOf('!'));x=(i>120?cut.slice(0,i+1):cut)+' والباقي مكتوب قدامك.'}
  return x}
 async function speak(s){s=sayText(s);if(!s)return;
