@@ -287,7 +287,7 @@ const drB=(t,L,f,r,note)=>dr(t,L.map(b=>bRow(b,f?f(b):rest(b))),r||'bookings',no
 /* ---------- the knowledge pack: one place that computes every figure the brain shows or tells the AI, each with its drill ---------- */
 let KC=null;
 function sig(){let s=0;try{B.forEach(b=>{if(b)s+=(+paid(b)||0)+(+total(b)||0)})}catch(_){}return today()+'|'+B.length+'|'+Math.round(s)+'|'+_ex().length+'|'+_sup().length+'|'+_emp().length}
-function KB(force){const g=sig();if(!force&&KC&&KC.g==g&&Date.now()-KC.at<90e3)return KC.k;const T=today(),F={},fx=(id,t,v,d,u)=>{F[id]={id,t,v:Math.round(+v||0),d,u:u||'ج'}};
+function KB(force){const g=sig();if(!force&&KC&&KC.g==g&&Date.now()-KC.at<90e3)return KC.k;const T=today(),F={},fx=(id,t,v,d,u)=>{F[id]={id,t,v:Math.round(+v||0),d,u:u==null?'ج':u}};
  const f=feas(),M=f.M,cur=M.find(r=>r.kind=='cur');
  M.forEach(r=>{const d=drMonth(r),p='m'+r.ym.replace('-','');fx(p+'rev','إيراد '+mLbl2(r.ym)+(r.kind=='fc'?' (محجوز)':''),r.rev,d);fx(p+'net','صافي '+mLbl2(r.ym)+(r.kind=='fc'?' (توقع)':r.kind=='cur'?' (متوقع لآخر الشهر)':''),r.net,d);fx(p+'n','أفراح '+mLbl2(r.ym),r.n,drB('أفراح '+mLbl2(r.ym),r.mb,b=>Math.round(total(b))),'');fx(p+'fix','مصاريف ثابتة '+mLbl2(r.ym),r.fixed,d);fx(p+'dd','تكاليف أفراح مباشرة '+mLbl2(r.ym),r.dd,d)});
  let safes=[];try{safes=CH.map(c=>({c,n:MT(c),v:Math.round(chBal(c))}))}catch(_){}const cash=safes.reduce((a,x)=>a+x.v,0),dS=dr('الفلوس في الخزن دلوقتي',safes.map(x=>({l:x.n,v:x.v})),'treasury');fx('cash','الكاش في كل الخزن',cash,dS);safes.forEach(x=>fx('safe_'+x.c,'خزنة '+x.n,x.v,dS));
@@ -314,10 +314,10 @@ function KB(force){const g=sig();if(!force&&KC&&KC.g==g&&Date.now()-KC.at<90e3)r
  const k={T,f,M,cur,safes,cash,F,I,P0,st,sd,fr,up30,od};KC={g,at:Date.now(),k};return k}
 /* ---------- the real thinking: Google Gemini (free key the owner pastes once). Sees the numbers above (no phone numbers, no IDs),
    answers anything, cites [[F:id]] / [[MC-0000]] so every number is clickable. Never saves: actions open the system's own window. ---------- */
-const AI={k:'',m:'',ml:'',st:'none',err:'',busy:false};
-function aiLoad(){if(AI.k)return;try{const j=JSON.parse(localStorage.getItem('mc2brk')||'null');if(j&&j.k){AI.k=j.k;AI.m=j.m||'';AI.ml=j.ml||''}}catch(_){}
- try{const v=(typeof SRV!='undefined'&&SRV['costs/brk'])||null;if(!AI.k&&v&&v.j){const j=JSON.parse(v.j);if(j&&j.k){AI.k=j.k;AI.m=j.m||'';AI.ml=j.ml||'';localStorage.setItem('mc2brk',v.j)}}}catch(_){}
- if(!AI.k&&typeof db!='undefined'&&db&&!AI.fetching){AI.fetching=true;db.collection('costs').doc('brk').get().then(d=>{const x=d&&d.data&&d.data();if(x&&x.j){const j=JSON.parse(x.j);if(j&&j.k){AI.k=j.k;AI.m=j.m||'';AI.ml=j.ml||'';AI.st='ready';try{localStorage.setItem('mc2brk',x.j)}catch(_){}repaint()}}}).catch(()=>{}).finally(()=>{AI.fetching=false})}
+const AI={k:'',m:'',ml:'',tts:'',st:'none',err:'',busy:false};
+function aiLoad(){if(AI.k)return;try{const j=JSON.parse(localStorage.getItem('mc2brk')||'null');if(j&&j.k){AI.k=j.k;AI.m=j.m||'';AI.ml=j.ml||'';AI.tts=j.tts||''}}catch(_){}
+ try{const v=(typeof SRV!='undefined'&&SRV['costs/brk'])||null;if(!AI.k&&v&&v.j){const j=JSON.parse(v.j);if(j&&j.k){AI.k=j.k;AI.m=j.m||'';AI.ml=j.ml||'';AI.tts=j.tts||'';localStorage.setItem('mc2brk',v.j)}}}catch(_){}
+ if(!AI.k&&typeof db!='undefined'&&db&&!AI.fetching){AI.fetching=true;db.collection('costs').doc('brk').get().then(d=>{const x=d&&d.data&&d.data();if(x&&x.j){const j=JSON.parse(x.j);if(j&&j.k){AI.k=j.k;AI.m=j.m||'';AI.ml=j.ml||'';AI.tts=j.tts||'';AI.st='ready';try{localStorage.setItem('mc2brk',x.j)}catch(_){}repaint()}}}).catch(()=>{}).finally(()=>{AI.fetching=false})}
  AI.st=AI.k?(AI.st=='bad'?'bad':'ready'):'none'}
 const GEM='https://generativelanguage.googleapis.com/v1beta/';
 async function aiModels(k){const r=await fetch(GEM+'models?pageSize=200',{headers:{'x-goog-api-key':k}});if(!r.ok)throw new Error(r.status==400||r.status==403?'المفتاح ده مش شغال':'جوجل مش بترد ('+r.status+')');
@@ -326,9 +326,10 @@ async function aiModels(k){const r=await fetch(GEM+'models?pageSize=200',{header
  const rank=a=>a.sort((x,y)=>pre(x)-pre(y)||ver(y)-ver(x)||x.length-y.length);
  const main=rank(L.filter(n=>ok(n)&&!/lite/i.test(n))),lite=rank(L.filter(n=>ok(n)&&/lite/i.test(n)));
  const al=L.find(n=>n=='gemini-flash-latest'),all=L.find(n=>n=='gemini-flash-lite-latest');
- return {m:al||main[0]||lite[0]||'',ml:all||lite[0]||main[1]||''}}
+ const tts=rank(L.filter(n=>/tts/i.test(n)&&/flash/i.test(n)))[0]||'';
+ return {m:al||main[0]||lite[0]||'',ml:all||lite[0]||main[1]||'',tts}}
 async function aiSaveKey(k){k=String(k||'').trim();if(!/^[A-Za-z0-9_\-]{20,}$/.test(k))throw new Error('ده مش شكل المفتاح — انسخه تاني من جوجل');const x=await aiModels(k);if(!x.m)throw new Error('المفتاح شغال بس مفيش موديل مناسب متاح');
- const j=JSON.stringify({k,m:x.m,ml:x.ml,at:new Date().toISOString()});AI.k=k;AI.m=x.m;AI.ml=x.ml;AI.st='ready';try{localStorage.setItem('mc2brk',j)}catch(_){}
+ const j=JSON.stringify({k,m:x.m,ml:x.ml,tts:x.tts,at:new Date().toISOString()});AI.k=k;AI.m=x.m;AI.ml=x.ml;AI.tts=x.tts;AI.st='ready';try{localStorage.setItem('mc2brk',j)}catch(_){}
  try{if(typeof db!='undefined'&&db)await db.collection('costs').doc('brk').set({j})}catch(_){}try{lg('🧠 العقل: اتسجّل مفتاح الذكاء (Gemini)','')}catch(_){}return x}
 const SYS=()=>['انت «العقل»: المدير المالي والاستراتيجي لصاحب قاعتين أفراح في البدرشين (جيزة، مصر): Marassi Club و Lamour. خبرتك: إدارة قاعات الأفراح في مصر، التسعير، التحصيل، المواسم (رمضان مفيهوش أفراح، الصيف والأعياد ذروة)، التكاليف، والتسويق المحلي.',
  'اتكلم بالمصري، بثقة وباختصار ومن غير مقدمات. أول سطر هو الإجابة أو القرار. بعده نقط قصيرة لو محتاج. التحليل والخطط ممكن تطول شوية، غير كده لحد 120 كلمة.',
@@ -385,11 +386,50 @@ function rich(t){const k=KB();let h=esc(String(t||''));
  return h.replace(/\n/g,'<br>')}
 const plain=t=>String(t||'').replace(/\[\[F:[^\]]+\]\]/g,'').replace(/\[\[ACT:[^\]]+\]\]/g,'').replace(/\[\[|\]\]/g,'').replace(/\*\*/g,'').replace(/[•*#]/g,'').trim();
 
-/* ---------- voice ---------- */
-function speak(s){try{if(!s||!window.speechSynthesis)return Promise.resolve();speechSynthesis.cancel();const parts=String(s).replace(/\s+/g,' ').match(/[^.!؟?\n]{1,220}[.!؟?]?/g)||[];return parts.reduce((p,x)=>p.then(()=>new Promise(r=>{const u=new SpeechSynthesisUtterance(x);u.lang='ar-EG';const v=speechSynthesis.getVoices().find(z=>/^ar[-_]EG/i.test(z.lang))||speechSynthesis.getVoices().find(z=>/^ar/i.test(z.lang));if(v)u.voice=v;u.rate=1.02;u.onend=r;u.onerror=r;speechSynthesis.speak(u)})),Promise.resolve())}catch(_){return Promise.resolve()}}
-function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('الجهاز ده مش بيسمع الكلام — اكتب سؤالك',true);BR.call=false;core('idle');return}
- const r=new SR();r.lang='ar-EG';r.interimResults=true;r.maxAlternatives=1;BR.rec=r;core('listen');
- r.onresult=e=>{try{const res=e.results[e.results.length-1],t=res[0].transcript;const inp=document.querySelector('#brf input[name=q]');if(inp)inp.value=t;if(res.isFinal){if(inp)inp.value='';qa(t,true)}}catch(_){}};r.onerror=()=>{};r.onend=()=>{BR.rec=null;if(BR.call&&!BR.speaking&&!BR.busy)setTimeout(()=>{if(BR.call&&!BR.rec&&!BR.speaking&&!BR.busy)listen()},350);else if(!BR.busy&&!BR.speaking)core('idle')};try{r.start()}catch(_){}}
+/* ---------- voice (21/12): the owner's desktop program is Electron, where the browser's speech recognition never worked (it needs Google's
+   private speech service). So with the key, the brain records the mic itself (WAV, stops by itself 1.5 s after he stops talking) and Gemini
+   writes what he said. Without the key it uses the browser's own recognition where it exists (iPhone Safari, Chrome). Replies are read
+   with an Arabic voice of the device, or Gemini's voice when the device has none. ---------- */
+const V={st:null,ctx:null,src:null,proc:null,buf:[],t0:0,last:0,heard:false,floor:0,n:0,busy:false,pc:null,warned:false};
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+function wav(chunks,rate){let n=0;chunks.forEach(c=>n+=c.length);const all=new Float32Array(n);let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length});
+ const R=16000,ratio=rate/R,m=Math.floor(all.length/ratio),pcm=new Int16Array(m);for(let i=0;i<m;i++){const a=Math.floor(i*ratio),z=Math.min(all.length,Math.floor((i+1)*ratio));let s=0;for(let j=a;j<z;j++)s+=all[j];s=s/Math.max(1,z-a);pcm[i]=Math.max(-1,Math.min(1,s))*32767}
+ const buf=new ArrayBuffer(44+pcm.length*2),d=new DataView(buf),w=(p,t)=>{for(let i=0;i<t.length;i++)d.setUint8(p+i,t.charCodeAt(i))};w(0,'RIFF');d.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,R,true);d.setUint32(28,R*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,pcm.length*2,true);
+ new Int16Array(buf,44).set(pcm);return new Uint8Array(buf)}
+function unlock(){try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(_){}try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){if(!V.pc)V.pc=new AC();V.pc.resume&&V.pc.resume()}}catch(_){}}
+async function recStart(){if(V.ctx)return;try{if(!V.st||!V.st.active)V.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){BR.call=false;core('idle');toast(/denied|NotAllowed/i.test(String(e&&e.name||e))?'المايك مقفول — اسمح للبرنامج يستخدم المايك':'مفيش مايك شغال على الجهاز ده',true);return}
+ const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();try{await ctx.resume()}catch(_){}const src=ctx.createMediaStreamSource(V.st),proc=ctx.createScriptProcessor(4096,1,1);
+ Object.assign(V,{ctx,src,proc,buf:[],t0:performance.now(),last:0,heard:false,floor:0,n:0});core('listen');hint('بسمعك… اتكلم');
+ proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);V.buf.push(new Float32Array(d));let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]*d[i];const rms=Math.sqrt(s/(d.length/4)),now=performance.now();
+  if(V.n++<4){V.floor=Math.max(V.floor,rms);return}const th=Math.max(0.012,V.floor*2.5);if(rms>th){V.last=now;V.heard=true}
+  if((V.heard&&now-V.last>1400)||now-V.t0>25000||(!V.heard&&now-V.t0>9000))recStop(true)};
+ src.connect(proc);proc.connect(ctx.destination)}
+async function recStop(send){if(!V.ctx)return;const ctx=V.ctx,rate=ctx.sampleRate,chunks=V.buf,heard=V.heard;try{V.proc.onaudioprocess=null;V.src.disconnect();V.proc.disconnect()}catch(_){}try{ctx.close()}catch(_){}V.ctx=null;V.buf=[];
+ if(!BR.call){try{V.st&&V.st.getTracks().forEach(t=>t.stop())}catch(_){}V.st=null}
+ if(!send)return core('idle');if(!heard){hint('');if(BR.call){BR.call=false;core('idle');try{V.st&&V.st.getTracks().forEach(t=>t.stop())}catch(_){}V.st=null;toast('مسمعتش حاجة — دوس المايك تاني واتكلم')}return}
+ core('think');hint('بكتب كلامك…');let t='';try{t=await hear(wav(chunks,rate))}catch(e){AI.err=String(e&&e.message||e)}hint('');
+ t=String(t||'').replace(/^["«\s]+|["»\s]+$/g,'').trim();if(!t||/^\(?مفيش\)?$/.test(t)){core('idle');toast(AI.err?'مقدرتش أفهم التسجيل: '+String(AI.err).slice(0,60):'مفهمتش الكلام — قول تاني',true);if(BR.call)setTimeout(listen,600);return}
+ qa(t,true)}
+async function hear(u8){const body={contents:[{role:'user',parts:[{inlineData:{mimeType:'audio/wav',data:b64(u8)}},{text:'اكتب الكلام اللي اتقال في التسجيل ده بالحرف، باللهجة المصرية زي ما اتقال. اكتب الكلام بس من غير أي شرح. لو مفيش كلام واضح اكتب: (مفيش)'}]}],generationConfig:{temperature:0,maxOutputTokens:300}};
+ for(const m of [AI.m,AI.ml].filter(Boolean)){try{const r=await gem(m,body);if(r.text)return r.text}catch(e){AI.err=String(e&&e.message||e)}}return ''}
+function hint(t){const i=document.querySelector('#brf input[name=q]');if(i)i.placeholder=t||'اسألني أي حاجة: مكسبي، مين متأخر، أعمل إيه الشهر الجاي…'}
+function arVoice(){try{const L=speechSynthesis.getVoices();return L.find(z=>/^ar[-_]EG/i.test(z.lang))||L.find(z=>/^ar/i.test(z.lang))||null}catch(_){return null}}
+async function voices(){if(!window.speechSynthesis)return null;let v=arVoice();if(v||speechSynthesis.getVoices().length)return v;await new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};try{speechSynthesis.addEventListener('voiceschanged',f,{once:true})}catch(_){}setTimeout(f,1200)});return arVoice()}
+async function gemSay(s){if(!AI.k||!AI.tts)return false;try{const r=await fetch(GEM+'models/'+AI.tts+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':AI.k},body:JSON.stringify({contents:[{parts:[{text:'اقرا الكلام ده بصوت مصري طبيعي وواضح: '+String(s).slice(0,700)}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}})});
+ if(!r.ok)return false;const j=await r.json(),p=(((j.candidates||[])[0]||{}).content||{}).parts||[],a=p.find(x=>x.inlineData&&x.inlineData.data);if(!a)return false;
+ const bin=atob(a.inlineData.data),n=bin.length>>1,AC=window.AudioContext||window.webkitAudioContext;if(!V.pc)V.pc=new AC();const ctx=V.pc;try{await ctx.resume()}catch(_){}const rate=+((String(a.inlineData.mimeType||'').match(/rate=(\d+)/)||[])[1])||24000;
+ const buf=ctx.createBuffer(1,n,rate),ch=buf.getChannelData(0);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}
+ return await new Promise(res=>{const s0=ctx.createBufferSource();s0.buffer=buf;s0.connect(ctx.destination);s0.onended=()=>res(true);s0.start()})}catch(_){return false}}
+async function speak(s){s=String(s||'').replace(/\s+/g,' ').trim();if(!s)return;const v=await voices();
+ if(v){try{speechSynthesis.cancel();const parts=s.match(/[^.!؟?\n]{1,220}[.!؟?]?/g)||[];for(const x of parts)await new Promise(r=>{const u=new SpeechSynthesisUtterance(x);u.lang=v.lang||'ar-EG';u.voice=v;u.rate=1.02;u.onend=r;u.onerror=r;speechSynthesis.speak(u)});return}catch(_){}}
+ if(await gemSay(s))return;if(!V.warned){V.warned=true;toast('الجهاز ده مفيهوش صوت عربي — الرد مكتوب قدامك')}}
+function listen(){unlock();aiLoad();if(AI.k&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext))return recStart();
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('عشان أسمعك فعّل «مفتاح الذكاء» تحت (الجهاز ده مالوش سماع كلام لوحده)',true);BR.call=false;core('idle');return}
+ const r=new SR();r.lang='ar-EG';r.interimResults=true;r.maxAlternatives=1;BR.rec=r;core('listen');hint('بسمعك… اتكلم');let got=false;
+ r.onresult=e=>{try{const res=e.results[e.results.length-1],t=res[0].transcript;const inp=document.querySelector('#brf input[name=q]');if(inp)inp.value=t;if(res.isFinal){got=true;if(inp)inp.value='';hint('');qa(t,true)}}catch(_){}};
+ r.onerror=e=>{const er=String(e&&e.error||'');if(er=='not-allowed'||er=='service-not-allowed'){BR.call=false;toast('المايك مقفول — اسمح للبرنامج يستخدم المايك',true)}else if(er=='network'){BR.call=false;toast('السماع ده محتاج «مفتاح الذكاء» على الجهاز ده',true)}};
+ r.onend=()=>{BR.rec=null;hint('');if(BR.call&&!BR.speaking&&!BR.busy&&got)setTimeout(()=>{if(BR.call&&!BR.rec&&!BR.speaking&&!BR.busy)listen()},350);else if(!BR.busy&&!BR.speaking){if(!got)BR.call=false;core('idle')}};try{r.start()}catch(_){}}
+function stopVoice(){BR.call=false;try{BR.rec&&BR.rec.stop()}catch(_){}recStop(false);try{V.st&&V.st.getTracks().forEach(t=>t.stop())}catch(_){}V.st=null;try{speechSynthesis.cancel()}catch(_){}hint('');core('idle')}
 function core(s){BR.cs=s;const c=document.getElementById('nxcore'),m=document.querySelector('#brain .nx-mic');if(c)c.className='nx-core '+s;if(m)m.classList.toggle('on',!!BR.call)}
 /* ---------- asking: the real AI first (streams as it thinks); without a key or net, the system's own quick answers ---------- */
 async function qa(q,voice){q=String(q||'').trim();if(!q)return;const it={q,a:'',think:true};BR.log.push(it);BR.log=BR.log.slice(-30);BR.busy=true;core('think');paintChat();if(BR.pend.length>200)BR.pend=BR.pend.slice(-100);
@@ -401,7 +441,7 @@ async function qa(q,voice){q=String(q||'').trim();if(!q)return;const it={q,a:'',
     it.a=h+'<div class="nx-note">'+(AI.k?'الذكاء الكامل مش متاح دلوقتي'+(AI.err?' ('+esc(String(AI.err).slice(0,80))+')':'')+' — دي إجابة السيستم السريعة.':'دي إجابة السيستم السريعة. عشان أفكر بجد في أي سؤال فعّل «مفتاح الذكاء» تحت (مرة واحدة).')+'</div>'}}}
  catch(e){it.a=esc('حصلت مشكلة وأنا بفكر: '+String(e&&e.message||e).slice(0,100))}
  it.think=false;BR.busy=false;paintChat();core('idle');
- if(voice||BR.call){BR.speaking=true;try{BR.rec&&BR.rec.stop()}catch(_){}core('talk');await speak(say);BR.speaking=false;core('idle');if(BR.call)listen()}}
+ if(voice||BR.call){BR.speaking=true;try{BR.rec&&BR.rec.stop()}catch(_){}core('talk');try{await speak(say)}catch(_){}BR.speaking=false;core('idle');if(BR.call)setTimeout(listen,300)}}
 /* ---------- look: «MARASSI · NEXUS» (21/12/2026, owner: «عايز شكل كل حاجة مبهر 2050 … خيال علمي»).
    Light on old PCs: no per-frame JavaScript, only a few CSS transform/opacity animations; «lite» on weak devices and with reduced motion. */
 const CSS=`#brain{--c:#43F3FF;--v:#9B6BFF;--g:#F4C46B;--r:#FF4D7D;--ok:#3DFFA8;--t:#E6F7FF;--m:#8FA9BC;--card:rgba(9,18,34,.78);--line:rgba(67,243,255,.18);
@@ -575,10 +615,10 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
  const k=a.id=='brainbtn'?'open':a.dataset.br;
  if(k=='open'){BR.open=!BR.open;paint();return}
  if(k=='drx'){BR.dr='';drawer();return}
- if(k=='x'){BR.open=false;BR.call=false;BR.dr='';try{BR.rec&&BR.rec.stop()}catch(_){}try{speechSynthesis.cancel()}catch(_){}paint();return}
+ if(k=='x'){BR.open=false;BR.dr='';stopVoice();paint();return}
  if(k=='key'){BR.keyEdit=true;repaint();return}
  if(k=='research'){BR.res={busy:true};repaint();aiResearch().then(r=>{BR.res=r.err?{err:r.err}:{rows:r.rows,src:r.src};repaint()});return}
- if(k=='call'){BR.call=!BR.call;if(BR.call){try{speechSynthesis.cancel()}catch(_){}listen()}else{try{BR.rec&&BR.rec.stop()}catch(_){}try{speechSynthesis.cancel()}catch(_){}core('idle')}return}},true);
+ if(k=='call'){if(V.ctx&&BR.call){recStop(true);return}BR.call=!BR.call;if(BR.call){try{speechSynthesis.cancel()}catch(_){}listen()}else stopVoice();return}},true);
 document.addEventListener('submit',async e=>{const f=e.target;if(!f||!['brf','brm','brk'].includes(f.id)||!own())return;e.preventDefault();e.stopPropagation();const fd=new FormData(f);
  if(f.id=='brf'){const q=String(fd.get('q')||'');f.reset();qa(q);return}
  if(f.id=='brk'){BR.keyMsg='بجرّب المفتاح…';repaint();try{const x=await aiSaveKey(fd.get('k'));BR.keyEdit=false;BR.keyMsg='';toast('✓ التفكير الكامل اتفعّل');paint()}catch(err){BR.keyMsg=String(err&&err.message||err);repaint()}return}
