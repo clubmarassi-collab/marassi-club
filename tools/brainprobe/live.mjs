@@ -31,6 +31,9 @@ for (const [name, bt, opt] of [['iphone', webkit, devices['iPhone 13']], ['pc', 
     await p.evaluate((t) => firebase.auth().signInWithCustomToken(t), tok);
     await p.waitForFunction(() => { try { return S && S.owner && B && B.length > 5 } catch (_) { return false } }, null, { timeout: 120000, polling: 1000 }).catch(() => {});
     await p.waitForTimeout(4000);
+    // dragTest: move the brain button, it must not open, the spot must be kept
+    { const bb = await p.$('#brainbtn'); if (bb) { const r = await bb.boundingBox(); await p.mouse.move(r.x + 30, r.y + 30); await p.mouse.down(); await p.mouse.move(r.x + 120, r.y - 200, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(400);
+      R.drag = await p.evaluate(() => ({ open: !!document.getElementById('brain'), pos: localStorage.getItem('mcBrainPos'), box: (() => { const r = document.getElementById('brainbtn').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)] })() })); R.shotBtn = (await p.screenshot({ type: 'jpeg', quality: 60 })).toString('base64'); } }
     const btn = await p.$('#brainbtn'); R.button = !!btn; if (btn) await btn.tap ? (name == 'iphone' ? btn.tap() : btn.click()) : btn.click();
     await p.waitForTimeout(400); R.shotOpen = (await p.screenshot({ type: 'jpeg', quality: 70 })).toString('base64'); await p.waitForTimeout(2100);
     await p.waitForFunction(() => window.__brain && window.__brain.AI && !!window.__brain.AI.k, null, { timeout: 20000 }).catch(() => {});

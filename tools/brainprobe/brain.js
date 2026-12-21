@@ -575,8 +575,14 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 @media (max-width:700px){#brain .nx-wrap{padding:10px 12px 90px}#brain .nx-hero{grid-template-columns:1fr;gap:6px}#brain .nx-core{width:150px;height:150px}#brain .nx-core .r2{inset:14px}#brain .nx-core .r3{inset:27px}#brain .nx-core .orb{inset:42px}
  #brain .nx-h1{font-size:21px;text-align:center}#brain .nx-hi p{text-align:center;font-size:14px}#brain .nx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#brain .nx-kpi b{font-size:20px}#brain .nx-brand b{font-size:15px}
  #brain .nx-ask input{font-size:16px}#brain .nx-send{padding:0 14px}#brain .nx-mic{width:50px;height:50px}#brain .nx-days i{height:20px}#brain .nx-st{grid-template-columns:1fr}#brain .nx-st .tag{writing-mode:initial;transform:none;grid-row:auto;border:0;padding:0}#brain .nx-st .e{grid-row:auto;text-align:right;max-width:none}#brain .nx-st .bt{grid-column:auto}}
-#brainbtn{position:fixed;left:16px;bottom:16px;z-index:9996;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#fff 0,#BFFBFF 7%,#43F3FF 26%,#1B5BFF 58%,#160A3A 86%);box-shadow:0 0 0 2px rgba(67,243,255,.55),0 0 26px rgba(67,243,255,.55),0 0 60px rgba(155,107,255,.35)}
-#brainbtn:after{content:"AI";position:absolute;inset:0;display:grid;place-items:center;font:700 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.12em;color:#02040A}
+#brainbtn{position:fixed;left:16px;bottom:16px;z-index:9996;width:60px;height:60px;border-radius:50%;border:0;padding:0;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;isolation:isolate;background:radial-gradient(circle at 35% 30%,#fff 0,#BFFBFF 7%,#43F3FF 26%,#1B5BFF 58%,#160A3A 86%);box-shadow:0 0 0 2px rgba(67,243,255,.45),0 0 26px rgba(67,243,255,.55),0 0 60px rgba(155,107,255,.35);animation:nxbb 3.6s ease-in-out infinite;transition:box-shadow .2s}
+#brainbtn>*{pointer-events:none}
+#brainbtn .r{position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(from 0deg,#43F3FF,#9B6BFF,#F4C46B,rgba(67,243,255,0) 62%,#43F3FF);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));animation:nxspin 3.2s linear infinite;z-index:-1}
+#brainbtn .o{position:absolute;inset:-12px;border-radius:50%;animation:nxspin 6s linear infinite reverse}#brainbtn .o s{position:absolute;top:-3px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#FFE7B0;box-shadow:0 0 10px #F4C46B,0 0 18px #F4C46B}
+#brainbtn .p{position:absolute;inset:-4px;border-radius:50%;border:1.5px solid rgba(67,243,255,.6);animation:nxping 2.6s ease-out infinite}
+#brainbtn.drag{cursor:grabbing;animation:none;transform:scale(1.12);box-shadow:0 0 0 2px #F4C46B,0 0 40px rgba(244,196,107,.7)}
+@keyframes nxbb{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#brainbtn,#brainbtn *{animation:none!important}}
 #brainbtn.has:before{content:"";position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#FF4D7D;box-shadow:0 0 10px #FF4D7D;border:2px solid #02040A}
 @media print{#brain,#brainbtn{display:none!important}}`;
 function css(){if(document.getElementById('bzcss'))return;const s=document.createElement('style');s.id='bzcss';s.textContent=CSS;document.head.appendChild(s)}
@@ -650,6 +656,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
  if(a.dataset.brgoto){BR.open=false;BR.dr='';paint();try{go(a.dataset.brgoto)}catch(_){}return}
  if(a.dataset.brsv!=null){const x=BR.res&&BR.res.rows[+a.dataset.brsv];if(x){CFG.mkh=(Array.isArray(CFG.mkh)?CFG.mkh:[]).concat([{n:x.n,a:'',p:x.p,s:(x.u?(()=>{try{return new URL(x.u).hostname}catch(_){return 'بحث جوجل'}})():'بحث جوجل')+(x.k?' · '+x.k:''),d:today()}]);Promise.resolve(sv('cfg',CFG)).catch(()=>{});toast('السعر اتسجل');BR.res.rows.splice(+a.dataset.brsv,1);repaint()}return}
  if(a.dataset.brop){const b=B.find(x=>x&&x.id==a.dataset.brop);if(b){BR.open=false;BR.dr='';paint();try{go('bookings');setTimeout(()=>openBooking(b.id),120)}catch(_){}}return}
+ if(a.id=='brainbtn'&&BR.noTap&&Date.now()<BR.noTap)return;
  const k=a.id=='brainbtn'?'open':a.dataset.br;
  if(k=='open'){BR.open=!BR.open;paint();return}
  if(k=='drx'){BR.dr='';drawer();return}
@@ -662,7 +669,17 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f||!['brf','br
  if(f.id=='brk'){const v=fd.get('k');BR.keyMsg='بجرّب المفتاح مع جوجل…';BR.keyBad=false;repaint();const sc=()=>{const c=document.getElementById('nxkey');if(c)c.scrollIntoView({block:'center'})};sc();try{await aiSaveKey(v);BR.keyEdit=false;BR.keyMsg='';toast('✓ التفكير الكامل اتفعّل');paint()}catch(err){BR.keyMsg=String(err&&err.message||err);BR.keyBad=true;toast(BR.keyMsg,true);repaint();sc()}return}
  const n=String(fd.get('n')||'').trim();if(!n)return;CFG.mkh=(Array.isArray(CFG.mkh)?CFG.mkh:[]).concat([{n,a:String(fd.get('a')||'').trim(),p:+fd.get('p')||0,s:String(fd.get('s')||'').trim(),d:today()}]);try{await sv('cfg',CFG)}catch(_){}toast('القاعة اتسجلت');repaint()},true);
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&BR.open&&own()){if(BR.dr){BR.dr='';drawer()}else{BR.open=false;paint()}}});
-function btn(){let b=document.getElementById('brainbtn');if(!own()){if(b)b.remove();return}css();if(!b){b=document.createElement('button');b.id='brainbtn';b.type='button';b.setAttribute('aria-label','العقل');b.title='العقل';document.body.appendChild(b)}
+/* the floating brain button: the owner can drag it anywhere (finger or mouse); the spot is kept on this device. A tap opens the brain, a drag doesn't. */
+function bpos(b){try{const p=JSON.parse(localStorage.getItem('mcBrainPos')||'null');if(!p||!isFinite(p.x)||!isFinite(p.y))return;const W=innerWidth-60,H=innerHeight-60;b.style.left=Math.round(Math.max(4,Math.min(W-4,p.x*W)))+'px';b.style.top=Math.round(Math.max(4,Math.min(H-4,p.y*H)))+'px';b.style.bottom='auto'}catch(_){}}
+function bdrag(b){let st=null;
+ b.addEventListener('pointerdown',e=>{if(e.button>0)return;const r=b.getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,mv:false,id:e.pointerId}});
+ b.addEventListener('pointermove',e=>{if(!st||e.pointerId!=st.id)return;if(!st.mv){if(Math.hypot(e.clientX-st.x,e.clientY-st.y)<8)return;st.mv=true;b.classList.add('drag');try{b.setPointerCapture(e.pointerId)}catch(_){}}
+  e.preventDefault();const W=innerWidth-60,H=innerHeight-60;b.style.left=Math.max(4,Math.min(W-4,e.clientX-st.ox))+'px';b.style.top=Math.max(4,Math.min(H-4,e.clientY-st.oy))+'px';b.style.bottom='auto'});
+ const end=e=>{if(!st||e.pointerId!=st.id)return;const mv=st.mv;st=null;b.classList.remove('drag');if(!mv)return;BR.noTap=Date.now()+500;
+  try{const r=b.getBoundingClientRect(),W=Math.max(1,innerWidth-60),H=Math.max(1,innerHeight-60);localStorage.setItem('mcBrainPos',JSON.stringify({x:r.left/W,y:r.top/H}))}catch(_){}};
+ b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+ addEventListener('resize',()=>bpos(b))}
+function btn(){let b=document.getElementById('brainbtn');if(!own()){if(b)b.remove();return}css();if(!b){b=document.createElement('button');b.id='brainbtn';b.type='button';b.setAttribute('aria-label','العقل');b.title='العقل';b.innerHTML='<i class="p"></i><i class="r"></i><i class="o"><s></s></i>';document.body.appendChild(b);bdrag(b);bpos(b)}
  let n=0;try{n=pending().length}catch(_){}b.classList.toggle('has',n>0);b.style.display=BR.open?'none':''}
 setInterval(()=>{try{btn();if(BR.open&&!BR.busy&&sig()!=BR.sig&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#brain form')))repaint()}catch(_){}},20000);setTimeout(()=>{try{btn()}catch(_){}},3000);
 window.__brain={insights,plan,hallMonths,occMonths,safesSeries,wedEcon,dueSoon,overdue,answer,feas,months,pl,bookStart,dayCost,renov,advice,findBks,editsRep,wrongs,supDetail,findSup,aPath,period,moneyRep,bkDetail,dateIn,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,KB,ctx,rich,plain,aiModels,ramadanIn,occ,AI,DR,wav,V,keyClean,gErr,open:()=>{BR.open=true;paint()},ask:qa};
