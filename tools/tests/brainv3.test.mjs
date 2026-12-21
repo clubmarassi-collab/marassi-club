@@ -59,6 +59,9 @@ test('answers become clickable: numbers to their source, bookings open, actions 
   const h = br.rich('الصافي [[F:m202612net]] وأكبر حجز [[MC-0018]] و LM-0007\n[[ACT:exp:500:كهربا]]');
   assert.match(h, /data-brd="d\d+"/); assert.match(h, /data-brop="b/); assert.equal((h.match(/data-brop=/g) || []).length, 2); assert.match(h, /data-brgo="\d+"/);
   assert.ok(!/<script/i.test(br.rich('<script>x</script>')));
+  assert.equal((br.rich('العريس (MC-0018) [[MC-0018]] والتاني [[MC-0018]] (MC-0018)').match(/data-brop=/g) || []).length, 2, 'a booking shows once each time');
+  assert.ok(!/\[\[/.test(br.rich('للموردين [[sup: 157,350]]')));
+  assert.equal(br.pvScrub('أحمد علي اتصل من 01012345678 ورقمه 29901011234567'), 'أحمد اتصل من [رقم] ورقمه [رقم قومي]');
   const f = k.F.m202612net, n = Math.round(f.v).toLocaleString('en-US');
   const h2 = br.rich('الصافي ' + n + ' ج [[F:m202612net]] تمام');
   assert.equal((h2.match(new RegExp(n.replace(/,/g, ','), 'g')) || []).length, 1, 'the number shows once, as the chip');
