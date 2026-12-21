@@ -93,3 +93,10 @@ test('voice: the recorder makes a real 16 kHz mono WAV for Gemini; no browser-on
   assert.match(code, /getUserMedia/); assert.match(code, /mimeType:'audio\/wav'/); assert.match(code, /responseModalities:\['AUDIO'\]/);
   assert.match(code, /Marassi Club Brain/);
 });
+test('key: pasted text is cleaned, a plain text field (no iPhone password autofill), every refusal said in Arabic', () => {
+  const br = load(D()); const k = 'AIzaSyA' + 'x'.repeat(32);
+  assert.equal(br.keyClean(' \u200b' + k + ' \n'), k); assert.equal(br.keyClean('المفتاح: ' + k + '.'), k); assert.equal(br.keyClean('AQ.Ab8RN6abc_def-123456789'), 'AQ.Ab8RN6abc_def-123456789');
+  assert.match(br.gErr(400, 'API key not valid. Please pass a valid API key.'), /مش صحيح/); assert.match(br.gErr(400, 'User location is not supported for the API use.'), /البلد/);
+  assert.match(br.gErr(403, 'Generative Language API has not been used in project'), /مش مفعّل/); assert.match(br.gErr(429, 'quota'), /حد الاستخدام/);
+  assert.match(code, /name="k" type="text"/); assert.ok(!/name="k" type="password"/.test(code)); assert.match(code, /diag\/brainkey/);
+});
