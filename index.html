@@ -4869,7 +4869,9 @@ function waSyn(){const lg0=S.logs||[],sig=lg0.length+'|'+Object.keys(NTF||{}).le
  const old=lg0.filter(l=>l&&l.t&&!l.n&&/^(📤|📲)/.test(String(l.a||''))).map(l=>({...l,n:waInfer(l),syn:1}));
  const trf=Object.entries(NTF||{}).filter(([k,v])=>k.startsWith('awt|')&&v&&v.ts).map(([k,v])=>{const[,bid,no]=k.split('|'),b=B.find(z=>z.id==bid);if(!b)return null;const p=P(b).find(x=>x.no==no||x.ts==no);let cap='';try{cap=p?trfText(b,p):''}catch(_){}return {t:v.ts,a:'',syn:1,n:{k:'wa',ti:'📲 اتبعتلك تنبيه تحويل'+(p?': '+(PAYM[p.mt]||p.mt)+' '+money(+p.a):''),bd:waBk(b)+(p&&p.no?' · '+p.no:''),bid:b.id,wa:{t:'trf',bid:b.id,no:p&&p.no,cap}}}}).filter(Boolean);
  WAC={k:sig,v:old.concat(trf)};return WAC.v}
-const bellList=()=>(S.logs||[]).filter(l=>l&&l.t&&l.n&&l.n.k&&(l.n.k=='wa'||l.n.k=='prnh'||(l.un&&l.un!='المالك'))).concat(S.owner?waSyn():[]).concat(S.owner&&typeof obxBellRows=='function'?obxBellRows():[]).sort((x,y)=>String(y.t).localeCompare(x.t));
+const bellList=()=>bellOnce((S.logs||[]).filter(l=>l&&l.t&&l.n&&l.n.k&&(l.n.k=='wa'||l.n.k=='prnh'||(l.un&&l.un!='المالك'))).concat(S.owner?waSyn():[]).concat(S.owner&&typeof obxBellRows=='function'?obxBellRows():[]).sort((x,y)=>String(y.t).localeCompare(x.t)));
+/* 2026-12-21: the same «هيحاول تاني لوحده» warning written by several devices (or after a reload) shows once — the newest */
+function bellOnce(L){const seen=new Set();return L.filter(l=>{if(!/هيحاول تاني لوحده$/.test(String(l&&l.a||'')))return true;const k=String((l.n&&l.n.ti)||'')+'|'+String((l.n&&l.n.bd)||'');if(seen.has(k))return false;seen.add(k);return true})}
 const bellSeen=()=>{try{return localStorage.getItem('mc2bell')||''}catch(e){return ''}};
 const bellUnread=()=>{const s=bellSeen();return bellList().filter(l=>!s||String(l.t)>s).length};
 function bellBtn(){const n=bellUnread();return `<button class="ib bellb" data-act="bell" aria-label="الإشعارات">${I('bell')}${n?`<b class="bellc">${n>99?'99+':n}</b>`:''}</button>`}
@@ -6040,7 +6042,7 @@ async function waApiPost(o){const items=[];/* owner 2026-12-15: Mahmoud's report
 async function waApiState(idem){const r=await waApiCall('/status?prefix='+encodeURIComponent((idem+'|p').slice(0,200)));if(!r.ok)return {s:'err'};const L=r.messages||[];if(!L.length)return {s:'none',acc:false,q:false};const of=Math.max(1,...L.map(x=>+x.of_n||1));
  const acc=L.some(x=>!!x.wamid||/^(sent|delivered|read)$/.test(x.status)),q=L.some(x=>x.status=='queued');
  if(!acc&&!q&&L.some(x=>x.status=='held'))return {s:'none',acc,q};
- if(L.some(x=>/^(failed|cancelled)$/.test(x.status)))return {s:'failed',acc,q,why:L.filter(x=>/^(failed|cancelled)$/.test(x.status)).map(x=>(x.err_code||x.status)+' '+String(x.err_text||'').slice(0,60)).join(' | ')};
+ if(L.some(x=>/^(failed|cancelled)$/.test(x.status)))return {s:'failed',acc,q,codes:L.filter(x=>/^(failed|cancelled)$/.test(x.status)).map(x=>String(x.err_code||'')),why:L.filter(x=>/^(failed|cancelled)$/.test(x.status)).map(x=>(x.err_code||x.status)+' '+String(x.err_text||'').slice(0,60)).join(' | ')};
  if(L.length<of)return {s:'none',acc,q};return L.every(x=>/^(sent|delivered|read)$/.test(x.status))?{s:'sent'}:{s:'queued'}}
 /* which PC posts: the one that saved it (this session), else any PC after 3 min (the saving PC closed or lost the net) */
 const SAVEDB={},APISEEN={};let SAVEDS=0;
@@ -6208,13 +6210,18 @@ const supApiWants=(sp,key)=>{try{return waApiLive()&&!(NTF&&NTF.sendOff)&&!!sp&&
 async function supNoVer(s,ph){try{wkqAsk(ph)}catch(_){}const w=WAKS(ph),k='supuv|'+s.id;if(NTF[k]&&NTF[k].ph==ph)return;NTF[k]={ts:new Date().toISOString(),ph,bad:w&&w.ok===false?1:undefined};try{await sv('ntf',NTF)}catch(_){}awDiag('sup.nover',s.n);
  try{lg('⚠️ رقم المورد '+s.n+' ('+ph+') '+(w&&w.ok===false?'مش عليه واتساب':'لسه ما اتأكدش إن عليه واتساب')+' — رسايله من الرقم الرسمي مستنية التأكد','',{k:'wa',ti:'⚠️ رقم مورد محتاج تأكيد',bd:s.n+' — '+ph,ph,sid:s.id},'supuv_'+String(s.id).replace(/[^\w.\-]/g,'_')+'_'+ph)}catch(_){}}
 function supApiPayJobs(){const r=[];SUP.forEach(s=>{const ph=phOk(s.p)?phK(s.p):'';if(!ph||supIsClient(s))return;(s.l||[]).forEach(e=>{if(e&&e.k=='b'){if(!supGoods(s)||e.ob||!e.it||!(+e.a>0)||!e.ts||e.ts<NT_GO)return;const key='awb|'+s.id+'|'+e.ts;if(NTF[key])return;r.push({s,e,ph,key});return}if(e.k!='p'||e.lnd||e.mt=='loan'||!(+e.a>0)||!e.ts||e.ts<SUP_API_GO)return;const key='awv|'+s.id+'|'+e.ts;if(NTF[key])return;r.push({s,e,ph,key})})});return r}
-function supWarn(key,ti,bd){if(SUPWN[key]&&Date.now()-SUPWN[key]<6*3600e3)return;SUPWN[key]=Date.now();try{lg('⚠️ '+ti+' — '+bd+' — هيحاول تاني لوحده','',{k:'wa',ti:'⚠️ '+ti,bd})}catch(_){}}
+function supWarn(key,ti,bd){if(SUPWN[key]&&Date.now()-SUPWN[key]<6*3600e3)return;SUPWN[key]=Date.now();try{lg('⚠️ '+ti+' — '+bd+' — هيحاول تاني لوحده','',{k:'wa',ti:'⚠️ '+ti,bd},'supw_'+waHash(key+'|'+ti))}catch(_){}}
+/* 2026-12-21 (MC-0018: Meta answered 131026 «Message undeliverable» = the number has no WhatsApp that the official number can reach):
+   trying again can never help → the job is closed ONCE (shared NTF flag, all devices stop) with ONE bell line (fixed id). */
+const WA_UNDEL=new Set(['131026']);
+const waUndel=st=>!!(st&&st.s=='failed'&&(st.codes||[]).some(c=>WA_UNDEL.has(String(c))));
 /* one supplier message: Worker state first, render + post only if it doesn't have it. true = heavy work done this tick */
-async function supApiJob(id0,key,savedAt,post,done,ti,bd){if(SUPAH[key]&&Date.now()-SUPAH[key]<30*60e3)return false;
+async function supApiJob(id0,key,savedAt,post,done,ti,bd,giveUp){if(SUPAH[key]&&Date.now()-SUPAH[key]<30*60e3)return false;
  const g=+(NTF['supr|'+key]||0),id=(g?id0+'|r'+g:id0).slice(0,180);
  const rr=APIR[id];if(rr&&Date.now()-rr.t<(rr.q?60e3:120e3))return false;if(!apiMine(id,savedAt))return false;if(apiPrBusy(id))return false;
  const st=await waApiState(id);
  if(st.s=='sent'){await done(id);awDiag('api.sent',id);delete APIR[id];return false}
+ if(giveUp&&waUndel(st)){SUPAH[key]=Date.now();delete APIR[id];awDiag('api.undel',id);await giveUp(id,st);return false}
  if(st.s=='failed'&&(st.acc||st.q)){SUPAH[key]=Date.now();delete APIR[id];awDiag('sup.nodouble',id);supWarn(key,ti+' ما اتبعتتش كاملة من الرقم الرسمي',bd);return false}
  if(st.s=='failed'){NTF['supr|'+key]=g+1;try{await sv('ntf',NTF)}catch(_){}SUPAH[key]=Date.now();delete APIR[id];awDiag('sup.failed',id+' '+String(st.why||'').slice(0,80));supWarn(key,ti+' ما اتبعتتش من الرقم الرسمي',bd);return false}
  if(st.s=='queued'){APIR[id]={t:Date.now(),q:1,n:rr&&rr.n||0};return false}
@@ -6324,6 +6331,8 @@ async function ntDone(J,id){const ts=new Date().toISOString();NTF[J.key]={ts,api
  if(J.b){const b=J.b;try{if(J.fl){const x=clean(b);if(J.fl=='awf')x.fl=Object.assign({},x.fl,{msg:today(),msgT:ts});x.wal=(x.wal||[]).concat([{k:J.fl=='awf'?'ready':'got',ts,u:'السيستم',ph:J.ph}]);await put(x)}}catch(_){}
   try{lg('📲 اتبعت للعميل '+J.ti+' — '+(b.no||'')+' (من رقم الواتساب الرسمي)',b.no||'',{k:'wa',ti:'📲 اتبعت للعميل: '+J.ti,bd:(b.no||'')+' · فرح '+dmy(b.date)+' · '+ntHall(b),bid:b.id},'wa_'+String(id).replace(/[^\w.\-]/g,'_'))}catch(_){}}
  else if(J.l){try{lg('📲 اتبعت إيصال لوكيشن '+(J.l.no||'')+' (من رقم الواتساب الرسمي)',J.l.no||'',{k:'wa',ti:'📲 اتبعت للعميل: إيصال لوكيشن '+(J.l.no||''),bd:money(J.p.a)},'wa_'+String(id).replace(/[^\w.\-]/g,'_'))}catch(_){}}}
+async function ntUndel(J,id,st){if(NTF[J.key])return;NTF[J.key]={ts:new Date().toISOString(),api:id,undel:1,why:String(st&&st.why||'').slice(0,120)};try{await sv('ntf',NTF)}catch(_){}
+ const ref=(J.b?J.b.no:J.l&&J.l.no)||'';try{lg('⛔ رسالة '+J.ti+' ما وصلتش للعميل — رقمه مش عليه واتساب يوصله من الرقم الرسمي، ومش هتتبعت تاني — '+ref,ref,{k:'wa',ti:'⛔ رسالة '+J.ti+' ما وصلتش — رقم العميل مش عليه واتساب',bd:ref+(J.b?' · فرح '+dmy(J.b.date)+' · '+ntHall(J.b):'')+' — اتوقفت ومش هتتبعت تاني',bid:J.b?J.b.id:undefined},'undel_'+waHash(J.key))}catch(_){}}
 async function ntApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
  for(const J of ntJobs()){if(!ntVer(J.ph)){try{wkqAsk(J.ph)}catch(_){}continue}
   const heavy=await supApiJob(J.id0.slice(0,180),J.key,J.b?SAVEDB[J.b.id]:0,async id=>{
@@ -6332,7 +6341,7 @@ async function ntApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
     const r=await waApiCall('/enqueue',{items:[{idem:(id+'|p1').slice(0,200),grp:id,to:J.ph,kind:J.kind,ref:String((J.b?J.b.no:J.l.no)||'').slice(0,60),msg:{type:'template',name:J.name,lang:'ar',body:J.body}}]});
     awDiag('api.enq',String(J.kind)+' '+(r.ok?'ok':((r.http||'')+' '+String(r.error||'')).slice(0,60)));
     if(r.ok)return 'queued';if(r.retryable||r.http==423||r.http==401||!r.http||r.http>=500||(r.items||[]).some(x=>x.status=='retry'))return 'retry';return 'fail'},
-   async id=>{await ntDone(J,id)},'رسالة '+J.ti,(J.b?J.b.no:J.l.no)||'');
+   async id=>{await ntDone(J,id)},'رسالة '+J.ti,(J.b?J.b.no:J.l.no)||'',async(id,st)=>{await ntUndel(J,id,st)});
   if(heavy)return true}
  return false}
 async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SMBUSY)||!waApiOn()||(NTF&&NTF.sendOff)||(typeof OFF=='function'&&OFF())||!B.length||!window.html2canvas)return;
