@@ -348,7 +348,7 @@ async function aiSaveKey(raw){const k=keyClean(raw);if(k.length<20||/\s/.test(k)
 const SYS=()=>['انت «العقل»: المدير المالي والاستراتيجي لصاحب قاعتين أفراح في البدرشين (جيزة، مصر): Marassi Club و Lamour. خبرتك: إدارة قاعات الأفراح في مصر، التسعير، التحصيل، المواسم (رمضان مفيهوش أفراح، الصيف والأعياد ذروة)، التكاليف، والتسويق المحلي.',
  'اتكلم بالمصري، بثقة وباختصار ومن غير مقدمات. أول سطر هو الإجابة أو القرار. بعده نقط قصيرة لو محتاج. التحليل والخطط ممكن تطول شوية، غير كده لحد 120 كلمة.',
  'اعتمد على البيانات اللي في الرسالة بس. ممنوع تخترع رقم أو اسم. لو حاجة مش موجودة قول ده بوضوح وقول نجيبها إزاي.',
- 'كل رقم بتاخده من البيانات حط بعده مرجعه بالظبط: [[F:id]] للأرقام المحسوبة (id من جدول الأرقام)، و[[MC-0018]] أو [[LM-0007]] لأي حجز. لو حسبت رقم جديد اكتب الحسبة في سطر صغير (مثال: 25,000 × 3 = 75,000).',
+ 'كل رقم بتاخده من البيانات حط بعده مرجعه بالظبط: [[F:id]] للأرقام المحسوبة (id من جدول الأرقام)، و[[MC-0018]] أو [[LM-0007]] لأي حجز، واذكر رقم الحجز مرة واحدة بس في الجملة. لو حسبت رقم جديد اكتب الحسبة في سطر صغير (مثال: 25,000 × 3 = 75,000).',
  'في أي تحليل أو استراتيجية: رتّب الاقتراحات بالأهم، وكل اقتراح: المشكلة بالرقم ← تعمل إيه بالظبط ← أثره بالجنيه تقريبًا. فكّر زي صاحب البيزنس: كاش، مكسب، مخاطرة.',
  'لو المالك طلب يسجل أو يعدل فلوس أو حجز، ما تقولش إنك سجلت. اكتب زرار واحد من دول في آخر الرد: [[ACT:exp:المبلغ:الوصف]] مصروف، [[ACT:oth:المبلغ]] إيراد تاني، [[ACT:pay:رقم الحجز:المبلغ]] دفعة على حجز، [[ACT:edit:رقم الحجز]] تعديل حجز. هيفتح شباك السيستم متعبي وهو اللي يراجع ويدوس حفظ.',
  'الأرقام بالجنيه بفواصل (25,000 ج). التواريخ يوم/شهر. ما تذكرش أرقام تليفونات ولا أرقام قومية.'].join('\n');
@@ -397,7 +397,9 @@ async function aiResearch(){aiLoad();if(!AI.k)return {err:'محتاج مفتاح
   const rows=r.text.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(p=>p.length>=3&&+String(p[1]).replace(/[^\d]/g,'')>1000).map(p=>({n:p[0].replace(/^[-*•\d.\s]+/,''),p:+String(p[1]).replace(/[^\d]/g,''),k:p[2]||'',d:p[3]||'',u:(p[4]||'').match(/https?:\/\/\S+/)?(p[4].match(/https?:\/\/\S+/)[0]):''}));
   return {rows,src,text:r.text}}catch(e){AI.err=String(e&&e.message||e)}}return {err:'البحث ما رجعش نتيجة: '+AI.err}}
 /* ---------- turn the AI's text into safe HTML: [[F:id]] → clickable number, [[MC-0018]] → open booking, [[ACT:…]] → button that opens the system's window ---------- */
-function rich(t){const k=KB();let h=esc(String(t||''));
+/* a booking number repeated in the same sentence shows (and is said) once */
+function dedupRefs(t){return String(t||'').split(/(?<=[.!؟?\n•])/).map(seg=>{const seen=new Set();return seg.replace(/\(?\s*\[{0,2}((?:MC|LM)-K?\d{3,4})\]{0,2}\s*\)?/gi,(m,c)=>{c=c.toUpperCase();if(seen.has(c))return '';seen.add(c);return m})}).join('')}
+function rich(t){const k=KB();let h=esc(dedupRefs(t));
  h=h.replace(/\*\*([^*\n]{1,120})\*\*/g,'<b>$1</b>').replace(/^\s*[-•*]\s+/gm,'• ');
  h=h.replace(/\(?\s*((?:MC|LM)-K?\d{3,4})\s*\)?\s*\[\[\1\]\]/g,'[[$1]]').replace(/\[\[((?:MC|LM)-K?\d{3,4})\]\]\s*\(\s*\1\s*\)/g,'[[$1]]').replace(/\(\s*\[\[((?:MC|LM)-K?\d{3,4})\]\]\s*\)/g,'[[$1]]');
  h=h.replace(/(^|[^\[\w-])((?:MC|LM)-K?\d{3,4})(?![\w\]])/g,'$1[[$2]]');
@@ -458,13 +460,13 @@ async function gemSay(s){if(!AI.k||!AI.tts)return false;try{const ctl=new AbortC
  return await new Promise(res=>{const s0=ctx.createBufferSource();s0.buffer=buf;s0.connect(ctx.destination);s0.onended=()=>res(true);s0.start()})}catch(_){return false}}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 /* what the voice says: the start of the shown answer, written the way it should be heard (no codes, arrows or symbols; whole numbers; "جنيه", "في المية") */
-function sayText(t){let x=String(t||'');
+function sayText(t){let x=String(t||'');{const seen=new Set();x=x.replace(/\(?\s*\[{0,2}((?:MC|LM)-K?\d{3,4})\]{0,2}\s*\)?/gi,(m,c)=>{c=c.toUpperCase();if(seen.has(c))return '';seen.add(c);return ' '+c+' '})}
  x=x.replace(/\[\[ACT:[^\]]*\]\]/g,'').replace(/\[\[F:[^\]]*\]\]/g,'').replace(/\[\[|\]\]/g,'');
  x=x.replace(/\b(MC|LM)-K?0*(\d+)\b/gi,(m,a,n)=>'حجز '+(a.toUpperCase()=='MC'?'مراسي':'لامور')+' '+n);
  x=x.replace(/Marassi\s*Club/gi,'مراسي كلوب').replace(/Marassi/gi,'مراسي').replace(/Lamour|L'?amour/gi,'لامور').replace(/\bcash\b/gi,'كاش').replace(/\bGoogle\b/gi,'جوجل');
  x=x.replace(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g,(m,d,mo,y)=>(+d)+' '+(MON[(+mo)-1]||mo)).replace(/(\d{1,2})\/(\d{1,2})(?!\d)/g,(m,d,mo)=>MON[(+mo)-1]?(+d)+' '+MON[(+mo)-1]:m);
  x=x.replace(/(\d),(?=\d{3}\b)/g,'$1').replace(/(\d[\d.]*)\s*k\b/gi,'$1 ألف').replace(/(\d[\d.]*)\s*%/g,'$1 في المية').replace(/(\d[\d.]*)\s*(ج\.?م?|جنيه)(?![\u0600-\u06FF])/g,'$1 جنيه');
- x=x.replace(/[↗•*#|_~`>\[\]{}()«»"“”]/g,' ').replace(/\s*[\n\r]+\s*/g,'. ').replace(/\s*\.\s*\.+/g,'.').replace(/\s+/g,' ').trim();
+ x=x.replace(/(^|\n)\s*[-–]\s+/g,'$1').replace(/[↗•*#|_~`>\[\]{}()«»"“”]/g,' ').replace(/\s*[\n\r]+\s*/g,'. ').replace(/\s*\.\s*\.+/g,'.').replace(/\s+/g,' ').trim();
  if(x.length>320){const cut=x.slice(0,320),i=Math.max(cut.lastIndexOf('.'),cut.lastIndexOf('؟'),cut.lastIndexOf('!'));x=(i>120?cut.slice(0,i+1):cut)+' والباقي مكتوب قدامك.'}
  return x}
 async function speak(s){s=sayText(s);if(!s)return;
@@ -654,6 +656,22 @@ function lvSet(x){const v=String(Math.round(Math.max(0,Math.min(1,x))*100)/100);
 function ioObs(){try{const root=document.getElementById('brain');if(!root)return;const L=root.querySelectorAll('.nx-card:not(.nx-in)');if(!('IntersectionObserver' in window)){L.forEach(c=>c.classList.add('nx-in'));return}
  if(!BR.io||BR.ioRoot!==root){try{BR.io&&BR.io.disconnect()}catch(_){}BR.ioRoot=root;BR.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('nx-in');BR.io.unobserve(e.target)}}),{root,threshold:.15})}
  L.forEach(c=>BR.io.observe(c))}catch(_){}}
+/* system health shared between devices: each device saves a tiny state (errors caught today and which screens, printer answer on office PCs); the owner's brain reads them. No customer data. */
+const ldt=d=>{const x=new Date(d),p=n=>String(n).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())};
+function hbState(){const T=today(),ua=navigator.userAgent,E=(window.__errs||[]).filter(e=>ldt(e.t)==T);const s={k:String(typeof devKey=='function'?devKey():'x'),d:T,dev:/Electron/.test(ua)?'pc':/iPhone|iPad/.test(ua)?'iphone':/Android/.test(ua)?'android':'browser',e:E.length,es:[...new Set(E.map(x=>x.screen))].slice(0,4)};
+ try{s.nm=String(typeof meName=='function'?meName():'').slice(0,30)}catch(_){}try{if(typeof PRNH!='undefined'&&PRNH.t)s.p=PRNH.down?'down':'ok'}catch(_){}return s}
+let HBL='',HBT=0;
+function hbPush(){try{if(typeof db=='undefined'||!db||!navigator.onLine)return;const s=hbState(),k=JSON.stringify(s);if(k==HBL&&Date.now()-HBT<30*60e3)return;HBL=k;HBT=Date.now();s.at=new Date().toISOString();db.doc('diag/h_'+String(typeof devKey=='function'?devKey():'x').replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify(s)}).catch(()=>{})}catch(_){}}
+setTimeout(()=>{hbPush();setInterval(hbPush,5*60e3)},60e3);
+function hbLoad(){if(BR.hbAt&&Date.now()-BR.hbAt<60e3)return;BR.hbAt=Date.now();try{db.collection('diag').get().then(q=>{const L=[];q.docs.forEach(d=>{if(!/^h_/.test(d.id))return;try{L.push(JSON.parse((d.data()||{}).j||'{}'))}catch(_){}});BR.hb=L;repaint()}).catch(()=>{})}catch(_){}}
+function sysHealth(){const r=health().filter(x=>!/الطابعة/.test(x.t)),T=today(),now=Date.now(),L=(BR.hb||[]).filter(x=>x&&x.at),me=hbState();
+ const E=L.filter(x=>x.d==T&&x.k!=me.k).concat([me]),ne=E.reduce((a,x)=>a+(+x.e||0),0),sc=[...new Set([].concat(...E.map(x=>x.es||[])))].map(h=>RT[String(h).replace('#','')]||(h=='#home'||!h?'الرئيسية':String(h).replace('#',''))).slice(0,3);
+ r.unshift(ne?{ok:0,t:ne+' عطل النهارده في: '+sc.join('، ')+' (اتبعت تقرير ليا وهيتصلّح)'}:{ok:1,t:'مفيش أعطال النهارده على أي جهاز'});
+ const P=L.filter(x=>x.p&&now-Date.parse(x.at)<45*60e3).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+ r.push(P.some(x=>x.p=='down')?{ok:0,t:'الطابعة مش بترد على '+(P.find(x=>x.p=='down').nm||'كمبيوتر المكتب')}:P.length?{ok:1,t:'الطابعة شغالة ('+(P[0].nm||'كمبيوتر المكتب')+'، '+Math.max(1,Math.round((now-Date.parse(P[0].at))/60e3))+' دقيقة)'}:{ok:1,t:'الطابعة: مفيش كمبيوتر مكتب فاتح دلوقتي يقول حالتها'});
+ let wa=0;try{wa=(typeof tasks=='function'?tasks():[]).filter(x=>x&&/واتساب|اتبعت/.test(String(x.t||''))&&/تنبيهات السيستم/.test(String(x.g||''))).length}catch(_){}
+ const off=typeof NTF!='undefined'&&NTF&&NTF.sendOff;r.push(off?{ok:0,t:'إرسال الواتساب الأوتوماتيك واقف'}:wa?{ok:0,t:wa+' رسالة واتساب ما اتبعتتش (في الجرس)'}:{ok:1,t:'إرسال الواتساب شغال'});
+ return r}
 function kpi(x,cls,sub){if(!x)return '';return '<button type="button" class="nx-kpi '+(cls||'')+'" data-brd="'+x.d+'"><small>'+esc(x.t)+'</small><b>'+esc(num(x.v))+(x.u?'<u>'+esc(x.u=='%'?'%':x.u)+'</u>':'')+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</button>'}
 function plSvg(M){if(!M.length)return '';const W=760,P=26,mxP=Math.max(1,...M.map(r=>Math.max(r.rev,r.net))),mxN=Math.max(0,...M.map(r=>-Math.min(0,r.net))),PH=170,NH=mxN?Math.max(30,Math.min(90,PH*mxN/mxP)):0,y0=22+PH,H=y0+NH+58,bw=(W-2*P)/M.length,sp=v=>v/mxP*PH,sn=v=>mxN?v/mxN*NH:0;
  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="المكسب والخسارة بالشهر"><defs><linearGradient id="nxr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43F3FF"/><stop offset="1" stop-color="#1B5BFF" stop-opacity=".5"/></linearGradient><linearGradient id="nxn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4C46B"/><stop offset="1" stop-color="#FF7A1B" stop-opacity=".55"/></linearGradient><pattern id="nxe" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="rgba(255,255,255,.18)"/></pattern></defs>'
@@ -691,7 +709,7 @@ function dash(){const k=KB(),F=k.F,cur=k.cur,cp=cur?'m'+cur.ym.replace('-',''):'
  const mxS=Math.max(1,...k.safes.map(x=>x.v)),safes='<div class="nx-card t"><div class="nx-h">الخزن<small>دلوقتي</small></div>'+k.safes.map(x=>'<div data-brd="'+F.cash.d+'" style="margin-bottom:10px"><div class="nx-row" style="border:0;padding:2px 0"><span>'+esc(x.n)+'</span><span class="n">'+esc(num(x.v))+'</span></div><div class="nx-bar"><i style="width:'+Math.max(2,Math.round(Math.max(0,x.v)*100/mxS))+'%"></i></div></div>').join('')+'</div>';
  const stf='<div class="nx-card t"><div class="nx-h">الموظفين — الشهر ده<small>الباقي لآخر الشهر</small></div>'+k.st.map(x=>'<div class="nx-row" data-brd="'+F.staffLeft.d+'"><span>'+esc(x.n)+'</span><span class="n">'+esc(num(Math.max(0,x.leftEnd)))+'</span></div>').join('')+'</div>';
  const sup='<div class="nx-card t"><div class="nx-h">الموردين<small>ليهم</small></div>'+(k.sd.length?k.sd.map(x=>'<div class="nx-row" data-brd="'+F.sup.d+'"><span>'+esc(x.n)+'</span><span class="n">'+esc(num(x.v))+'</span></div>').join(''):'<div class="nx-note">✓ مفيش</div>')+'</div>';
- const hl=health(),sys='<div class="nx-card t"><div class="nx-h">صحة السيستم</div>'+hl.map(x=>'<div class="nx-row"><span>'+(x.ok?'✓':'⚠️')+' '+esc(x.t)+'</span></div>').join('')+'<div class="nx-row" data-brd="'+F.issues.d+'"><span>'+(F.issues.v?'⚠️':'✓')+' فحص الحسابات</span><span class="n">'+F.issues.v+' ↗</span></div>'+'<div class="nx-row" data-brd="'+F.homeM.d+'"><span>مصاريف البيت الشهر ده</span><span class="n">'+esc(num(F.homeM.v))+'</span></div></div>';
+ hbLoad();const hl=sysHealth(),sys='<div class="nx-card t"><div class="nx-h">صحة السيستم<small>كل الأجهزة</small></div>'+hl.map(x=>'<div class="nx-row"><span>'+(x.ok?'✓':'⚠️')+' '+esc(x.t)+'</span></div>').join('')+'<div class="nx-row" data-brd="'+F.issues.d+'"><span>'+(F.issues.v?'⚠️':'✓')+' فحص الحسابات</span><span class="n">'+F.issues.v+' ↗</span></div>'+'<div class="nx-row" data-brd="'+F.homeM.d+'"><span>مصاريف البيت الشهر ده</span><span class="n">'+esc(num(F.homeM.v))+'</span></div></div>';
  return kp+'<div class="nx-grid">'+strat+pend+plc+occc+coll+compCard()+safes+stf+sup+sys+keyCard()+'</div>'}
 function paintChat(){const el=document.getElementById('bzlog');if(!el)return;el.innerHTML=BR.log.map(x=>'<div class="nx-q">'+esc(x.q)+'</div><div class="nx-a">'+(x.think?(x.ai?'<span class="nx-cur">'+rich(x.ai)+'</span>':'<span class="nx-think"><i></i><i></i><i></i> بفكّر في كل أرقامك…</span>'):x.a)+'</div>').join('');el.scrollTop=el.scrollHeight}
 function drawer(){const el=document.getElementById('nxdr');if(!el)return;const d=BR.dr&&DR[BR.dr];if(!d){el.classList.remove('on');return}
