@@ -34,7 +34,9 @@ const t0 = Date.now();
 await p.goto(URL0, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await p.waitForFunction(() => window.firebase && firebase.auth, null, { timeout: 60000 });
 await p.evaluate((t) => firebase.auth().signInWithCustomToken(t), tok);
-await p.waitForFunction(() => window.__probe && window.__probe.ready(), null, { timeout: 120000, polling: 1000 });
+try { await p.waitForFunction(() => window.__probe && window.__probe.ready(), null, { timeout: 120000, polling: 1000 }); }
+catch (e) { const st = await p.evaluate(() => ({ hook: !!window.__probe, brain: !!window.__brain, user: !!(firebase.auth().currentUser), url: location.href.split('?')[0], title: document.title, bodyLen: document.body.innerText.length, firstWords: document.body.innerText.slice(0, 160).replace(/[0-9]/g, '#') })).catch((x) => String(x));
+  console.log('STATE', JSON.stringify(st)); console.log('ERRS', JSON.stringify(out.errs.slice(0, 8))); console.log('LOGS', JSON.stringify(out.logs.slice(0, 8))); console.log('BLOCKED', JSON.stringify(out.blocked.slice(0, 15))); process.exit(1); }
 out.loadMs = Date.now() - t0;
 await p.waitForTimeout(8000);
 out.data = await p.evaluate(() => window.__probe.data());
