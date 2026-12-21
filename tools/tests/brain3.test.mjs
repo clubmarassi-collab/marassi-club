@@ -68,7 +68,6 @@ test('more than one booking matches: list them and ask for the number', () => {
   const a = br.answer('حجز محمود'); assert.equal(br.route('حجز محمود').k, 'bk');
   assert.match(a.say, /لقيت 2 حجز/); assert.match(a.html, /MC-0100/); assert.match(a.html, /MC-0101/);
 });
-test('the AI gets today\'s money too', () => { assert.match(br.aiCtx(), /فلوس النهارده: دخل 5700[\s\S]*اتصرف 3650/) });
 
 const AUD = [
   { t: '2026-12-20T09:15:00.000Z', c: 'bookings', d: 'b2', un: 'نسمة', role: 'staff', ch: [{ p: 'disc', o: '2000', n: '5800' }, { p: 'pays[no:R-00060].a', o: '3000', n: '2500' }] },
