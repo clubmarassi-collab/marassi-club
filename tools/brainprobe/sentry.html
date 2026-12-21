@@ -1,0 +1,21 @@
+<script>/* 2026-12-21 error reports (Sentry, project marassi-app): passive listeners only, no outside script, nothing on the first open.
+   Never sends personal data: Arabic text, long numbers (phones, IDs, amounts) and emails are removed from every message and stack; no names, no screen text, no query strings.
+   Half of the errors, each kind once per open, at most 8 per open. */
+(()=>{try{const KEY='59c8acf9d7edc4a83c5852817cb45592',URL='https://o4512641804271616.ingest.de.sentry.io/api/4512641865351248/envelope/?sentry_key='+KEY+'&sentry_version=7&sentry_client=marassi-mini%2F1';
+ const seen=new Set();let n=0;
+ const scrub=s=>String(s==null?'':s).replace(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFEFF]+/g,'ع').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'@').replace(/\d{6,}/g,'#').replace(/\?[^\s)]*/g,'').slice(0,600);
+ const dev=()=>/Electron/i.test(navigator.userAgent)?'office-pc':/iPhone|iPad/i.test(navigator.userAgent)?'iphone':/Android/i.test(navigator.userAgent)?'android':'browser';
+ const frames=st=>{const L=String(st||'').split('\n').slice(0,30),F=[];for(const l of L){const m=l.match(/(?:at\s+(?:(.*?)\s+\()?|^(.*?)@)(.*?):(\d+):(\d+)\)?\s*$/);if(m)F.push({function:scrub(m[1]||m[2]||'?').slice(0,80),filename:scrub((m[3]||'').replace(/^.*\/\/[^/]+/,'')).slice(0,120)||'/',lineno:+m[4],colno:+m[5],in_app:!/extension:|chrome-extension|safari-extension/.test(m[3]||'')})}return F.reverse()};
+ const send=(type,value,stack,how)=>{try{if(n>=8)return;const v=scrub(value),t=scrub(type)||'Error';if(/ResizeObserver loop|Script error\.?$|chrome-extension|safari-(web-)?extension|Load failed|NetworkError|Failed to fetch/i.test(v+' '+stack))return;
+   const k=t+'|'+v.slice(0,120)+'|'+String(stack||'').split('\n')[1];if(seen.has(k))return;seen.add(k);if(Math.random()>=0.5)return;n++;
+   const id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()).replace(/[^0-9a-f]/gi,'').padEnd(32,'0').slice(0,32),now=new Date();
+   const ev={event_id:id,timestamp:now.getTime()/1000,platform:'javascript',level:'error',logger:how,environment:'production',release:'marassi@'+(typeof APPV!='undefined'?APPV:'?'),
+    tags:{screen:(location.hash||'#home').slice(0,24).replace(/[^#\w-]/g,''),device:dev(),online:String(navigator.onLine)},request:{url:location.origin+location.pathname},
+    exception:{values:[{type:t,value:v,stacktrace:{frames:frames(stack)}}]}};
+   const body=JSON.stringify({event_id:id,sent_at:now.toISOString()})+'\n'+JSON.stringify({type:'event'})+'\n'+JSON.stringify(ev);
+   fetch(URL,{method:'POST',body,keepalive:true,mode:'no-cors',headers:{'content-type':'text/plain;charset=UTF-8'}}).catch(()=>{});
+   try{(window.__errs=window.__errs||[]).push({t:Date.now(),type:t,screen:ev.tags.screen})}catch(_){}}catch(_){}};
+ addEventListener('error',e=>{if(e&&e.error)send(e.error.name,e.error.message,e.error.stack,'onerror');else if(e&&e.message)send('Error',e.message,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0),'onerror')});
+ addEventListener('unhandledrejection',e=>{const r=e&&e.reason;if(r&&r.stack)send(r.name,r.message,r.stack,'promise');else send('UnhandledRejection',typeof r=='string'?r:(r&&r.message)||'',(r&&r.stack)||'','promise')});
+ window.__report=(err,where)=>send(err&&err.name,(where?where+': ':'')+(err&&err.message||err),err&&err.stack,'manual');
+}catch(_){}})();</script>

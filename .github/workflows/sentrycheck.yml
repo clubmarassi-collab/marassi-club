@@ -1,0 +1,22 @@
+name: Error reporter check (live page, no sign-in)
+on:
+  workflow_dispatch:
+  push:
+    branches: [brain-probe]
+    paths: ['tools/brainprobe/sentrycheck.mjs', 'tools/brainprobe/sentry.html', '.github/workflows/sentrycheck.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Check
+        working-directory: tools/brainprobe
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          npx playwright install --with-deps chromium webkit >/dev/null 2>&1 || npx playwright install chromium webkit
+          node sentrycheck.mjs
