@@ -92,5 +92,5 @@ test('understands many Egyptian-Arabic phrasings (staff money is not mistaken fo
   const a = window.__brain.answer('نسمة ليها كام آخر الشهر؟');
   assert.match(a.say, /نسمة: مرتبها 6000 ج، اتصرف لها 2000 ج، والباقي لآخر الشهر 4000 ج/);
   assert.match(window.__brain.answer('الموردين ليهم كام').say, /4500/);
-  assert.match(window.__brain.aiCtx(), /نسمة: مستحق لحد النهارده 6000/);
+  assert.ok(window.__brain.staffAll().some(x => x.n == 'نسمة' && x.end == 6000));
 });
