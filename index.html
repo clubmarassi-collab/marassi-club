@@ -5603,7 +5603,7 @@ async function prnRescue(){if(prnRescue.busy||!DESK||!DESK.childProcess||!/Windo
 setTimeout(function pr(){prnRescue();setTimeout(pr,120000)},90000);
 const PRN_POST="$t0=(Get-Date).AddSeconds(-3)\n$pd.Print()\n$pn2=$pd.PrinterSettings.PrinterName\n$ErrorActionPreference='SilentlyContinue'\nStart-Sleep -Seconds 5\n$j=@(Get-PrintJob -PrinterName $pn2)\n$w+=(Fix-Jobs $pn2)\n$res='PRINTED'\nif($h -and -not $ok){$mine=@();for($q=0;$q -lt 18;$q++){Start-Sleep -Seconds 4;if($q % 3 -eq 2){Send-Wol};$mine=@(Get-PrintJob -PrinterName $pn2 | Where-Object { $_.DocumentName -eq 'Marassi Club' -and $_.SubmittedTime -ge $t0 -and \"$($_.JobStatus)\" -notmatch 'Printed|Complete|Deleted' });if(-not $mine.Count){$w+='late-ok '+(4*($q+1))+'s ';break};if(-not $ok){try{$c=New-Object Net.Sockets.TcpClient;$a=$c.BeginConnect($h,9100,$null,$null);if($a.AsyncWaitHandle.WaitOne(800) -and $c.Connected){$ok=$true;$w+='woke-late '+(4*($q+1))+'s '};$c.Close()}catch{}};if($ok -and $q -ge 5){$w+='kept ';$mine=@();break}};if($mine.Count){foreach($x in $mine){try{Remove-PrintJob -InputObject $x}catch{}};Start-Sleep -Seconds 3;foreach($x in @(Get-PrintJob -PrinterName $pn2 | Where-Object { $_.DocumentName -eq 'Marassi Club' -and $_.SubmittedTime -ge $t0 })){try{Remove-PrintJob -InputObject $x}catch{}};$res='NOPRINT';$w+='removed='+$mine.Count+' '}}\n$res+' '+$script:f.Count+' '+$pn2+' | '+$w+'| jobs='+$j.Count+':'+(($j|%{\"$($_.JobStatus)\"}) -join ',')+' | st='+(Get-Printer -Name $pn2).PrinterStatus\n";
 const PRN_BOOT="$ProgressPreference='SilentlyContinue';$f=Join-Path $env:USERPROFILE 'Downloads\\Marassi Club\\prn.ps1';if(-not (Test-Path $f)){'NOFILE '+$f;exit};try{& ([ScriptBlock]::Create([IO.File]::ReadAllText($f,[Text.Encoding]::UTF8))) 2>&1 | % { \"$_\" }}catch{'PSERR '+$_.Exception.Message}";
-const APPV=1797621869;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
+const APPV=1797887825;   // رقم النسخة: البناء (build.yml) بيكتب مكانه وقت الـ commit تلقائياً — لو اتغيّر بإيدك ارفعه بس، ماتنزّلوش
 ['click','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{window.__lastAct=Date.now()},true));
 addEventListener('pointermove',()=>{window.__fxAct=Date.now()},{passive:true});
 setTimeout(()=>{try{if(db)db.doc('diag/appv_'+devKey().replace(/[^a-zA-Z0-9]/g,'_')).set({j:JSON.stringify({v:APPV,at:new Date().toISOString(),dv:devId()})})}catch(_){}},8000);
@@ -7023,7 +7023,7 @@ async function wpRelink(){if(Date.now()-WPRL<5*60000||!db||!S.authReady)return;W
   try{await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};lg('🪪 بطاقة العريس اتحطت لوحدها على '+r.b.no+' — '+r.why,r.b.no)}catch(_){}}
  for(const x of Object.values(SCN)){if(!x||x.k!='wain'||x.wk!='elc'||!x.data||WPOCRT.has(x.id))continue;   // meter photos: free local reader, once per photo
   const cap=wpNorm(x.wc);let mtr=mtrOf(cap),r=null;WPOCRT.add(x.id);
-  if(mtr)r=await wpOcrMeter(x.data,mtr);
+  if(mtr)r=await wpOcrMeter(x.data,mtr,cap,x.d);
   else{const day=ELC.filter(e=>e.d==x.d&&+e.r>0);if(!day.length)continue;let dg=null;try{dg=await wpOcrDigits(x.data)}catch(_){}if(!dg)continue;   // no caption: same number as a reading saved that day → that meter's photo
    const hit=day.filter(e=>[0,1,2,3].some(k=>Math.abs(+dg/Math.pow(10,k)-e.r)<0.001));if(hit.length!=1)continue;mtr=hit[0].mtr;r=+hit[0].r}
   if(!r)continue;
@@ -7084,15 +7084,19 @@ async function wpOcrDigits(data){const im=await ocrImg(data),V=[];
  for(const c of all){const sc=V.filter(x=>[...x].some(t=>c.endsWith(t))).length;if(sc>bs||(sc==bs&&best&&c.length>best.length)){best=c;bs=sc}}
  wpLocal('ocr','digits '+V.map(x=>[...x].join('/')||'-').join(' | ')+' → '+(best||'-')+' ×'+bs);return bs>=2?best:null}
 const MTR_DEC={m:3,o:3,l:2};   // the LCD always shows this many decimals (photos 17–18/12: 1474.800, 809.500, 1058.24) — the point itself isn't read
-function wpMtrPlace(best,mtr){const dec=MTR_DEC[mtr]!=null?MTR_DEC[mtr]:2,last=+((ELC.filter(x=>x.mtr==mtr&&+x.r>0).slice(-1)[0]||{}).r)||0;
+/* 21/12 (OCR read Lamour 415.60 as 1415.6 and office 759.640 as 1159.64): a prepaid meter only goes DOWN unless it was recharged.
+   The lost-leading-1 guess is taken only when it stays at or under the last reading; a rise with no recharge (caption «شحن» or a recharge
+   entered that day) is a misread → the photo waits in «محتاجة ربط». A big drop is real use (weddings), no longer refused. */
+function wpMtrPlace(best,mtr,cap,d){const dec=MTR_DEC[mtr]!=null?MTR_DEC[mtr]:2,D=d||'9999',L=ELC.filter(x=>x.mtr==mtr&&+x.r>0&&String(x.d||'')<D).sort((a,b)=>String(a.d).localeCompare(String(b.d))||String(a.ts||'').localeCompare(String(b.ts||''))),last=+((L.slice(-1)[0]||{}).r)||0;
  let v=Math.round(+best/Math.pow(10,dec)*1000)/1000;if(!(last>0))return v;
- if(v<last*0.4&&best.length<7){const v1=Math.round(+('1'+best)/Math.pow(10,dec)*1000)/1000;if(v1>=last*0.4)v=v1}   // the thin leading 1 wasn't seen
- if(v<last*0.4){wpLocal('ocr','meter '+mtr+' far '+v+' vs '+last);return null}return v}   // a big drop is a misread; a big rise is a recharge
-async function wpOcrMeter(data,mtr){try{const best=await wpOcrDigits(data);return best?wpMtrPlace(best,mtr):null}catch(e){wpLocal('ocr','meter err '+(e&&e.message||e));return null}}
+ if(v<last*0.4&&best.length<7){const v1=Math.round(+('1'+best)/Math.pow(10,dec)*1000)/1000;if(v1<=last*1.02)return v1}   // the thin leading 1 wasn't seen
+ const rech=/شحن/.test(String(cap||''))||ELC.some(x=>x.mtr==mtr&&x.d==d&&+x.a>0);
+ if(v>last*1.02&&!rech){wpLocal('ocr','meter '+mtr+' rise '+v+' vs '+last+' no recharge');return null}return v}
+async function wpOcrMeter(data,mtr,cap,d){try{const best=await wpOcrDigits(data);return best?wpMtrPlace(best,mtr,cap,d):null}catch(e){wpLocal('ocr','meter err '+(e&&e.message||e));return null}}
 /* عداد ← الكهربا: العداد من الكلام اللي مع الصورة (لامور/مراسي/المكتب)، والقراية من الصورة. شحن فلوس مش بيتسجّل لوحده أبدًا */
 async function wpElc(it,data){const cap=wpNorm(it.caption);let mtr=mtrOf(cap);
  const v=await wpAsk('دي صورة من جروب كروت شحن الكهربا في قاعة أفراح'+(mtr?' — '+METERS[mtr]:'')+'. لو دي شاشة عداد كهرباء مسبق الدفع اقرا الرقم الظاهر بالظبط. رجّع JSON بس: {"kind":"meter" لو شاشة عداد أو "receipt" لو إيصال/كارت شحن أو "other","value": الرقم أو null,"clear": true/false}',data);
- if(!v&&mtr){const o=await wpOcrMeter(data,mtr);return{mtr,r:o,kind:o?'meter':'',ocr:!!o}}   // no AI here → free local reader
+ if(!v&&mtr){const o=await wpOcrMeter(data,mtr,cap,wpD(wpT(it.msgTime)));return{mtr,r:o,kind:o?'meter':'',ocr:!!o}}   // no AI here → free local reader
  const n=v&&v.kind=='meter'&&v.clear!==false&&v.value!=null?Number(String(v.value).replace(/[^\d.]/g,'')):NaN;
  return{mtr,r:isFinite(n)&&n>0?n:null,kind:v&&v.kind||''}}
 async function wpOne(g,it,ctx){const id=it.id||('wa'+wpHash(g.k+'|'+it.msgTime+'|'+(it.file||'')+'|'+(it.sender||'')));const redo=!!(it.re&&SCN[id]&&SCN[id].k=='wain');   /* official number: the sender's answer re-links a photo that waited in «محتاجة ربط» */
