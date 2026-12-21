@@ -104,3 +104,10 @@ test('key: pasted text is cleaned, a plain text field (no iPhone password autofi
   assert.match(br.gErr(403, 'Generative Language API has not been used in project'), /مش مفعّل/); assert.match(br.gErr(429, 'quota'), /حد الاستخدام/);
   assert.match(code, /name="k" type="text"/); assert.ok(!/name="k" type="password"/.test(code)); assert.match(code, /diag\/brainkey/);
 });
+
+test('the brain button can be dragged, keeps its spot, a drag never opens the brain; the mic is alive', () => {
+  const src = HTML;
+  const a = src.indexOf('/*BRAIN1'), b = src.indexOf('/*BRAIN1-END*/'), x = src.slice(a, b);
+  assert.match(x, /pointerdown/); assert.match(x, /mcBrainPos/); assert.match(x, /BR\.noTap/); assert.match(x, /touch-action:none/);
+  assert.match(x, /mq-eq/); assert.match(x, /--lv/); assert.ok(!/requestAnimationFrame/.test(x));
+});
