@@ -32,7 +32,7 @@ p.on('pageerror', (e) => out.errs.push(String(e).slice(0, 300)));
 p.on('console', (m) => { if (m.type() === 'error' && out.logs.length < 40) out.logs.push(m.text().slice(0, 200)); });
 const t0 = Date.now();
 await p.goto(URL0, { waitUntil: 'domcontentloaded', timeout: 60000 });
-await p.waitForFunction(() => window.firebase && firebase.auth, null, { timeout: 60000 });
+await p.waitForFunction(() => window.firebase && firebase.apps && firebase.apps.length > 0, null, { timeout: 60000 }); await p.waitForTimeout(2000);
 await p.evaluate((t) => firebase.auth().signInWithCustomToken(t), tok);
 try { await p.waitForFunction(() => window.__probe && window.__probe.ready(), null, { timeout: 120000, polling: 1000 }); }
 catch (e) { const st = await p.evaluate(() => ({ hook: !!window.__probe, brain: !!window.__brain, user: !!(firebase.auth().currentUser), url: location.href.split('?')[0], title: document.title, bodyLen: document.body.innerText.length, firstWords: document.body.innerText.slice(0, 160).replace(/[0-9]/g, '#') })).catch((x) => String(x));
