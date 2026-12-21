@@ -85,3 +85,11 @@ test('profit questions still route to the P&L answer', () => {
   const br = load(D());
   for (const q of ['المكسب والخسارة', 'دراسة جدوى للقاعات', 'انا بصرف ايه كتير', 'اقلل ايه', 'كسبان ولا خسران', 'المفروض اعمل ايه']) assert.equal(br.route(q).k, 'feas', q);
 });
+test('voice: the recorder makes a real 16 kHz mono WAV for Gemini; no browser-only speech needed on the desktop program', () => {
+  const br = load(D()); const sec = new Float32Array(48000).map((_, i) => Math.sin(i / 10) * 0.5);
+  const u = br.wav([sec], 48000); const v = new DataView(u.buffer);
+  assert.equal(String.fromCharCode(...u.slice(0, 4)), 'RIFF'); assert.equal(String.fromCharCode(...u.slice(8, 12)), 'WAVE');
+  assert.equal(v.getUint32(24, true), 16000); assert.equal(v.getUint16(22, true), 1); assert.equal(u.length, 44 + 16000 * 2);
+  assert.match(code, /getUserMedia/); assert.match(code, /mimeType:'audio\/wav'/); assert.match(code, /responseModalities:\['AUDIO'\]/);
+  assert.match(code, /Marassi Club Brain/);
+});
