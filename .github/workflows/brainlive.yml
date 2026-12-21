@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [brain-probe]
-    paths: ['tools/brainprobe/live.mjs', 'tools/brainprobe/brain.js', '.github/workflows/brainlive.yml']
+    paths: ['tools/brainprobe/live.mjs', '.github/workflows/brainlive.yml']
 permissions:
   contents: write
 jobs:
