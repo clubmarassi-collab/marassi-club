@@ -7548,7 +7548,7 @@ const drB=(t,L,f,r,note)=>dr(t,L.map(b=>bRow(b,f?f(b):rest(b))),r||'bookings',no
 /* ---------- the knowledge pack: one place that computes every figure the brain shows or tells the AI, each with its drill ---------- */
 let KC=null;
 function sig(){let s=0;try{B.forEach(b=>{if(b)s+=(+paid(b)||0)+(+total(b)||0)})}catch(_){}return today()+'|'+B.length+'|'+Math.round(s)+'|'+_ex().length+'|'+_sup().length+'|'+_emp().length}
-function KB(force){const g=sig();if(!force&&KC&&KC.g==g&&Date.now()-KC.at<90e3)return KC.k;const T=today(),F={},fx=(id,t,v,d,u)=>{F[id]={id,t,v:Math.round(+v||0),d,u:u||'ج'}};
+function KB(force){const g=sig();if(!force&&KC&&KC.g==g&&Date.now()-KC.at<90e3)return KC.k;const T=today(),F={},fx=(id,t,v,d,u)=>{F[id]={id,t,v:Math.round(+v||0),d,u:u==null?'ج':u}};
  const f=feas(),M=f.M,cur=M.find(r=>r.kind=='cur');
  M.forEach(r=>{const d=drMonth(r),p='m'+r.ym.replace('-','');fx(p+'rev','إيراد '+mLbl2(r.ym)+(r.kind=='fc'?' (محجوز)':''),r.rev,d);fx(p+'net','صافي '+mLbl2(r.ym)+(r.kind=='fc'?' (توقع)':r.kind=='cur'?' (متوقع لآخر الشهر)':''),r.net,d);fx(p+'n','أفراح '+mLbl2(r.ym),r.n,drB('أفراح '+mLbl2(r.ym),r.mb,b=>Math.round(total(b))),'');fx(p+'fix','مصاريف ثابتة '+mLbl2(r.ym),r.fixed,d);fx(p+'dd','تكاليف أفراح مباشرة '+mLbl2(r.ym),r.dd,d)});
  let safes=[];try{safes=CH.map(c=>({c,n:MT(c),v:Math.round(chBal(c))}))}catch(_){}const cash=safes.reduce((a,x)=>a+x.v,0),dS=dr('الفلوس في الخزن دلوقتي',safes.map(x=>({l:x.n,v:x.v})),'treasury');fx('cash','الكاش في كل الخزن',cash,dS);safes.forEach(x=>fx('safe_'+x.c,'خزنة '+x.n,x.v,dS));
