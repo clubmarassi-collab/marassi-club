@@ -277,7 +277,10 @@ jobs:
         run: |
           P="${GOOGLE_CLOUD_PROJECT:-marassi-club}"
           echo "project=$P"
-          npm i -g firebase-tools@13 >/dev/null 2>&1
+          # deploy tool in its own folder, only package versions at least 3 days old (21/12: a dependency published minutes earlier could not be downloaded and stopped every deploy)
+          D=/tmp/fbt; mkdir -p $D; echo '{"private":true}' > $D/package.json
+          for i in 1 2 3; do npm i --prefix $D firebase-tools@13.35.1 --no-audit --no-fund --before="$(date -u -d '3 days ago' +%F)" >/dev/null 2>&1 && break; sleep 10; done
+          export PATH="$D/node_modules/.bin:$PATH"; firebase --version
           SITE="$P"
           firebase hosting:sites:get "$SITE" --project "$P" --non-interactive >/dev/null 2>&1 || firebase hosting:sites:create "$SITE" --project "$P" --non-interactive || true
           python3 -c "import json;c=json.load(open('firebase.json'));c['hosting']['site']='$SITE';json.dump(c,open('firebase.json','w'))"
