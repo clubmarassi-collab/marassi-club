@@ -1,0 +1,57 @@
+// READ-ONLY real test of the brain on the live data with the owner's REAL Gemini key (the page loads it itself; it is never printed).
+// iPhone (WebKit, touch) and desktop Chrome. Every database write is blocked. Output encrypted (public repo).
+import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { chromium, webkit, devices } from 'playwright';
+import { readFileSync } from 'node:fs';
+import crypto from 'node:crypto';
+import zlib from 'node:zlib';
+initializeApp({ credential: applicationDefault() });
+const tok = await getAuth().createCustomToken((await getAuth().getUserByEmail('clubmarassi@gmail.com')).uid);
+const URL0 = 'https://marassi-app.web.app/', NEWB = readFileSync(new URL('./brain.js', import.meta.url), 'utf8');
+const out = { at: new Date().toISOString(), runs: {} };
+const Q = process.env.Q || 'اعملي خطة الشهر الجاي بالأرقام وقولي أهم 3 قرارات';
+for (const [name, bt, opt] of [['iphone', webkit, devices['iPhone 13']], ['pc', chromium, { viewport: { width: 1440, height: 1000 } }]]) {
+  const R = out.runs[name] = { errs: [], blocked: 0, gem: [] };
+  const br = await bt.launch(name == 'pc' ? { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } : {});
+  const ctx = await br.newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block', permissions: name == 'pc' ? ['microphone'] : [] });
+  await ctx.route('**/*', async (r) => {
+    const q = r.request(), u = q.url(), m = q.method();
+    if (/generativelanguage\.googleapis\.com/.test(u)) { const t = Date.now(); try { const resp = await r.fetch({ timeout: 90000 }); R.gem.push({ path: u.split('?')[0].replace(/.*\/v1beta\//, ''), st: resp.status(), ms: Date.now() - t, body: resp.status() >= 300 ? (await resp.text()).slice(0, 300) : '' }); return r.fulfill({ response: resp }); } catch (e) { R.gem.push({ path: u.split('?')[0], err: String(e).slice(0, 200) }); return r.abort(); } }
+    const write = /Firestore\/Write\/channel|:commit|:batchWrite|:runTransaction|:beginTransaction/.test(u) || (/firestore\.googleapis\.com/.test(u) && /PATCH|DELETE/.test(m)) || (/workers\.dev|ntfy/.test(u) && m !== 'GET');
+    if (write) { R.blocked++; return r.abort(); }
+    if (q.resourceType() === 'document' && u.startsWith(URL0) && m === 'GET') { const resp = await r.fetch(); let h = await resp.text(); const a = h.indexOf('/*BRAIN1'), b = h.indexOf('/*BRAIN1-END*/'); if (a > 0 && b > a) h = h.slice(0, a) + NEWB + h.slice(b); return r.fulfill({ response: resp, body: h, headers: { ...resp.headers(), 'content-type': 'text/html; charset=utf-8' } }); }
+    return r.continue();
+  });
+  await ctx.addInitScript(() => { try { localStorage.setItem('mc2trust', '1'); sessionStorage.setItem('mc2ok', '1'); } catch (_) {} });
+  const p = await ctx.newPage(); p.on('pageerror', (e) => R.errs.push(String(e).slice(0, 200)));
+  try {
+    await p.goto(URL0, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await p.waitForFunction(() => window.firebase && firebase.apps && firebase.apps.length > 0, null, { timeout: 60000 }); await p.waitForTimeout(1500);
+    await p.evaluate((t) => firebase.auth().signInWithCustomToken(t), tok);
+    await p.waitForFunction(() => { try { return S && S.owner && B && B.length > 5 } catch (_) { return false } }, null, { timeout: 120000, polling: 1000 }).catch(() => {});
+    await p.waitForTimeout(4000);
+    const btn = await p.$('#brainbtn'); R.button = !!btn; if (btn) await btn.tap ? (name == 'iphone' ? btn.tap() : btn.click()) : btn.click();
+    await p.waitForTimeout(2500);
+    await p.waitForFunction(() => window.__brain && window.__brain.AI && !!window.__brain.AI.k, null, { timeout: 20000 }).catch(() => {});
+    R.keyLoaded = await p.evaluate(() => !!(window.__brain && window.__brain.AI.k)); R.model = await p.evaluate(() => window.__brain && window.__brain.AI.m);
+    R.chips = await p.evaluate(() => [...document.querySelectorAll('#brain .nx-chip')].map((x) => x.textContent));
+    // ask through the real input + button
+    await p.fill('#brf input[name=q]', Q); const t0 = Date.now(); await (name == 'iphone' ? p.tap('#brf .nx-send') : p.click('#brf .nx-send'));
+    await p.waitForFunction(() => { const L = document.querySelectorAll('#bzlog .nx-a'); const a = L[L.length - 1]; return a && !a.querySelector('.nx-think') && !a.querySelector('.nx-cur'); }, null, { timeout: 120000, polling: 300 }).catch(() => {});
+    R.askMs = Date.now() - t0;
+    R.answer = await p.evaluate(() => { const L = document.querySelectorAll('#bzlog .nx-a'); const a = L[L.length - 1]; return a ? { text: a.textContent.replace(/\s+/g, ' ').slice(0, 1500), refs: a.querySelectorAll('.nx-ref').length, bk: a.querySelectorAll('.nx-ref.bk').length, note: !!a.querySelector('.nx-note') } : null; });
+    R.shotAnswer = (await p.screenshot({ type: 'jpeg', quality: 70 })).toString('base64');
+    // mic: tap like a finger, see that it reacts at once
+    const mic = await p.$('#brain [data-br=call]'); if (mic) { if (name == 'iphone') await mic.tap(); else await mic.click(); }
+    await p.waitForTimeout(700); R.micAfterTap = await p.evaluate(() => ({ core: (document.getElementById('nxcore') || {}).className, on: !!document.querySelector('#brain .nx-mic.on'), ph: (document.querySelector('#brf input[name=q]') || {}).placeholder, rc: !!(window.__brain.V.rc), rcState: window.__brain.V.rc && window.__brain.V.rc.state }));
+    await p.waitForTimeout(4500); R.micLater = await p.evaluate(() => ({ core: (document.getElementById('nxcore') || {}).className, ctx: !!window.__brain.V.ctx, n: window.__brain.V.n, toasts: [...document.querySelectorAll('#toasts *')].map((x) => x.textContent).join(' | ').slice(-300) }));
+    R.shotMic = (await p.screenshot({ type: 'jpeg', quality: 70 })).toString('base64');
+  } catch (e) { R.fatal = String(e).slice(0, 300); }
+  await br.close();
+}
+const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
+const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
+const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
+console.log('BEGIN-PROBE'); console.log([ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.')); console.log('END-PROBE');
+for (const [n, r] of Object.entries(out.runs)) console.log(n, 'key', r.keyLoaded, 'askMs', r.askMs, 'gem', r.gem.map((g) => g.st || 'ERR').join(','), 'fatal', !!r.fatal);

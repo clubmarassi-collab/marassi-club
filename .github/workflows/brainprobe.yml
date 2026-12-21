@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [brain-probe]
-    paths: ['tools/brainprobe/**', '.github/workflows/brainprobe.yml']
+    paths: ['tools/brainprobe/probe.mjs', 'tools/brainprobe/hook.js', '.github/workflows/brainprobe.yml']
 permissions:
   contents: write
 jobs:
