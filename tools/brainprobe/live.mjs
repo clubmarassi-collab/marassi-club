@@ -51,7 +51,7 @@ for (const [name, bt, opt] of [['iphone', webkit, devices['iPhone 13']], ['pc', 
     await p.fill('#brf input[name=q]', Q); const t0 = Date.now(); await (name == 'iphone' ? p.tap('#brf .nx-send') : p.click('#brf .nx-send'));
     await p.waitForFunction(() => { const L = document.querySelectorAll('#bzlog .nx-a'); const a = L[L.length - 1]; return a && !a.querySelector('.nx-think') && !a.querySelector('.nx-cur'); }, null, { timeout: 120000, polling: 300 }).catch(() => {});
     R.askMs = Date.now() - t0;
-    R.names = await p.evaluate(() => { const c = window.__brain.ctx(), cl = (x) => String(x || '').replace(/[\u064B-\u0652\u0640]/g, '').trim().split(/\s+/).filter(Boolean); let full = 0, pair = 0, n = 0; B.forEach((b) => { if (!b) return; ['gn', 'bn'].forEach((f) => { const w = cl(b[f]); if (w.length < 2) return; n++; if (c.includes(w.join(' '))) full++; if (c.includes(w[0] + ' ' + w[1])) pair++; }); }); return { checked: n, full, pair }; });
+    R.names = await p.evaluate(() => window.__brain.pvCheck());
     R.answer = await p.evaluate(() => { const L = document.querySelectorAll('#bzlog .nx-a'); const a = L[L.length - 1]; return a ? { text: a.textContent.replace(/\s+/g, ' ').slice(0, 1500), refs: a.querySelectorAll('.nx-ref').length, bk: a.querySelectorAll('.nx-ref.bk').length, note: !!a.querySelector('.nx-note') } : null; });
     R.shotAnswer = (await p.screenshot({ type: 'jpeg', quality: 70 })).toString('base64');
     // mic: tap like a finger, see that it reacts at once
