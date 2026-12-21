@@ -1,0 +1,28 @@
+name: Brain probe (read-only, real data)
+# READ-ONLY: opens the live app as the owner in a headless browser with every write blocked at the network,
+# runs the brain on the real data, prints an ENCRYPTED result (public repo). Nothing is saved or sent.
+on:
+  workflow_dispatch:
+  push:
+    branches: [brain-probe]
+    paths: ['tools/brainprobe/**', '.github/workflows/brainprobe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Probe
+        working-directory: tools/brainprobe
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          npx playwright install --with-deps chromium >/dev/null 2>&1 || npx playwright install chromium
+          node probe.mjs > res.txt; tail -1 res.txt
+          echo "BEGIN"; fold -w 20000 res.txt | sed -n '/BEGIN-PROBE/,/END-PROBE/p'; echo "END"
