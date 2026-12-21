@@ -59,7 +59,7 @@ test('answers become clickable: numbers to their source, bookings open, actions 
   const h = br.rich('الصافي [[F:m202612net]] وأكبر حجز [[MC-0018]] و LM-0007\n[[ACT:exp:500:كهربا]]');
   assert.match(h, /data-brd="d\d+"/); assert.match(h, /data-brop="b/); assert.equal((h.match(/data-brop=/g) || []).length, 2); assert.match(h, /data-brgo="\d+"/);
   assert.ok(!/<script/i.test(br.rich('<script>x</script>')));
-  assert.equal((br.rich('العريس (MC-0018) [[MC-0018]] والتاني [[MC-0018]] (MC-0018)').match(/data-brop=/g) || []).length, 2, 'a booking shows once each time');
+  assert.equal((br.rich('العريس (MC-0018) [[MC-0018]] والتاني [[MC-0018]] (MC-0018)').match(/data-brop=/g) || []).length, 1, 'a booking shows once per sentence');
   assert.ok(!/\[\[/.test(br.rich('للموردين [[sup: 157,350]]')));
   assert.ok(!/\[\[|\]\]/.test(br.rich('المتأخرات (285,100 ج) [[F:overdue], 18 تمام')), 'a broken tag never shows');
   { const n2 = Math.round(k.F.m202612net.v).toLocaleString('en-US'); const h3 = br.rich('(' + n2 + ' ج) [[F:m202612net]]'); assert.equal((h3.match(new RegExp(n2, 'g')) || []).length, 1, 'number in brackets shows once'); }
@@ -116,4 +116,14 @@ test('the brain button can be dragged, keeps its spot, a drag never opens the br
   const a = src.indexOf('/*BRAIN1'), b = src.indexOf('/*BRAIN1-END*/'), x = src.slice(a, b);
   assert.match(x, /pointerdown/); assert.match(x, /mcBrainPos/); assert.match(x, /BR\.noTap/); assert.match(x, /touch-action:none/);
   assert.match(x, /mq-eq/); assert.match(x, /--lv/); assert.ok(!/requestAnimationFrame/.test(x));
+});
+
+test('spoken text: what the voice says is clean Egyptian Arabic, matching the start of the shown answer', () => {
+  const br = load(D());
+  const s = br.sayText('أكتر عريس متأخر هو حسين على حجز Marassi Club (MC-0049↗) وعليه 20,000 ج من 15/12/2026.\n• كلمه النهارده [[F:overdue]] والهامش 63%.');
+  assert.ok(!/[↗•\[\]()]|MC-|Marassi/.test(s), s);
+  assert.match(s, /حجز مراسي 49/); assert.match(s, /20000 جنيه/); assert.match(s, /15 ديسمبر/); assert.match(s, /63 في المية/); assert.match(s, /مراسي كلوب/);
+  const rep = br.sayText('حسين في حجز MC-0049↗ وعليه 45,000 ج MC-0049↗ من إجمالي 50,000 ج MC-0049↗.'); assert.equal((rep.match(/حجز مراسي 49/g) || []).length, 1, 'a booking is said once');
+  assert.equal((br.rich('حسين (MC-0018) عليه 5 ج [[MC-0018]] ومن 10 ج MC-0018.').match(/data-brop=/g) || []).length, 1, 'said once and shown once per sentence');
+  const long = br.sayText('جملة طويلة شوية فيها كلام كتير. '.repeat(30)); assert.ok(long.length < 380 && /مكتوب قدامك/.test(long));
 });
