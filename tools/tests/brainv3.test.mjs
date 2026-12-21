@@ -59,6 +59,10 @@ test('answers become clickable: numbers to their source, bookings open, actions 
   const h = br.rich('الصافي [[F:m202612net]] وأكبر حجز [[MC-0018]] و LM-0007\n[[ACT:exp:500:كهربا]]');
   assert.match(h, /data-brd="d\d+"/); assert.match(h, /data-brop="b/); assert.equal((h.match(/data-brop=/g) || []).length, 2); assert.match(h, /data-brgo="\d+"/);
   assert.ok(!/<script/i.test(br.rich('<script>x</script>')));
+  const f = k.F.m202612net, n = Math.round(f.v).toLocaleString('en-US');
+  const h2 = br.rich('الصافي ' + n + ' ج [[F:m202612net]] تمام');
+  assert.equal((h2.match(new RegExp(n.replace(/,/g, ','), 'g')) || []).length, 1, 'the number shows once, as the chip');
+  assert.match(br.rich('رقم تاني 5 ج [[F:m202612net]]'), /5 ج <button/);
   assert.equal(br.plain('**أ** [[F:x]] [[MC-0018]]'), 'أ  MC-0018');
 });
 test('model pick prefers the newest stable flash, then lite as fallback', async () => {
