@@ -398,12 +398,13 @@ function rich(t){const k=KB();let h=esc(String(t||''));
  h=h.replace(/(^|[^\[\w-])((?:MC|LM)-K?\d{3,4})(?![\w\]])/g,'$1[[$2]]');
  const chip=x=>'<button type="button" class="nx-ref" data-brd="'+x.d+'" title="'+esc(x.t)+'">'+esc(ntM(x.v)+(x.u=='%'?'%':''))+'<i>↗</i></button>';
  // the model usually writes the number and then its source: show the number once, as the clickable chip
- h=h.replace(/(\d[\d,.]*)(\s*(?:ج|جنيه|%))?\s*\[\[F:([A-Za-z0-9_]+)\]\]/g,(m,n,u,id)=>{const x=k.F[id];if(!x)return n+(u||'');const v=+String(n).replace(/,/g,'');return Math.abs(v-Math.round(+x.v||0))<=1||Math.abs(v-(+x.v||0))<0.6?chip(x)+(u&&!/%/.test(u)?u:''):n+(u||'')+' '+chip(x)});
+ h=h.replace(/(\d[\d,.]*)(\s*(?:ج|جنيه|%))?(\s*\))?\s*\[\[F:([A-Za-z0-9_]+)\]\]/g,(m,n,u,pr,id)=>{const x=k.F[id];pr=pr||'';if(!x)return n+(u||'')+pr;const v=+String(n).replace(/,/g,'');return Math.abs(v-Math.round(+x.v||0))<=1||Math.abs(v-(+x.v||0))<0.6?chip(x)+(u&&!/%/.test(u)?u:'')+pr:n+(u||'')+pr+' '+chip(x)});
  h=h.replace(/\[\[F:([A-Za-z0-9_]+)\]\]/g,(m,id)=>{const x=k.F[id];return x?'<button type="button" class="nx-ref" data-brd="'+x.d+'" title="'+esc(x.t)+'">'+esc(ntM(x.v)+(x.u=='%'?'%':''))+'<i>↗</i></button>':''});
  h=h.replace(/\[\[(MC|LM)-?(K?\d{1,4})\]\]/gi,(m,a,b)=>{const no=a.toUpperCase()+'-'+(b[0]=='K'?b:b.padStart(4,'0'));const x=B.find(z=>z&&String(z.no||'').toUpperCase()==no);return x?'<button type="button" class="nx-ref bk" data-brop="'+esc(x.id)+'">'+esc(no)+'<i>↗</i></button>':esc(no)});
  h=h.replace(/\[\[ACT:([^\]]{1,120})\]\]/g,(m,s)=>{const p=s.split(':'),k2=p[0];let c=null;if(k2=='exp')c={k:'exp',a:+p[1]||0,desc:(p[2]||'').slice(0,60),txt:'مصروف '+money(+p[1]||0)+(p[2]?' – '+p[2]:'')};else if(k2=='oth')c={k:'oth',a:+p[1]||0,txt:'إيراد تاني '+money(+p[1]||0)};else{const b=findBk(p[1]||'');if(b&&k2=='pay')c={k:'pay',b,a:+p[2]||0,txt:'دفعة '+money(+p[2]||0)+' على '+(b.no||'')};if(b&&k2=='edit')c={k:'edit',b,txt:'تعديل حجز '+(b.no||'')}}
   if(!c)return '';BR.pend.push(c);return '<button type="button" class="nx-btn" data-brgo="'+(BR.pend.length-1)+'">افتح الشباك: '+esc(c.txt)+'</button>'});
  h=h.replace(/\[\[([^\]]{0,80})\]\]/g,(m,x)=>x.replace(/^[A-Za-z_]+:\s*/,''));
+ h=h.replace(/\[\[F:[A-Za-z0-9_]*\]?/g,'').replace(/\[\[|\]\]/g,'');
  return h.replace(/\n/g,'<br>')}
 const plain=t=>String(t||'').replace(/\[\[F:[^\]]+\]\]/g,'').replace(/\[\[ACT:[^\]]+\]\]/g,'').replace(/\[\[|\]\]/g,'').replace(/\*\*/g,'').replace(/[•*#]/g,'').trim();
 
@@ -418,14 +419,22 @@ function wav(chunks,rate){let n=0;chunks.forEach(c=>n+=c.length);const all=new F
  const buf=new ArrayBuffer(44+pcm.length*2),d=new DataView(buf),w=(p,t)=>{for(let i=0;i<t.length;i++)d.setUint8(p+i,t.charCodeAt(i))};w(0,'RIFF');d.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,R,true);d.setUint32(28,R*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,pcm.length*2,true);
  new Int16Array(buf,44).set(pcm);return new Uint8Array(buf)}
 function vDiag(step,x){try{if(typeof db!='undefined'&&db)db.doc('diag/brainvoice').set({t:new Date().toISOString(),step,x:String(x||'').slice(0,200),ua:navigator.userAgent.slice(0,140)}).catch(()=>{})}catch(_){}}
-function unlock(){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC&&!V.rc)V.rc=new AC();V.rc&&V.rc.resume&&V.rc.resume()}catch(_){}try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(_){}try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){if(!V.pc)V.pc=new AC();V.pc.resume&&V.pc.resume()}}catch(_){}}
-async function recStart(){if(V.ctx)return;try{if(!V.st||!V.st.active)V.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){vDiag('mic-err',String(e&&e.name||e));BR.call=false;core('idle');hint('');toast(/denied|NotAllowed/i.test(String(e&&e.name||e))?'المايك مقفول — اسمح للبرنامج يستخدم المايك من الإعدادات':'مفيش مايك شغال على الجهاز ده',true);return}
+function unlock(){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC&&!V.rc)V.rc=new AC();V.rc&&V.rc.resume&&V.rc.resume()}catch(_){}try{if(window.speechSynthesis&&!V.gum){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(_){}try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){if(!V.pc)V.pc=new AC();V.pc.resume&&V.pc.resume()}}catch(_){}}
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+function micHelp(e){const n=String(e&&e.name||e);if(/NotAllowed|Security|denied/i.test(n))return IOS?'المايك مقفول للسيستم. افتح الإعدادات ← Safari ← الميكروفون واختار «السماح»، أو في Safari دوس «aA» جنب العنوان ← إعدادات الموقع ← الميكروفون ← سماح. وبعدين اقفل الصفحة وافتحها تاني':'المايك مقفول للسيستم. اسمح بالمايك من علامة القفل جنب العنوان وافتح الصفحة تاني';
+ if(/NotFound|Overconstrained/i.test(n))return 'مفيش مايك شغال على الجهاز ده';return ''}
+function dictate(){BR.call=false;core('idle');const i=document.querySelector('#brf input[name=q]');if(i){i.value='';try{i.focus()}catch(_){}}hint('اتكلم بمايك الكيبورد 🎙️ وبعدين دوس «اسأل»');toast(IOS?'مايك المتصفح مش متاح دلوقتي، فاتكلم بعلامة المايك اللي في الكيبورد تحت وبعدين دوس «اسأل»':'مايك المتصفح مش متاح دلوقتي، اكتب سؤالك أو جرّب تاني',true)}
+async function micOpen(){const p=V.gum;V.gum=null;try{return await (p||navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}))}catch(e){vDiag('mic-err',String(e&&e.name||e)+(p?' tap':''));
+  if(micHelp(e))throw e;
+  try{speechSynthesis.cancel()}catch(_){}try{V.pc&&V.pc.close()}catch(_){}V.pc=null;try{V.rc&&V.rc.close()}catch(_){}V.rc=null;await new Promise(r=>setTimeout(r,400));
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});vDiag('mic-retry-ok','');return st}catch(e2){vDiag('mic-err2',String(e2&&e2.name||e2));throw e2}}}
+async function recStart(){if(V.ctx)return;try{if(!V.st||!V.st.active)V.st=await micOpen()}catch(e){const h=micHelp(e);if(h){BR.call=false;core('idle');hint('');toast(h,true)}else dictate();return}
  const AC=window.AudioContext||window.webkitAudioContext,ctx=V.rc&&V.rc.state!='closed'?V.rc:(V.rc=new AC());try{await ctx.resume()}catch(_){}vDiag('rec',ctx.state);const src=ctx.createMediaStreamSource(V.st),proc=ctx.createScriptProcessor(4096,1,1);
  Object.assign(V,{ctx,src,proc,buf:[],t0:performance.now(),last:0,heard:false,floor:0,n:0});core('listen');hint('بسمعك… اتكلم');
  proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);V.buf.push(new Float32Array(d));let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]*d[i];const rms=Math.sqrt(s/(d.length/4)),now=performance.now();
   V.floor=V.n++?Math.min(V.floor,rms):rms;const th=Math.max(0.012,V.floor*3);if(rms>th&&V.n>1){V.last=now;V.heard=true}if(!(V.n%2))lvSet(Math.sqrt(Math.max(0,rms-V.floor))*4.2);
   if((V.heard&&now-V.last>1400)||now-V.t0>25000||(!V.heard&&now-V.t0>9000))recStop(true)};
- src.connect(proc);proc.connect(ctx.destination);setTimeout(()=>{if(V.ctx===ctx&&V.n===0){vDiag('no-audio',ctx.state);recStop(false);BR.call=false;core('idle');hint('');toast('المايك مش بيبعت صوت — اقفل البرنامج وافتحه تاني واسمح بالمايك',true)}},3500)}
+ src.connect(proc);proc.connect(ctx.destination);setTimeout(()=>{if(V.ctx===ctx&&V.n===0){vDiag('no-audio',ctx.state);recStop(false);try{V.st&&V.st.getTracks().forEach(t=>t.stop())}catch(_){}V.st=null;dictate()}},3500)}
 async function recStop(send){if(!V.ctx)return;lvSet(0);const ctx=V.ctx,rate=ctx.sampleRate,chunks=V.buf,heard=V.heard;try{V.proc.onaudioprocess=null;V.src.disconnect();V.proc.disconnect()}catch(_){}V.ctx=null;V.buf=[];
  if(!BR.call){try{V.st&&V.st.getTracks().forEach(t=>t.stop())}catch(_){}V.st=null}
  if(!send)return core('idle');if(!heard){hint('');if(BR.call){BR.call=false;core('idle');try{V.st&&V.st.getTracks().forEach(t=>t.stop())}catch(_){}V.st=null;toast('مسمعتش حاجة — دوس المايك تاني واتكلم')}return}
@@ -583,7 +592,7 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 #brain .nx-radar .sw{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(67,243,255,0) 0 72%,rgba(67,243,255,.12) 88%,rgba(67,243,255,.55) 99.6%,rgba(190,255,255,.9) 100%);animation:nxspin 6s linear infinite}
 #brain .nx-radar .rg{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(67,243,255,.5);animation:nxrg 3s ease-out infinite;pointer-events:none}#brain .nx-radar .rg2{animation-delay:1.5s}
 @keyframes nxrg{from{transform:scale(.05);opacity:.9}to{transform:scale(1);opacity:0}}
-#brain .nx-radar .p{animation:nxblip 6s linear infinite}@keyframes nxblip{0%{transform:scale(2.1);filter:brightness(2)}12%{transform:scale(1);filter:none}100%{transform:scale(1)}}
+#brain .nx-radar .p:before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid currentColor;opacity:0;animation:nxblip 6s linear infinite;animation-delay:inherit}@keyframes nxblip{0%{transform:scale(.6);opacity:1}14%{transform:scale(2.2);opacity:0}100%{opacity:0}}
 #brain .nx-radar .x{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(67,243,255,.12)}#brain .nx-radar .y{position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(67,243,255,.12)}
 #brain .nx-radar .p{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;box-shadow:0 0 10px currentColor;background:currentColor}
 #brain .nx-radar .p span{position:absolute;top:12px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10.5px;color:#CFE9F5;text-shadow:0 0 4px #000}
@@ -597,7 +606,7 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 #brain .bz-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:6px 0;border-bottom:1px solid rgba(67,243,255,.08)}#brain .bz-sub{color:#A9C3D3;font-size:13px}
 #brain.lite .nx-core .gl,#brain.lite .nx-mic .mq-g{animation:none}#brain.lite .nx-core .r1{animation-duration:24s}#brain.lite .nx-core .tk{animation:none}
 /* the owner asked for motion: with «reduce motion» on, the slow turning stays and only pulses, flashes and sweeps stop */
-@media (prefers-reduced-motion:reduce){#brain .nx-core .orb,#brain .nx-radar .p,#brain .nx-radar .rg,#brain .nx-kpi:after,#brain .nx-days i,#brain .nx-occ .scan:after,#brain .nx-mic:before,#brain .nx-mic:after,#brain .nx-mic .mq-g,#brain .nx-bg:after,#brain .nx-pl .shine,#brainbtn,#brainbtn .p{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#brain .nx-core .orb,#brain .nx-radar .p:before,#brain .nx-radar .rg,#brain .nx-kpi:after,#brain .nx-days i,#brain .nx-occ .scan:after,#brain .nx-mic:before,#brain .nx-mic:after,#brain .nx-mic .mq-g,#brain .nx-bg:after,#brain .nx-pl .shine,#brainbtn,#brainbtn .p{animation:none!important}}
 @media (max-width:980px){#brain .nx-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#brain .nx-card,#brain .nx-card.t,#brain .nx-card.e{grid-column:span 12}}
 @media (max-width:700px){#brain .nx-wrap{padding:10px 12px 90px}#brain .nx-hero{grid-template-columns:1fr;gap:6px}#brain .nx-core{width:300px;height:300px}
  #brain .nx-h1{font-size:21px;text-align:center}#brain .nx-hi p{text-align:center;font-size:14px}#brain .nx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#brain .nx-kpi b{font-size:20px}#brain .nx-brand b{font-size:15px}
@@ -693,7 +702,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
  if(k=='x'){BR.open=false;BR.dr='';stopVoice();paint();return}
  if(k=='key'){BR.keyEdit=true;repaint();return}
  if(k=='research'){BR.res={busy:true};repaint();aiResearch().then(r=>{BR.res=r.err?{err:r.err}:{rows:r.rows,src:r.src};repaint()});return}
- if(k=='call'){if(V.ctx&&BR.call){recStop(true);return}BR.call=!BR.call;if(BR.call){unlock();core('listen');hint('بجهّز المايك…');vDiag('tap',AI.k?'key':'nokey');try{speechSynthesis.cancel()}catch(_){}listen()}else stopVoice();return}},true);
+ if(k=='call'){if(V.ctx&&BR.call){recStop(true);return}BR.call=!BR.call;if(BR.call){aiLoad();if(AI.k&&!(V.st&&V.st.active)&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){try{V.gum=navigator.mediaDevices.getUserMedia({audio:true});V.gum.catch(()=>{})}catch(_){V.gum=null}}unlock();core('listen');hint('بجهّز المايك…');vDiag('tap',AI.k?'key':'nokey');listen()}else stopVoice();return}},true);
 document.addEventListener('submit',async e=>{const f=e.target;if(!f||!['brf','brm','brk'].includes(f.id)||!own())return;e.preventDefault();e.stopPropagation();const fd=new FormData(f);
  if(f.id=='brf'){const q=String(fd.get('q')||'');f.reset();qa(q);return}
  if(f.id=='brk'){const v=fd.get('k');BR.keyMsg='بجرّب المفتاح مع جوجل…';BR.keyBad=false;repaint();const sc=()=>{const c=document.getElementById('nxkey');if(c)c.scrollIntoView({block:'center'})};sc();try{await aiSaveKey(v);BR.keyEdit=false;BR.keyMsg='';toast('✓ التفكير الكامل اتفعّل');paint()}catch(err){BR.keyMsg=String(err&&err.message||err);BR.keyBad=true;toast(BR.keyMsg,true);repaint();sc()}return}
