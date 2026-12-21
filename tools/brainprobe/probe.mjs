@@ -27,6 +27,7 @@ await ctx.route('**/*', async (r) => {
   }
   return r.continue();
 });
+await ctx.addInitScript(() => { try { localStorage.setItem('mc2trust', '1'); sessionStorage.setItem('mc2ok', '1'); } catch (_) {} });
 const p = await ctx.newPage();
 p.on('pageerror', (e) => out.errs.push(String(e).slice(0, 300)));
 p.on('console', (m) => { if (m.type() === 'error' && out.logs.length < 40) out.logs.push(m.text().slice(0, 200)); });
