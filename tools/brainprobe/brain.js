@@ -348,6 +348,10 @@ const SYS=()=>['انت «العقل»: المدير المالي والاستر�
  'في أي تحليل أو استراتيجية: رتّب الاقتراحات بالأهم، وكل اقتراح: المشكلة بالرقم ← تعمل إيه بالظبط ← أثره بالجنيه تقريبًا. فكّر زي صاحب البيزنس: كاش، مكسب، مخاطرة.',
  'لو المالك طلب يسجل أو يعدل فلوس أو حجز، ما تقولش إنك سجلت. اكتب زرار واحد من دول في آخر الرد: [[ACT:exp:المبلغ:الوصف]] مصروف، [[ACT:oth:المبلغ]] إيراد تاني، [[ACT:pay:رقم الحجز:المبلغ]] دفعة على حجز، [[ACT:edit:رقم الحجز]] تعديل حجز. هيفتح شباك السيستم متعبي وهو اللي يراجع ويدوس حفظ.',
  'الأرقام بالجنيه بفواصل (25,000 ج). التواريخ يوم/شهر. ما تذكرش أرقام تليفونات ولا أرقام قومية.'].join('\n');
+/* nothing personal leaves the device: full names of couples become the first name only, phone and national-ID numbers are removed */
+function pvScrub(t){t=String(t||'');const R=new Map();(B||[]).forEach(b=>{if(!b)return;['gn','bn'].forEach(f=>{const w=String(b[f]||'').trim().split(/\s+/).filter(Boolean);if(w.length<2)return;R.set(w.join(' '),w[0]);for(let i=1;i<w.length;i++)if(w[i].length>1)R.set(w[0]+' '+w[i],w[0])})});
+ [...R.keys()].sort((a,c)=>c.length-a.length).forEach(k=>{if(k.length>3)t=t.split(k).join(R.get(k))});
+ return t.replace(/(^|\D)[23]\d{13}(?!\d)/g,'$1[رقم قومي]').replace(/(^|[^\d])(?:\+?20|0020)?0?1[0125][\s-]?\d{4}[\s-]?\d{4}(?!\d)/g,'$1[رقم]')}
 function ctx(){const k=KB(),T=k.T,f=k.f,L=[];const n=x=>Math.round(+x||0);
  L.push('النهارده: '+wdOf(T)+' '+dmy(T)+'. بداية الحسابات في السيستم: '+mLbl2(f.start)+' (قبلها مفيش بيانات).');
  L.push('القاعات: '+['m','l'].map(h=>HALLS[h].n+': السعر المعلن '+n(HALLS[h].p)+(HALLS[h].cap?'، سعة '+HALLS[h].cap:'')).join(' | ')+'. أقصى خصم للموظفين من غير موافقتك: '+n((CFG&&CFG.discMax)||0)+'.');
@@ -366,7 +370,7 @@ function ctx(){const k=KB(),T=k.T,f=k.f,L=[];const n=x=>Math.round(+x||0);
  try{L.push('\n## أخطاء فحص الحسابات');wrongs().slice(0,15).forEach(x=>L.push('- '+(x.lv=='err'?'خطأ':'تنبيه')+': '+x.t+' — '+String(x.d||'').slice(0,120)))}catch(_){}
  try{L.push('\n## المنافسين حوالينا (تقييم جوجل، عدد التقييمات، المنطقة، البعد كم)');nearHalls().forEach(h=>L.push(h.n+' | '+h.r+' | '+h.c+' | '+h.a+' | '+h.d.toFixed(1)+(h.me?' (دي إحنا)':'')));const M2=Array.isArray(CFG.mkh)?CFG.mkh:[];if(M2.length){L.push('أسعار منافسين المالك سجلها:');M2.forEach(x=>L.push(x.n+' | '+(x.a||'')+' | '+(+x.p?n(x.p):'مفيش سعر')+' | '+(x.s||'')+' | '+(x.d||'')))}else L.push('مفيش أسعار منافسين متسجلة لسه (مش منشورة على النت).')}catch(_){}
  try{L.push('\n## حضور النهارده');L.push(attToday().map(attTxt).join('؛ ')||'مفيش')}catch(_){}
- return L.join('\n')}
+ return pvScrub(L.join('\n'))}
 async function gem(model,body,onText,ctl){const r=await fetch(GEM+'models/'+model+':streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':AI.k},body:JSON.stringify(body),signal:ctl&&ctl.signal});
  if(!r.ok){let m='';try{m=((await r.json()).error||{}).message||''}catch(_){}const e=new Error(m||('HTTP '+r.status));e.status=r.status;throw e}
  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',meta=null;
@@ -375,7 +379,7 @@ async function gem(model,body,onText,ctl){const r=await fetch(GEM+'models/'+mode
 async function aiAsk(q,it){aiLoad();if(!AI.k){vDiag('ask-nokey','');return null}vDiag('ask',AI.m);const hist=BR.hist.slice(-6).map(x=>({role:x.role=='assistant'?'model':'user',parts:[{text:x.content}]}));
  const body={systemInstruction:{parts:[{text:SYS()}]},contents:hist.concat([{role:'user',parts:[{text:'البيانات دلوقتي:\n'+ctx()+'\n\n---\nسؤال المالك: '+q}]}]),generationConfig:{temperature:0.35,maxOutputTokens:3000}};
  let last=0;const on=t=>{it.ai=t;const n=Date.now();if(n-last>120){last=n;paintChat()}};
- for(const m of [AI.m,AI.ml].filter(Boolean)){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000);const r=await gem(m,body,on,ctl);clearTimeout(tm);if(r.text){AI.st='ready';AI.err='';vDiag('ask-ok',m+' '+r.text.length);BR.hist.push({role:'user',content:q},{role:'assistant',content:r.text});BR.hist=BR.hist.slice(-8);return r.text}}
+ for(const m of [AI.m,AI.ml].filter(Boolean)){try{const ctl=new AbortController();let first=false,tm=setTimeout(()=>ctl.abort(),m==AI.ml?30000:12000);/* a busy model that sends nothing for 12 s gives way to the light one */const on2=t=>{if(!first){first=true;clearTimeout(tm);tm=setTimeout(()=>ctl.abort(),60000)}on&&on(t)};const r=await gem(m,body,on2,ctl);clearTimeout(tm);if(r.text){AI.st='ready';AI.err='';vDiag('ask-ok',m+' '+r.text.length);BR.hist.push({role:'user',content:q},{role:'assistant',content:r.text});BR.hist=BR.hist.slice(-8);return r.text}}
   catch(e){AI.err=e&&e.status?gErr(e.status,e.message):String(e&&e.message||e);keyDiag('ask',e&&e.status,e&&e.message);if(e&&(e.status==400&&/key/i.test(String(e.message))||e.status==403)){AI.st='bad';break}}}
  return null}
 /* competitors' prices: Google search through Gemini (free tier), with the pages it read as sources; saved only when the owner presses */
@@ -388,6 +392,7 @@ async function aiResearch(){aiLoad();if(!AI.k)return {err:'محتاج مفتاح
 /* ---------- turn the AI's text into safe HTML: [[F:id]] → clickable number, [[MC-0018]] → open booking, [[ACT:…]] → button that opens the system's window ---------- */
 function rich(t){const k=KB();let h=esc(String(t||''));
  h=h.replace(/\*\*([^*\n]{1,120})\*\*/g,'<b>$1</b>').replace(/^\s*[-•*]\s+/gm,'• ');
+ h=h.replace(/\(?\s*((?:MC|LM)-K?\d{3,4})\s*\)?\s*\[\[\1\]\]/g,'[[$1]]').replace(/\[\[((?:MC|LM)-K?\d{3,4})\]\]\s*\(\s*\1\s*\)/g,'[[$1]]').replace(/\(\s*\[\[((?:MC|LM)-K?\d{3,4})\]\]\s*\)/g,'[[$1]]');
  h=h.replace(/(^|[^\[\w-])((?:MC|LM)-K?\d{3,4})(?![\w\]])/g,'$1[[$2]]');
  const chip=x=>'<button type="button" class="nx-ref" data-brd="'+x.d+'" title="'+esc(x.t)+'">'+esc(ntM(x.v)+(x.u=='%'?'%':''))+'<i>↗</i></button>';
  // the model usually writes the number and then its source: show the number once, as the clickable chip
@@ -396,6 +401,7 @@ function rich(t){const k=KB();let h=esc(String(t||''));
  h=h.replace(/\[\[(MC|LM)-?(K?\d{1,4})\]\]/gi,(m,a,b)=>{const no=a.toUpperCase()+'-'+(b[0]=='K'?b:b.padStart(4,'0'));const x=B.find(z=>z&&String(z.no||'').toUpperCase()==no);return x?'<button type="button" class="nx-ref bk" data-brop="'+esc(x.id)+'">'+esc(no)+'<i>↗</i></button>':esc(no)});
  h=h.replace(/\[\[ACT:([^\]]{1,120})\]\]/g,(m,s)=>{const p=s.split(':'),k2=p[0];let c=null;if(k2=='exp')c={k:'exp',a:+p[1]||0,desc:(p[2]||'').slice(0,60),txt:'مصروف '+money(+p[1]||0)+(p[2]?' – '+p[2]:'')};else if(k2=='oth')c={k:'oth',a:+p[1]||0,txt:'إيراد تاني '+money(+p[1]||0)};else{const b=findBk(p[1]||'');if(b&&k2=='pay')c={k:'pay',b,a:+p[2]||0,txt:'دفعة '+money(+p[2]||0)+' على '+(b.no||'')};if(b&&k2=='edit')c={k:'edit',b,txt:'تعديل حجز '+(b.no||'')}}
   if(!c)return '';BR.pend.push(c);return '<button type="button" class="nx-btn" data-brgo="'+(BR.pend.length-1)+'">افتح الشباك: '+esc(c.txt)+'</button>'});
+ h=h.replace(/\[\[([^\]]{0,80})\]\]/g,(m,x)=>x.replace(/^[A-Za-z_]+:\s*/,''));
  return h.replace(/\n/g,'<br>')}
 const plain=t=>String(t||'').replace(/\[\[F:[^\]]+\]\]/g,'').replace(/\[\[ACT:[^\]]+\]\]/g,'').replace(/\[\[|\]\]/g,'').replace(/\*\*/g,'').replace(/[•*#]/g,'').trim();
 
@@ -682,6 +688,6 @@ function bdrag(b){let st=null;
 function btn(){let b=document.getElementById('brainbtn');if(!own()){if(b)b.remove();return}css();if(!b){b=document.createElement('button');b.id='brainbtn';b.type='button';b.setAttribute('aria-label','العقل');b.title='العقل';b.innerHTML='<i class="p"></i><i class="r"></i><i class="o"><s></s></i>';document.body.appendChild(b);bdrag(b);bpos(b)}
  let n=0;try{n=pending().length}catch(_){}b.classList.toggle('has',n>0);b.style.display=BR.open?'none':''}
 setInterval(()=>{try{btn();if(BR.open&&!BR.busy&&sig()!=BR.sig&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#brain form')))repaint()}catch(_){}},20000);setTimeout(()=>{try{btn()}catch(_){}},3000);
-window.__brain={insights,plan,hallMonths,occMonths,safesSeries,wedEcon,dueSoon,overdue,answer,feas,months,pl,bookStart,dayCost,renov,advice,findBks,editsRep,wrongs,supDetail,findSup,aPath,period,moneyRep,bkDetail,dateIn,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,KB,ctx,rich,plain,aiModels,ramadanIn,occ,AI,DR,wav,V,keyClean,gErr,open:()=>{BR.open=true;paint()},ask:qa};
+window.__brain={insights,plan,hallMonths,occMonths,safesSeries,wedEcon,dueSoon,overdue,answer,feas,months,pl,bookStart,dayCost,renov,advice,findBks,editsRep,wrongs,supDetail,findSup,aPath,period,moneyRep,bkDetail,dateIn,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,KB,ctx,rich,plain,aiModels,ramadanIn,occ,AI,DR,wav,V,keyClean,gErr,pvScrub,open:()=>{BR.open=true;paint()},ask:qa};
 })();
 
