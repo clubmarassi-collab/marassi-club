@@ -316,6 +316,9 @@ function KB(force){const g=sig();if(!force&&KC&&KC.g==g&&Date.now()-KC.at<90e3)r
 /* ---------- the real thinking: Google Gemini (free key the owner pastes once). Sees the numbers above (no phone numbers, no IDs),
    answers anything, cites [[F:id]] / [[MC-0000]] so every number is clickable. Never saves: actions open the system's own window. ---------- */
 const AI={k:'',m:'',ml:'',tts:'',st:'none',err:'',busy:false};
+function mOrder(fast){const now=Date.now(),off=AI.off||{};if(AI.k&&!AI.altAsked){AI.altAsked=true;try{const c=JSON.parse(localStorage.getItem('mc2alt')||'null');if(c&&now-c.t<864e5)AI.alt=c.a;else aiModels(AI.k).then(r=>{AI.alt=r.alt||[];try{localStorage.setItem('mc2alt',JSON.stringify({t:Date.now(),a:AI.alt}))}catch(_){}}).catch(()=>{})}catch(_){}}
+ const L=(fast||(AI.busy||0)>now?[AI.ml,AI.m]:[AI.m,AI.ml]).concat(AI.alt||[]);return [...new Set(L.filter(m=>m&&!((off[m]||0)>now)))]}
+function mFail(m,e){AI.off=AI.off||{};const st=e&&e.status;if(st==429)AI.off[m]=Date.now()+3600e3;/* its free daily limit is used up */else if(st==503||(e&&e.name=='AbortError'))AI.off[m]=Date.now()+90e3;if(m==AI.m&&AI.ml&&(st==503||st==429||(e&&e.name=='AbortError')))AI.busy=Date.now()+600e3}
 function aiLoad(){if(AI.k)return;try{const j=JSON.parse(localStorage.getItem('mc2brk')||'null');if(j&&j.k){AI.k=j.k;AI.m=j.m||'';AI.ml=j.ml||'';AI.tts=j.tts||''}}catch(_){}
  try{const v=(typeof SRV!='undefined'&&SRV['costs/brk'])||null;if(!AI.k&&v&&v.j){const j=JSON.parse(v.j);if(j&&j.k){AI.k=j.k;AI.m=j.m||'';AI.ml=j.ml||'';AI.tts=j.tts||'';localStorage.setItem('mc2brk',v.j)}}}catch(_){}
  if(!AI.k&&typeof db!='undefined'&&db&&!AI.fetching){AI.fetching=true;db.collection('costs').doc('brk').get().then(d=>{const x=d&&d.data&&d.data();if(x&&x.j){const j=JSON.parse(x.j);if(j&&j.k){AI.k=j.k;AI.m=j.m||'';AI.ml=j.ml||'';AI.tts=j.tts||'';AI.st='ready';try{localStorage.setItem('mc2brk',x.j)}catch(_){}repaint()}}}).catch(()=>{}).finally(()=>{AI.fetching=false})}
@@ -334,7 +337,8 @@ async function aiModels(k){const ctl=new AbortController(),tm=setTimeout(()=>ctl
  const main=rank(L.filter(n=>ok(n)&&!/lite/i.test(n))),lite=rank(L.filter(n=>ok(n)&&/lite/i.test(n)));
  const al=L.find(n=>n=='gemini-flash-latest'),all=L.find(n=>n=='gemini-flash-lite-latest');
  const tts=rank(L.filter(n=>/tts/i.test(n)&&/flash/i.test(n)))[0]||'';
- return {m:al||main[0]||lite[0]||'',ml:all||lite[0]||main[1]||'',tts}}
+ const m0=al||main[0]||lite[0]||'',l0=all||lite[0]||main[1]||'';
+ return {m:m0,ml:l0,tts,alt:lite.concat(main).filter(n=>n!=m0&&n!=l0&&!/preview|exp/i.test(n)).slice(0,3)}}
 async function aiSaveKey(raw){const k=keyClean(raw);if(k.length<20||/\s/.test(k)){keyDiag('format',0,'len '+k.length);throw new Error('ده مش المفتاح كله — ارجع لصفحة جوجل ودوس زرار النسخ جنب المفتاح، والزقه هنا')}
  let x=null;try{x=await aiModels(k)}catch(e){if(e&&e.status){keyDiag('models',e.status,e.raw||e.message);throw e}keyDiag('models-net',0,String(e&&e.message||e));x={m:'gemini-flash-latest',ml:'gemini-flash-lite-latest',tts:'',unverified:true}}
  if(!x.m){keyDiag('nomodel',0,'');throw new Error('المفتاح شغال بس جوجل مش مدّية موديل مناسب للحساب ده')}
@@ -381,8 +385,9 @@ async function gem(model,body,onText,ctl){const r=await fetch(GEM+'models/'+mode
 async function aiAsk(q,it,voice){aiLoad();if(!AI.k){vDiag('ask-nokey','');return null}vDiag('ask',AI.m);const hist=BR.hist.slice(-6).map(x=>({role:x.role=='assistant'?'model':'user',parts:[{text:x.content}]}));
  const body={systemInstruction:{parts:[{text:SYS()}]},contents:hist.concat([{role:'user',parts:[{text:'البيانات دلوقتي:\n'+ctx()+'\n\n---\nسؤال المالك: '+q+(voice?'\n\n(المالك سأل بالصوت وهيسمع الرد: جاوب في جملتين أو تلاتة قصيرين بالمصري، أهم رقم وأهم خطوة، من غير قوايم ولا جداول. حط مراجع الأرقام زي ما هي.)':'')}]}]),generationConfig:{temperature:0.35,maxOutputTokens:voice?700:3000}};
  let last=0;const on=t=>{it.ai=t;const n=Date.now();if(n-last>120){last=n;paintChat()}};
- const ord=(voice||(AI.busy||0)>Date.now())?[AI.ml,AI.m]:[AI.m,AI.ml];/* a spoken question goes to the light model first: answers in 1–3 s */for(const m of ord.filter(Boolean)){try{const ctl=new AbortController();let first=false,tm=setTimeout(()=>ctl.abort(),m==AI.ml?30000:12000);/* a busy model that sends nothing for 12 s gives way to the light one */const on2=t=>{if(!first){first=true;clearTimeout(tm);tm=setTimeout(()=>ctl.abort(),60000)}on&&on(t)};const r=await gem(m,body,on2,ctl);clearTimeout(tm);if(r.text){AI.st='ready';AI.err='';vDiag('ask-ok',m+' '+r.text.length);BR.hist.push({role:'user',content:q},{role:'assistant',content:r.text});BR.hist=BR.hist.slice(-8);return r.text}}
-  catch(e){if(m==AI.m&&AI.ml&&(e&&(e.status==503||e.status==429||e.name=='AbortError')))AI.busy=Date.now()+600e3;/* the main model is crowded: the light one goes first for 10 minutes */AI.err=e&&e.status?gErr(e.status,e.message):String(e&&e.message||e);keyDiag('ask',e&&e.status,e&&e.message);if(e&&(e.status==400&&/key/i.test(String(e.message))||e.status==403)){AI.st='bad';break}}}
+ let ord=mOrder(voice);if(!ord.length){AI.off={};ord=mOrder(voice)}/* every model rested: try again rather than give up */
+ for(let i=0;i<ord.length;i++){const m=ord[i];if(i&&/503|AbortError/.test(String(AI.lastErr||'')))await new Promise(r=>setTimeout(r,700));try{const ctl=new AbortController();let first=false,tm=setTimeout(()=>ctl.abort(),m==AI.m&&!voice?12000:9000);const on2=t=>{if(!first){first=true;clearTimeout(tm);tm=setTimeout(()=>ctl.abort(),60000)}on&&on(t)};const r=await gem(m,body,on2,ctl);clearTimeout(tm);if(r.text){AI.st='ready';AI.err='';AI.lastErr='';vDiag('ask-ok',m+' '+r.text.length);BR.hist.push({role:'user',content:q},{role:'assistant',content:r.text});BR.hist=BR.hist.slice(-8);return r.text}}
+  catch(e){AI.lastErr=(e&&e.status)||(e&&e.name)||'';mFail(m,e);AI.err=e&&e.status?gErr(e.status,e.message):String(e&&e.message||e);keyDiag('ask',e&&e.status,e&&e.message);if(e&&(e.status==400&&/key/i.test(String(e.message))||e.status==403)){AI.st='bad';break}}}
  return null}
 /* competitors' prices: Google search through Gemini (free tier), with the pages it read as sources; saved only when the owner presses */
 async function aiResearch(){aiLoad();if(!AI.k)return {err:'محتاج مفتاح الذكاء الأول'};const H=nearHalls().filter(h=>!h.me).map(h=>h.n+' ('+h.a+')').join('، ');
@@ -442,7 +447,7 @@ async function recStop(send){if(!V.ctx)return;lvSet(0);const ctx=V.ctx,rate=ctx.
  t=String(t||'').replace(/^["«\s]+|["»\s]+$/g,'').trim();if(!t||/^\(?مفيش\)?$/.test(t)){core('idle');toast(AI.err?'مقدرتش أفهم التسجيل: '+String(AI.err).slice(0,60):'مفهمتش الكلام — قول تاني',true);if(BR.call)setTimeout(listen,600);return}
  qa(t,true)}
 async function hear(u8){const body={contents:[{role:'user',parts:[{inlineData:{mimeType:'audio/wav',data:b64(u8)}},{text:'اكتب الكلام اللي اتقال في التسجيل ده بالحرف، باللهجة المصرية زي ما اتقال. اكتب الكلام بس من غير أي شرح. لو مفيش كلام واضح اكتب: (مفيش)'}]}],generationConfig:{temperature:0,maxOutputTokens:300}};
- const ord=(AI.busy||0)>Date.now()?[AI.ml,AI.m]:[AI.m,AI.ml];for(const m of ord.filter(Boolean)){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),m==AI.ml?25000:12000);try{const r=await gem(m,body,null,ctl);clearTimeout(tm);if(r.text)return r.text}catch(e){clearTimeout(tm);if(m==AI.m&&AI.ml&&(e&&(e.status==503||e.status==429||e.name=='AbortError')))AI.busy=Date.now()+600e3;AI.err=String(e&&e.message||e)}}return ''}
+ let ord=mOrder(true);if(!ord.length){AI.off={};ord=mOrder(true)}for(const m of ord){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);try{const r=await gem(m,body,null,ctl);clearTimeout(tm);if(r.text)return r.text}catch(e){clearTimeout(tm);mFail(m,e);AI.err=String(e&&e.message||e)}}return ''}
 function hint(t){const i=document.querySelector('#brf input[name=q]');if(i)i.placeholder=t||'اسألني أي حاجة: مكسبي، مين متأخر، أعمل إيه الشهر الجاي…'}
 function arVoice(){try{const L=speechSynthesis.getVoices();return L.find(z=>/^ar[-_]EG/i.test(z.lang))||L.find(z=>/^ar/i.test(z.lang))||null}catch(_){return null}}
 async function voices(){if(!window.speechSynthesis)return null;let v=arVoice();if(v||speechSynthesis.getVoices().length)return v;await new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};try{speechSynthesis.addEventListener('voiceschanged',f,{once:true})}catch(_){}setTimeout(f,1200)});return arVoice()}
@@ -489,7 +494,7 @@ async function qa(q,voice){q=String(q||'').trim();if(!q)return;const it={q,a:'',
   else{aiLoad();let t=null;if(AI.k&&navigator.onLine)t=await aiAsk(q,it,voice);
    if(t){it.ai=t;it.a=rich(t);say=plain(t)}
    else{const a=answer(q);let h=a.html;say=a.say;if(a.later){try{const x=await a.later;h=x.html;say=x.say}catch(_){h=esc('مقدرتش أجيب البيانات دي دلوقتي')}}
-    it.a=h+'<div class="nx-note">'+(AI.k?'الذكاء الكامل مش متاح دلوقتي'+(AI.err?' ('+esc(String(AI.err).slice(0,80))+')':'')+' — دي إجابة السيستم السريعة.':'دي إجابة السيستم السريعة. عشان أفكر بجد في أي سؤال فعّل «مفتاح الذكاء» تحت (مرة واحدة).')+'</div>'}}}
+    if(AI.k&&voice)say='جوجل زحمة دلوقتي، فكتبتلك أقرب إجابة من السيستم قدامك. اسألني تاني بعد دقيقة.';it.a=h+'<div class="nx-note">'+(AI.k?'جوجل زحمة أو خلّص حده المجاني دلوقتي'+(AI.err?' ('+esc(String(AI.err).slice(0,80))+')':'')+' — دي إجابة السيستم السريعة.':'دي إجابة السيستم السريعة. عشان أفكر بجد في أي سؤال فعّل «مفتاح الذكاء» تحت (مرة واحدة).')+'</div>'}}}
  catch(e){it.a=esc('حصلت مشكلة وأنا بفكر: '+String(e&&e.message||e).slice(0,100))}
  it.think=false;BR.busy=false;paintChat();core('idle');
  if(voice||BR.call){BR.speaking=true;try{BR.rec&&BR.rec.stop()}catch(_){}core('talk');try{await speak(say)}catch(_){}BR.speaking=false;core('idle');if(BR.call)setTimeout(listen,300)}}
