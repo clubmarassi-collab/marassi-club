@@ -10,7 +10,7 @@ initializeApp({ credential: applicationDefault() });
 const tok = await getAuth().createCustomToken((await getAuth().getUserByEmail('clubmarassi@gmail.com')).uid);
 const URL0 = 'https://marassi-app.web.app/', NEWB = readFileSync(new URL('./brain.js', import.meta.url), 'utf8');
 const out = { at: new Date().toISOString(), runs: {} };
-const Q = process.env.Q || 'اعملي خطة الشهر الجاي بالأرقام وقولي أهم 3 قرارات';
+const Q = process.env.Q || 'مين أكتر 3 عرسان متأخرين وأكلمهم بإيه؟';
 for (const [name, bt, opt] of [['iphone', webkit, devices['iPhone 13']], ['pc', chromium, { viewport: { width: 1440, height: 1000 } }]]) {
   const R = out.runs[name] = { errs: [], blocked: 0, gem: [] };
   const br = await bt.launch(name == 'pc' ? { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } : {});
@@ -32,7 +32,7 @@ for (const [name, bt, opt] of [['iphone', webkit, devices['iPhone 13']], ['pc', 
     await p.waitForFunction(() => { try { return S && S.owner && B && B.length > 5 } catch (_) { return false } }, null, { timeout: 120000, polling: 1000 }).catch(() => {});
     await p.waitForTimeout(4000);
     const btn = await p.$('#brainbtn'); R.button = !!btn; if (btn) await btn.tap ? (name == 'iphone' ? btn.tap() : btn.click()) : btn.click();
-    await p.waitForTimeout(2500);
+    await p.waitForTimeout(400); R.shotOpen = (await p.screenshot({ type: 'jpeg', quality: 70 })).toString('base64'); await p.waitForTimeout(2100);
     await p.waitForFunction(() => window.__brain && window.__brain.AI && !!window.__brain.AI.k, null, { timeout: 20000 }).catch(() => {});
     R.keyLoaded = await p.evaluate(() => !!(window.__brain && window.__brain.AI.k)); R.model = await p.evaluate(() => window.__brain && window.__brain.AI.m);
     R.chips = await p.evaluate(() => [...document.querySelectorAll('#brain .nx-chip')].map((x) => x.textContent));
