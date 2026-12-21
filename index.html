@@ -7652,10 +7652,10 @@ async function gem(model,body,onText,ctl){const r=await fetch(GEM+'models/'+mode
  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',meta=null;
  for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith('data:'))continue;try{const j=JSON.parse(ln.slice(5));const c=(j.candidates||[])[0]||{};((c.content||{}).parts||[]).forEach(p=>{if(p.text&&!p.thought){out+=p.text;onText&&onText(out)}});if(c.groundingMetadata)meta=c.groundingMetadata}catch(_){}}}
  return {text:out,meta}}
-async function aiAsk(q,it){aiLoad();if(!AI.k){vDiag('ask-nokey','');return null}vDiag('ask',AI.m);const hist=BR.hist.slice(-6).map(x=>({role:x.role=='assistant'?'model':'user',parts:[{text:x.content}]}));
- const body={systemInstruction:{parts:[{text:SYS()}]},contents:hist.concat([{role:'user',parts:[{text:'البيانات دلوقتي:\n'+ctx()+'\n\n---\nسؤال المالك: '+q}]}]),generationConfig:{temperature:0.35,maxOutputTokens:3000}};
+async function aiAsk(q,it,voice){aiLoad();if(!AI.k){vDiag('ask-nokey','');return null}vDiag('ask',AI.m);const hist=BR.hist.slice(-6).map(x=>({role:x.role=='assistant'?'model':'user',parts:[{text:x.content}]}));
+ const body={systemInstruction:{parts:[{text:SYS()}]},contents:hist.concat([{role:'user',parts:[{text:'البيانات دلوقتي:\n'+ctx()+'\n\n---\nسؤال المالك: '+q+(voice?'\n\n(المالك سأل بالصوت وهيسمع الرد: جاوب في جملتين أو تلاتة قصيرين بالمصري، أهم رقم وأهم خطوة، من غير قوايم ولا جداول. حط مراجع الأرقام زي ما هي.)':'')}]}]),generationConfig:{temperature:0.35,maxOutputTokens:voice?700:3000}};
  let last=0;const on=t=>{it.ai=t;const n=Date.now();if(n-last>120){last=n;paintChat()}};
- const ord=(AI.busy||0)>Date.now()?[AI.ml,AI.m]:[AI.m,AI.ml];for(const m of ord.filter(Boolean)){try{const ctl=new AbortController();let first=false,tm=setTimeout(()=>ctl.abort(),m==AI.ml?30000:12000);/* a busy model that sends nothing for 12 s gives way to the light one */const on2=t=>{if(!first){first=true;clearTimeout(tm);tm=setTimeout(()=>ctl.abort(),60000)}on&&on(t)};const r=await gem(m,body,on2,ctl);clearTimeout(tm);if(r.text){AI.st='ready';AI.err='';vDiag('ask-ok',m+' '+r.text.length);BR.hist.push({role:'user',content:q},{role:'assistant',content:r.text});BR.hist=BR.hist.slice(-8);return r.text}}
+ const ord=(voice||(AI.busy||0)>Date.now())?[AI.ml,AI.m]:[AI.m,AI.ml];/* a spoken question goes to the light model first: answers in 1–3 s */for(const m of ord.filter(Boolean)){try{const ctl=new AbortController();let first=false,tm=setTimeout(()=>ctl.abort(),m==AI.ml?30000:12000);/* a busy model that sends nothing for 12 s gives way to the light one */const on2=t=>{if(!first){first=true;clearTimeout(tm);tm=setTimeout(()=>ctl.abort(),60000)}on&&on(t)};const r=await gem(m,body,on2,ctl);clearTimeout(tm);if(r.text){AI.st='ready';AI.err='';vDiag('ask-ok',m+' '+r.text.length);BR.hist.push({role:'user',content:q},{role:'assistant',content:r.text});BR.hist=BR.hist.slice(-8);return r.text}}
   catch(e){if(m==AI.m&&AI.ml&&(e&&(e.status==503||e.status==429||e.name=='AbortError')))AI.busy=Date.now()+600e3;/* the main model is crowded: the light one goes first for 10 minutes */AI.err=e&&e.status?gErr(e.status,e.message):String(e&&e.message||e);keyDiag('ask',e&&e.status,e&&e.message);if(e&&(e.status==400&&/key/i.test(String(e.message))||e.status==403)){AI.st='bad';break}}}
  return null}
 /* competitors' prices: Google search through Gemini (free tier), with the pages it read as sources; saved only when the owner presses */
@@ -7700,7 +7700,7 @@ function micHelp(e){const n=String(e&&e.name||e);if(/NotAllowed|Security|denied/
 function dictate(){BR.call=false;core('idle');const i=document.querySelector('#brf input[name=q]');if(i){i.value='';try{i.focus()}catch(_){}}hint('اتكلم بمايك الكيبورد 🎙️ وبعدين دوس «اسأل»');toast(IOS?'مايك المتصفح مش متاح دلوقتي، فاتكلم بعلامة المايك اللي في الكيبورد تحت وبعدين دوس «اسأل»':'مايك المتصفح مش متاح دلوقتي، اكتب سؤالك أو جرّب تاني',true)}
 async function micOpen(){const p=V.gum;V.gum=null;try{return await (p||navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}))}catch(e){vDiag('mic-err',String(e&&e.name||e)+(p?' tap ':' ')+String(e&&e.message||'').slice(0,80));
   if(micHelp(e))throw e;
-  try{speechSynthesis.cancel()}catch(_){}try{V.pc&&V.pc.close()}catch(_){}V.pc=null;try{V.rc&&V.rc.close()}catch(_){}V.rc=null;await new Promise(r=>setTimeout(r,400));
+  try{speechSynthesis.cancel()}catch(_){}try{V.rc&&V.rc.close()}catch(_){}V.rc=null;await new Promise(r=>setTimeout(r,400));
   try{const st=await navigator.mediaDevices.getUserMedia({audio:true});vDiag('mic-retry-ok','');return st}catch(e2){vDiag('mic-err2',String(e2&&e2.name||e2)+' '+String(e2&&e2.message||'').slice(0,80));throw e2}}}
 async function recStart(){if(V.ctx)return;try{if(!V.st||!V.st.active)V.st=await micOpen()}catch(e){const h=micHelp(e);if(h){BR.call=false;core('idle');hint('');toast(h,true)}else if(window.SpeechRecognition||window.webkitSpeechRecognition){try{localStorage.setItem('mcMicPath','sr')}catch(_){}vDiag('to-sr',String(e&&e.message||'').slice(0,90));srListen(true)}else dictate();return}
  const AC=window.AudioContext||window.webkitAudioContext,ctx=V.rc&&V.rc.state!='closed'?V.rc:(V.rc=new AC());try{await ctx.resume()}catch(_){}vDiag('rec',ctx.state);const src=ctx.createMediaStreamSource(V.st),proc=ctx.createScriptProcessor(4096,1,1);
@@ -7720,14 +7720,28 @@ async function hear(u8){const body={contents:[{role:'user',parts:[{inlineData:{m
 function hint(t){const i=document.querySelector('#brf input[name=q]');if(i)i.placeholder=t||'اسألني أي حاجة: مكسبي، مين متأخر، أعمل إيه الشهر الجاي…'}
 function arVoice(){try{const L=speechSynthesis.getVoices();return L.find(z=>/^ar[-_]EG/i.test(z.lang))||L.find(z=>/^ar/i.test(z.lang))||null}catch(_){return null}}
 async function voices(){if(!window.speechSynthesis)return null;let v=arVoice();if(v||speechSynthesis.getVoices().length)return v;await new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};try{speechSynthesis.addEventListener('voiceschanged',f,{once:true})}catch(_){}setTimeout(f,1200)});return arVoice()}
-async function gemSay(s){if(!AI.k||!AI.tts)return false;try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),25000);const r=await fetch(GEM+'models/'+AI.tts+':generateContent',{signal:ctl.signal,method:'POST',headers:{'content-type':'application/json','x-goog-api-key':AI.k},body:JSON.stringify({contents:[{parts:[{text:'اقرا الكلام ده بصوت مصري طبيعي وواضح: '+String(s).slice(0,700)}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}})});
- if(!r.ok)return false;const j=await r.json(),p=(((j.candidates||[])[0]||{}).content||{}).parts||[],a=p.find(x=>x.inlineData&&x.inlineData.data);if(!a)return false;
+async function gemSay(s){if(!AI.k||!AI.tts)return false;try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),12000);const r=await fetch(GEM+'models/'+AI.tts+':generateContent',{signal:ctl.signal,method:'POST',headers:{'content-type':'application/json','x-goog-api-key':AI.k},body:JSON.stringify({contents:[{parts:[{text:'اقرا الكلام ده بصوت مصري طبيعي وواضح: '+String(s).slice(0,700)}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Kore'}}}}})});
+ if(!r.ok){vDiag('tts-err',String(r.status));return r.status==429?'quota':false}const j=await r.json(),p=(((j.candidates||[])[0]||{}).content||{}).parts||[],a=p.find(x=>x.inlineData&&x.inlineData.data);if(!a)return false;
  const bin=atob(a.inlineData.data),n=bin.length>>1,AC=window.AudioContext||window.webkitAudioContext;if(!V.pc)V.pc=new AC();const ctx=V.pc;try{await ctx.resume()}catch(_){}const rate=+((String(a.inlineData.mimeType||'').match(/rate=(\d+)/)||[])[1])||24000;
  const buf=ctx.createBuffer(1,n,rate),ch=buf.getChannelData(0);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}
  return await new Promise(res=>{const s0=ctx.createBufferSource();s0.buffer=buf;s0.connect(ctx.destination);s0.onended=()=>res(true);s0.start()})}catch(_){return false}}
-async function speak(s){s=String(s||'').replace(/\s+/g,' ').trim();if(!s)return;const v=await voices();
- if(v){try{speechSynthesis.cancel();const parts=s.match(/[^.!؟?\n]{1,220}[.!؟?]?/g)||[];for(const x of parts)await new Promise(r=>{const u=new SpeechSynthesisUtterance(x);u.lang=v.lang||'ar-EG';u.voice=v;u.rate=1.02;u.onend=r;u.onerror=r;speechSynthesis.speak(u)});return}catch(_){}}
- if(await gemSay(s))return;if(!V.warned){V.warned=true;toast('الجهاز ده مفيهوش صوت عربي — الرد مكتوب قدامك')}}
+const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+/* what the voice says: the start of the shown answer, written the way it should be heard (no codes, arrows or symbols; whole numbers; "جنيه", "في المية") */
+function sayText(t){let x=String(t||'');
+ x=x.replace(/\[\[ACT:[^\]]*\]\]/g,'').replace(/\[\[F:[^\]]*\]\]/g,'').replace(/\[\[|\]\]/g,'');
+ x=x.replace(/\b(MC|LM)-K?0*(\d+)\b/gi,(m,a,n)=>'حجز '+(a.toUpperCase()=='MC'?'مراسي':'لامور')+' '+n);
+ x=x.replace(/Marassi\s*Club/gi,'مراسي كلوب').replace(/Marassi/gi,'مراسي').replace(/Lamour|L'?amour/gi,'لامور').replace(/\bcash\b/gi,'كاش').replace(/\bGoogle\b/gi,'جوجل');
+ x=x.replace(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g,(m,d,mo,y)=>(+d)+' '+(MON[(+mo)-1]||mo)).replace(/(\d{1,2})\/(\d{1,2})(?!\d)/g,(m,d,mo)=>MON[(+mo)-1]?(+d)+' '+MON[(+mo)-1]:m);
+ x=x.replace(/(\d),(?=\d{3}\b)/g,'$1').replace(/(\d[\d.]*)\s*k\b/gi,'$1 ألف').replace(/(\d[\d.]*)\s*%/g,'$1 في المية').replace(/(\d[\d.]*)\s*(ج\.?م?|جنيه)(?![\u0600-\u06FF])/g,'$1 جنيه');
+ x=x.replace(/[↗•*#|_~`>\[\]{}()«»"“”]/g,' ').replace(/\s*[\n\r]+\s*/g,'. ').replace(/\s*\.\s*\.+/g,'.').replace(/\s+/g,' ').trim();
+ if(x.length>320){const cut=x.slice(0,320),i=Math.max(cut.lastIndexOf('.'),cut.lastIndexOf('؟'),cut.lastIndexOf('!'));x=(i>120?cut.slice(0,i+1):cut)+' والباقي مكتوب قدامك.'}
+ return x}
+async function speak(s){s=sayText(s);if(!s)return;
+ if(AI.k&&AI.tts&&!((AI.ttsOff||0)>Date.now())){const r=await gemSay(s);if(r===true)return;if(r==='quota')AI.ttsOff=Date.now()+6*3600e3}
+ const v=await voices();
+ if(v){try{speechSynthesis.cancel();const parts=s.match(/[^.!؟?،,]{1,150}[.!؟?،,]?/g)||[s];V.utts=[];/* kept alive: Safari stops speaking when a sentence object is thrown away */
+  for(const x of parts){if(!BR.speaking&&!BR.call&&V.stopSay)break;await new Promise(r=>{const u=new SpeechSynthesisUtterance(x.trim());V.utts.push(u);u.lang=v.lang||'ar-EG';u.voice=v;u.rate=1;u.onend=r;u.onerror=r;speechSynthesis.speak(u);setTimeout(r,Math.max(4000,x.length*140))})}return}catch(_){}}
+ if(!V.warned){V.warned=true;toast('الجهاز ده مفيهوش صوت عربي — الرد مكتوب قدامك')}}
 function listen(){unlock();aiLoad();let alt='';try{alt=localStorage.getItem('mcMicPath')||''}catch(_){}if(alt=='sr'&&(window.SpeechRecognition||window.webkitSpeechRecognition))return srListen();if(AI.k&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext))return recStart();
  return srListen()}
 /* the phone's own speech recognition: keeps listening through short pauses, restarts if iPhone ends it early, sends after 1.6 s of quiet */
@@ -7746,7 +7760,7 @@ function core(s){BR.cs=s;const c=document.getElementById('nxcore'),m=document.qu
 async function qa(q,voice){q=String(q||'').trim();if(!q)return;const it={q,a:'',think:true};BR.log.push(it);BR.log=BR.log.slice(-30);BR.busy=true;core('think');paintChat();if(BR.pend.length>200)BR.pend=BR.pend.slice(-100);
  let say='';try{const c=BRAIN_CHANGES?change(q):null;
   if(c){const a=answer(q);it.a=a.html;say=a.say}
-  else{aiLoad();let t=null;if(AI.k&&navigator.onLine)t=await aiAsk(q,it);
+  else{aiLoad();let t=null;if(AI.k&&navigator.onLine)t=await aiAsk(q,it,voice);
    if(t){it.ai=t;it.a=rich(t);say=plain(t)}
    else{const a=answer(q);let h=a.html;say=a.say;if(a.later){try{const x=await a.later;h=x.html;say=x.say}catch(_){h=esc('مقدرتش أجيب البيانات دي دلوقتي')}}
     it.a=h+'<div class="nx-note">'+(AI.k?'الذكاء الكامل مش متاح دلوقتي'+(AI.err?' ('+esc(String(AI.err).slice(0,80))+')':'')+' — دي إجابة السيستم السريعة.':'دي إجابة السيستم السريعة. عشان أفكر بجد في أي سؤال فعّل «مفتاح الذكاء» تحت (مرة واحدة).')+'</div>'}}}
@@ -8001,7 +8015,7 @@ function bdrag(b){let st=null;
 function btn(){let b=document.getElementById('brainbtn');if(!own()){if(b)b.remove();return}css();if(!b){b=document.createElement('button');b.id='brainbtn';b.type='button';b.setAttribute('aria-label','العقل');b.title='العقل';b.innerHTML='<i class="p"></i><i class="r"></i><i class="o"><s></s></i>';document.body.appendChild(b);bdrag(b);bpos(b)}
  let n=0;try{n=pending().length}catch(_){}b.classList.toggle('has',n>0);b.style.display=BR.open?'none':''}
 setInterval(()=>{try{btn();if(BR.open&&!BR.busy&&sig()!=BR.sig&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#brain form')))repaint()}catch(_){}},20000);setTimeout(()=>{try{btn()}catch(_){}},3000);
-window.__brain={insights,plan,hallMonths,occMonths,safesSeries,wedEcon,dueSoon,overdue,answer,feas,months,pl,bookStart,dayCost,renov,advice,findBks,editsRep,wrongs,supDetail,findSup,aPath,period,moneyRep,bkDetail,dateIn,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,KB,ctx,rich,plain,aiModels,ramadanIn,occ,AI,DR,wav,V,keyClean,gErr,pvScrub,pvCheck:()=>{const c=ctx(),cl=x=>String(x||'').replace(/[\u064B-\u0652\u0640]/g,'').trim().split(/\s+/).filter(Boolean);let full=0,pair=0,n=0;B.forEach(b=>{if(!b)return;['gn','bn'].forEach(f=>{const w=cl(b[f]);if(w.length<2)return;n++;if(c.includes(w.join(' ')))full++;if(c.includes(w[0]+' '+w[1]))pair++})});return {checked:n,full,pair}},open:()=>{BR.open=true;paint()},ask:qa};
+window.__brain={insights,plan,hallMonths,occMonths,safesSeries,wedEcon,dueSoon,overdue,answer,feas,months,pl,bookStart,dayCost,renov,advice,findBks,editsRep,wrongs,supDetail,findSup,aPath,period,moneyRep,bkDetail,dateIn,change,homeRep,freeDays,balances,pending,upcoming,N,route,staff,staffAll,supDues,KB,ctx,rich,plain,aiModels,ramadanIn,occ,AI,DR,wav,V,keyClean,gErr,pvScrub,sayText,pvCheck:()=>{const c=ctx(),cl=x=>String(x||'').replace(/[\u064B-\u0652\u0640]/g,'').trim().split(/\s+/).filter(Boolean);let full=0,pair=0,n=0;B.forEach(b=>{if(!b)return;['gn','bn'].forEach(f=>{const w=cl(b[f]);if(w.length<2)return;n++;if(c.includes(w.join(' ')))full++;if(c.includes(w[0]+' '+w[1]))pair++})});return {checked:n,full,pair}},open:()=>{BR.open=true;paint()},ask:qa};
 })();
 
 /*BRAIN1-END*/

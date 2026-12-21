@@ -117,3 +117,11 @@ test('the brain button can be dragged, keeps its spot, a drag never opens the br
   assert.match(x, /pointerdown/); assert.match(x, /mcBrainPos/); assert.match(x, /BR\.noTap/); assert.match(x, /touch-action:none/);
   assert.match(x, /mq-eq/); assert.match(x, /--lv/); assert.ok(!/requestAnimationFrame/.test(x));
 });
+
+test('spoken text: what the voice says is clean Egyptian Arabic, matching the start of the shown answer', () => {
+  const br = load(D());
+  const s = br.sayText('أكتر عريس متأخر هو حسين على حجز Marassi Club (MC-0049↗) وعليه 20,000 ج من 15/12/2026.\n• كلمه النهارده [[F:overdue]] والهامش 63%.');
+  assert.ok(!/[↗•\[\]()]|MC-|Marassi/.test(s), s);
+  assert.match(s, /حجز مراسي 49/); assert.match(s, /20000 جنيه/); assert.match(s, /15 ديسمبر/); assert.match(s, /63 في المية/); assert.match(s, /مراسي كلوب/);
+  const long = br.sayText('جملة طويلة شوية فيها كلام كتير. '.repeat(30)); assert.ok(long.length < 380 && /مكتوب قدامك/.test(long));
+});
