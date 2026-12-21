@@ -66,8 +66,20 @@ async function common(p, R, step, tap, name) {
 // iPhone
 await session('iphone', webkit, devices['iPhone 13'], [], async (p, R, step, tap) => {
   await common(p, R, step, tap, 'iphone');
-  await step('micInvalidStateLikeHisPhone', async () => { await p.evaluate(() => { window.__gumCalls = 0; navigator.mediaDevices.getUserMedia = () => { window.__gumCalls++; return Promise.reject(new DOMException('The object is in an invalid state.', 'InvalidStateError')); }; }); await p.evaluate(() => document.querySelector('#brf').scrollIntoView({ block: 'center' })); await tap('#brain [data-br=call]'); await p.waitForTimeout(1500);
-    return await p.evaluate(() => ({ calls: window.__gumCalls, hint: document.querySelector('#brf input[name=q]').placeholder, focused: document.activeElement === document.querySelector('#brf input[name=q]'), core: document.getElementById('nxcore').className, toast: [...document.querySelectorAll('#toasts *')].map((x) => x.textContent).join(' | ').slice(-200) })); });
+  await step('micInvalidStateLikeHisPhone', async () => { await p.evaluate(() => { try { localStorage.removeItem('mcMicPath') } catch (_) {} window.__gumCalls = 0; navigator.mediaDevices.getUserMedia = () => { window.__gumCalls++; return Promise.reject(new DOMException('Failed to start the audio device', 'InvalidStateError')); };
+      // a stand-in for iPhone's own speech recognition: first session ends early with nothing (like iPhone cutting off), the next one hears the question in two parts with a pause
+      window.__srStarts = 0; window.webkitSpeechRecognition = class { start() { const n = ++window.__srStarts, me = this; if (n === 1) { setTimeout(() => me.onend && me.onend(), 300); return; }
+        const R = (t, fin) => { const r = [{ transcript: t }]; r.isFinal = fin; return r; };
+        setTimeout(() => me.onresult && me.onresult({ resultIndex: 0, results: [R('مين أكتر عريس', true)] }), 300);
+        setTimeout(() => me.onresult && me.onresult({ resultIndex: 1, results: [R('مين أكتر عريس', true), R('متأخر عليه فلوس', false)] }), 1200); }
+        stop() { setTimeout(() => this.onend && this.onend(), 50) } abort() {} }; });
+    await p.evaluate(() => document.querySelector('#brf').scrollIntoView({ block: 'center' })); const n0 = await p.evaluate(() => document.querySelectorAll('#bzlog .nx-q').length);
+    await tap('#brain [data-br=call]'); await p.waitForTimeout(5000);
+    const r = await p.evaluate((n0) => ({ gumCalls: window.__gumCalls, srStarts: window.__srStarts, path: localStorage.getItem('mcMicPath'), asked: [...document.querySelectorAll('#bzlog .nx-q')].slice(n0).map((x) => x.textContent) }), n0);
+    // second tap on the same phone goes straight to the phone recognition
+    await p.waitForFunction(() => { const L = document.querySelectorAll('#bzlog .nx-a'); const a = L[L.length - 1]; return a && !a.querySelector('.nx-think') && !a.querySelector('.nx-cur'); }, null, { timeout: 60000 }).catch(() => {});
+    await p.evaluate(() => { window.__gumCalls = 0; window.__srStarts = 1; }); await tap('#brain [data-br=call]'); await p.waitForTimeout(3500);
+    r.secondTap = await p.evaluate(() => ({ gumCalls: window.__gumCalls, srStarts: window.__srStarts })); return r; });
   await step('micBlockedLikeDenied', async () => { await p.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError')); }); await tap('#brain [data-br=call]'); await p.waitForTimeout(1200); return await p.evaluate(() => ({ toast: [...document.querySelectorAll('#toasts *')].map((x) => x.textContent).join(' | ').slice(-260) })); });
   await p.reload().catch(() => {}); await p.waitForTimeout(500);
   await step('micTap', async () => { try { await p.waitForFunction(() => !!document.getElementById('brainbtn'), null, { timeout: 60000 }); if (!(await p.$('#brain'))) { await tap('#brainbtn'); await p.waitForSelector('#brf', { timeout: 15000 }); } } catch (_) {} await p.evaluate(() => document.querySelector('#brf').scrollIntoView({ block: 'center' })); await tap('#brain [data-br=call]'); await p.waitForTimeout(600); const a = await p.evaluate(() => ({ ph: document.querySelector('#brf input[name=q]').placeholder, audioUnlocked: window.__brain.V.rc && window.__brain.V.rc.state })); await p.waitForTimeout(4000); a.after = await p.evaluate(() => [...document.querySelectorAll('#toasts *')].map((x) => x.textContent).join(' | ').slice(-160)); return a; });
