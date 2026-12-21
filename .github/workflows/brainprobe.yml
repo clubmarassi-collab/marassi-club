@@ -26,16 +26,3 @@ jobs:
           npx playwright install --with-deps chromium >/dev/null 2>&1 || npx playwright install chromium
           set +e; node probe.mjs > res.txt; RC=$?; set -e; grep -v '^[A-Za-z0-9+/=.]\{300\}' res.txt | grep -v PROBE | cut -c1-1500; [ $RC = 0 ] || exit $RC
           echo "BEGIN"; fold -w 20000 res.txt | sed -n '/BEGIN-PROBE/,/END-PROBE/p'; echo "END"
-  gcheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v2
-      - name: What can the deploy account do (read-only)
-        run: |
-          SA=$(gcloud config get-value account 2>/dev/null); echo "sa-domain: ${SA#*@}"
-          gcloud projects get-iam-policy marassi-app --flatten="bindings[].members" --filter="bindings.members:serviceAccount:$SA" --format="value(bindings.role)" 2>&1 | head -20
-          echo "--- enabled AI-ish services"; gcloud services list --enabled --project marassi-app --format="value(config.name)" 2>&1 | grep -Ei "generative|vertex|aiplatform|firebaseml|apikeys|serviceusage|cloudfunctions|run.googleapis" || true
-          echo "--- billing"; gcloud billing projects describe marassi-app --format="value(billingEnabled)" 2>&1 | tail -1
