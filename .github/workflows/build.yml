@@ -234,7 +234,8 @@ jobs:
         working-directory: tools/coldopen
         run: |
           npm install --no-audit --no-fund >/dev/null
-          npx playwright install --with-deps chromium webkit >/dev/null
+          # 21/12: this download once hung for 13 minutes; give up after 4 minutes and try again
+          for i in 1 2 3; do timeout 240 npx playwright install --with-deps chromium webkit >/dev/null 2>&1 && break; echo "browser download try $i stalled, retrying"; sleep 5; done
           node coldopen.mjs "$GITHUB_WORKSPACE/built" --max-ms 20000
   web:
     needs: [site, gate]
@@ -336,7 +337,8 @@ jobs:
           WANT=$(grep -o 'const APPV=[0-9]*' built/index.html | head -1); OK=0
           for i in 1 2 3 4 5 6; do GOT=$(curl -s --compressed -H 'Cache-Control: no-cache' "https://$P.web.app/index.html?v=$GITHUB_SHA-$i" | grep -o 'const APPV=[0-9]*' | head -1); [ -n "$WANT" ] && [ "$GOT" = "$WANT" ] && { OK=1; break; }; sleep 10; done
           [ "$OK" = 1 ] || { echo "::error::the live page is not the page that was just built ($GOT vs $WANT)"; exit 1; }
-          cd tools/coldopen && npm install --no-audit --no-fund >/dev/null && npx playwright install --with-deps chromium webkit >/dev/null
+          cd tools/coldopen && npm install --no-audit --no-fund >/dev/null
+          for i in 1 2 3; do timeout 240 npx playwright install --with-deps chromium webkit >/dev/null 2>&1 && break; echo "browser download try $i stalled, retrying"; sleep 5; done
           node coldopen.mjs "https://$P.web.app/" --max-ms 25000 || { sleep 30; node coldopen.mjs "https://$P.web.app/" --max-ms 25000; }
       - name: Auto rollback of this one update (only if the live check failed)
         if: failure() && steps.live.outcome == 'failure'
