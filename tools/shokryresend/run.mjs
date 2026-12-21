@@ -6,9 +6,9 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 initializeApp({ credential: applicationDefault() });
 const db = getFirestore();
-const KEY = 'mon|i179607408207481ls|2026-12', WRONG_H = '6e63b3a2.183', P = process.env.P || 'marassi-club';
+const KEY = 'mon|i179607408207481ls|2026-12', WRONG_H = '6e63b3a2.183', P = process.env.GOOGLE_CLOUD_PROJECT || process.env.P || 'marassi-club';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const page = await (await fetch(`https://${P}.web.app/`, { cache: 'no-store' })).text();
+const page = await (await fetch(`https://${P}.web.app/index.html?v=${Date.now()}`, { headers: { 'cache-control': 'no-cache' } })).text();
 const LIVE = +((page.match(/const APPV=(\d+);/) || [])[1] || 0);
 console.log('live version', LIVE, 'has fix', page.includes('function supOdd('));
 if (!LIVE || !page.includes('function supOdd(')) { console.log('STOP: fix not live'); process.exit(1); }
