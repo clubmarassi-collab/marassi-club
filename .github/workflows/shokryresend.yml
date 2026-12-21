@@ -1,0 +1,23 @@
+name: Shokry corrected order (owner yes 21/12)
+on:
+  push:
+    branches: [claude/shokry-audit]
+    paths: ['tools/shokryresend/**', '.github/workflows/shokryresend.yml']
+permissions:
+  contents: read
+jobs:
+  resend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Resend and watch
+        working-directory: tools/shokryresend
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node run.mjs
