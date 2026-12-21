@@ -1,5 +1,5 @@
-name: Money channels snapshot
-# READ-ONLY: encrypted snapshot of payment channels (no data in clear).
+name: Record home expenses
+# One-off: adds the encrypted list (backup to the private bucket first), then an encrypted snapshot to verify. No data in clear.
 on:
   push:
     branches: [claude/project-thread-7dnivd]
@@ -17,6 +17,16 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup, then add
+        working-directory: tools/homeexp
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          F="costs-before-homeexp-$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S).json"
+          ok=1; node add.mjs "$F" > res.json || ok=0
+          gzip -9 "$F" && gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f costs-before-homeexp-*
+          cat res.json; [ "$ok" = 1 ]
       - name: Snapshot
         working-directory: tools/homeexp
         run: |
