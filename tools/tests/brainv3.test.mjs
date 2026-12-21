@@ -59,6 +59,10 @@ test('answers become clickable: numbers to their source, bookings open, actions 
   const h = br.rich('الصافي [[F:m202612net]] وأكبر حجز [[MC-0018]] و LM-0007\n[[ACT:exp:500:كهربا]]');
   assert.match(h, /data-brd="d\d+"/); assert.match(h, /data-brop="b/); assert.equal((h.match(/data-brop=/g) || []).length, 2); assert.match(h, /data-brgo="\d+"/);
   assert.ok(!/<script/i.test(br.rich('<script>x</script>')));
+  assert.equal((br.rich('العريس (MC-0018) [[MC-0018]] والتاني [[MC-0018]] (MC-0018)').match(/data-brop=/g) || []).length, 2, 'a booking shows once each time');
+  assert.ok(!/\[\[/.test(br.rich('للموردين [[sup: 157,350]]')));
+  assert.equal(br.pvScrub('فرح أحمد  على مع أحمد'), 'فرح أحمد مع أحمد', 'spacing and letter variants are caught too');
+  assert.equal(br.pvScrub('أحمد علي اتصل من 01012345678 ورقمه 29901011234567'), 'أحمد اتصل من [رقم] ورقمه [رقم قومي]');
   const f = k.F.m202612net, n = Math.round(f.v).toLocaleString('en-US');
   const h2 = br.rich('الصافي ' + n + ' ج [[F:m202612net]] تمام');
   assert.equal((h2.match(new RegExp(n.replace(/,/g, ','), 'g')) || []).length, 1, 'the number shows once, as the chip');
@@ -103,4 +107,11 @@ test('key: pasted text is cleaned, a plain text field (no iPhone password autofi
   assert.match(br.gErr(400, 'API key not valid. Please pass a valid API key.'), /مش صحيح/); assert.match(br.gErr(400, 'User location is not supported for the API use.'), /البلد/);
   assert.match(br.gErr(403, 'Generative Language API has not been used in project'), /مش مفعّل/); assert.match(br.gErr(429, 'quota'), /حد الاستخدام/);
   assert.match(code, /name="k" type="text"/); assert.ok(!/name="k" type="password"/.test(code)); assert.match(code, /diag\/brainkey/);
+});
+
+test('the brain button can be dragged, keeps its spot, a drag never opens the brain; the mic is alive', () => {
+  const src = HTML;
+  const a = src.indexOf('/*BRAIN1'), b = src.indexOf('/*BRAIN1-END*/'), x = src.slice(a, b);
+  assert.match(x, /pointerdown/); assert.match(x, /mcBrainPos/); assert.match(x, /BR\.noTap/); assert.match(x, /touch-action:none/);
+  assert.match(x, /mq-eq/); assert.match(x, /--lv/); assert.ok(!/requestAnimationFrame/.test(x));
 });
