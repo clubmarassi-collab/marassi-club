@@ -7953,7 +7953,7 @@ function bdrag(b){let st=null;
  b.addEventListener('pointerdown',e=>{if(e.button>0)return;const r=b.getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,mv:false,id:e.pointerId}});
  b.addEventListener('pointermove',e=>{if(!st||e.pointerId!=st.id)return;if(!st.mv){if(Math.hypot(e.clientX-st.x,e.clientY-st.y)<8)return;st.mv=true;b.classList.add('drag');try{b.setPointerCapture(e.pointerId)}catch(_){}}
   e.preventDefault();const W=innerWidth-60,H=innerHeight-60;b.style.left=Math.max(4,Math.min(W-4,e.clientX-st.ox))+'px';b.style.top=Math.max(4,Math.min(H-4,e.clientY-st.oy))+'px';b.style.bottom='auto'});
- const end=e=>{if(!st||e.pointerId!=st.id)return;const mv=st.mv;st=null;b.classList.remove('drag');if(!mv)return;BR.noTap=Date.now()+500;
+ const end=e=>{if(!st||e.pointerId!=st.id)return;const mv=st.mv;st=null;b.classList.remove('drag');if(!mv)return;BR.noTap=Date.now()+300;
   try{const r=b.getBoundingClientRect(),W=Math.max(1,innerWidth-60),H=Math.max(1,innerHeight-60);localStorage.setItem('mcBrainPos',JSON.stringify({x:r.left/W,y:r.top/H}))}catch(_){}};
  b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
  addEventListener('resize',()=>bpos(b))}
