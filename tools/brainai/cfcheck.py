@@ -1,6 +1,6 @@
 """READ-ONLY: what the Cloudflare token can do for the brain (plan, Workers AI, D1). Prints statuses only, never values or the token."""
 import json, os, urllib.request, urllib.error
-T, A = os.environ['CF_TOKEN'], os.environ['CF_ACCOUNT']
+T, A = os.environ['CF_TOKEN'], os.environ.get('CF_ACCOUNT', '').strip()
 API = 'https://api.cloudflare.com/client/v4'
 def call(m, p, body=None):
     r = urllib.request.Request(API + p, data=json.dumps(body).encode() if body else None, method=m, headers={'Authorization': 'Bearer ' + T, 'Content-Type': 'application/json'})
@@ -11,6 +11,11 @@ def call(m, p, body=None):
         except Exception: j = {}
         return e.code, j
 def errs(j): return [(e.get('code'), str(e.get('message'))[:120]) for e in (j.get('errors') or [])]
+s0, j0 = call('GET', '/accounts?per_page=50')
+if not A:
+    ids = [a.get('id') for a in (j0.get('result') or [])]
+    print('accounts seen', len(ids)); A = ids[0] if len(ids) == 1 else A
+print('plan-ish', [((a.get('settings') or {}).get('default_nameservers'), a.get('type')) for a in (j0.get('result') or [])])
 s, j = call('GET', '/user/tokens/verify'); print('verify', s, (j.get('result') or {}).get('status'), errs(j))
 s, j = call('GET', f'/accounts/{A}/workers/scripts'); print('scripts', s, [x.get('id') for x in (j.get('result') or [])], errs(j))
 s, j = call('GET', f'/accounts/{A}/workers/subdomain'); print('subdomain', s, (j.get('result') or {}).get('subdomain'), errs(j))
