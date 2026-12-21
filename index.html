@@ -7691,7 +7691,7 @@ async function aiResearch(){aiLoad();if(!AI.k)return {err:'محتاج مفتاح
   return {rows,src,text:r.text}}catch(e){AI.err=String(e&&e.message||e)}}return {err:'البحث ما رجعش نتيجة: '+AI.err}}
 /* ---------- turn the AI's text into safe HTML: [[F:id]] → clickable number, [[MC-0018]] → open booking, [[ACT:…]] → button that opens the system's window ---------- */
 /* a booking number repeated in the same sentence shows (and is said) once */
-function dedupRefs(t){return String(t||'').split(/(?<=[.!؟?\n•])/).map(seg=>{const seen=new Set();return seg.replace(/\(?\s*\[{0,2}((?:MC|LM)-K?\d{3,4})\]{0,2}\s*\)?/gi,(m,c)=>{c=c.toUpperCase();if(seen.has(c))return '';seen.add(c);return m})}).join('')}
+function dedupRefs(t){return String(t||'').split(/(?<=[.!؟?\n•])/).map(seg=>{const seen=new Set();return seg.replace(/\(?\s*\[{0,2}((?:MC|LM)-K?\d{3,4})\]{0,2}\s*\)?/gi,(m,c)=>{c=c.toUpperCase();if(seen.has(c))return ' ';seen.add(c);return m})}).join('')}
 function rich(t){const k=KB();let h=esc(dedupRefs(t));
  h=h.replace(/\*\*([^*\n]{1,120})\*\*/g,'<b>$1</b>').replace(/^\s*[-•*]\s+/gm,'• ');
  h=h.replace(/\(?\s*((?:MC|LM)-K?\d{3,4})\s*\)?\s*\[\[\1\]\]/g,'[[$1]]').replace(/\[\[((?:MC|LM)-K?\d{3,4})\]\]\s*\(\s*\1\s*\)/g,'[[$1]]').replace(/\(\s*\[\[((?:MC|LM)-K?\d{3,4})\]\]\s*\)/g,'[[$1]]');
@@ -7755,7 +7755,7 @@ async function gemSay(s){if(!AI.k||!AI.tts)return false;try{const ctl=new AbortC
  return await new Promise(res=>{const s0=ctx.createBufferSource();s0.buffer=buf;s0.connect(ctx.destination);s0.onended=()=>res(true);s0.start()})}catch(_){return false}}
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 /* what the voice says: the start of the shown answer, written the way it should be heard (no codes, arrows or symbols; whole numbers; "جنيه", "في المية") */
-function sayText(t){let x=String(t||'');{const seen=new Set();x=x.replace(/\(?\s*\[{0,2}((?:MC|LM)-K?\d{3,4})\]{0,2}\s*\)?/gi,(m,c)=>{c=c.toUpperCase();if(seen.has(c))return '';seen.add(c);return ' '+c+' '})}
+function sayText(t){let x=String(t||'');{const seen=new Set();x=x.replace(/\(?\s*\[{0,2}((?:MC|LM)-K?\d{3,4})\]{0,2}\s*\)?/gi,(m,c)=>{c=c.toUpperCase();if(seen.has(c))return ' ';seen.add(c);return ' '+c+' '})}
  x=x.replace(/\[\[ACT:[^\]]*\]\]/g,'').replace(/\[\[F:[^\]]*\]\]/g,'').replace(/\[\[|\]\]/g,'');
  x=x.replace(/\b(MC|LM)-K?0*(\d+)\b/gi,(m,a,n)=>'حجز '+(a.toUpperCase()=='MC'?'مراسي':'لامور')+' '+n);
  x=x.replace(/Marassi\s*Club/gi,'مراسي كلوب').replace(/Marassi/gi,'مراسي').replace(/Lamour|L'?amour/gi,'لامور').replace(/\bcash\b/gi,'كاش').replace(/\bGoogle\b/gi,'جوجل');
@@ -7963,7 +7963,7 @@ function sysHealth(){const r=health().filter(x=>!/الطابعة/.test(x.t)),T=t
  const E=L.filter(x=>x.d==T&&x.k!=me.k).concat([me]),ne=E.reduce((a,x)=>a+(+x.e||0),0),sc=[...new Set([].concat(...E.map(x=>x.es||[])))].map(h=>RT[String(h).replace('#','')]||(h=='#home'||!h?'الرئيسية':String(h).replace('#',''))).slice(0,3);
  r.unshift(ne?{ok:0,t:ne+' عطل النهارده في: '+sc.join('، ')+' (اتبعت تقرير ليا وهيتصلّح)'}:{ok:1,t:'مفيش أعطال النهارده على أي جهاز'});
  const P=L.filter(x=>x.p&&now-Date.parse(x.at)<45*60e3).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
- r.push(P.some(x=>x.p=='down')?{ok:0,t:'الطابعة مش بترد على '+(P.find(x=>x.p=='down').nm||'كمبيوتر المكتب')}:P.length?{ok:1,t:'الطابعة شغالة ('+(P[0].nm||'كمبيوتر المكتب')+'، '+Math.max(1,Math.round((now-Date.parse(P[0].at))/60e3))+' دقيقة)'}:{ok:1,t:'الطابعة: مفيش كمبيوتر مكتب فاتح دلوقتي يقول حالتها'});
+ r.push(P.some(x=>x.p=='down')?{ok:0,t:'الطابعة مش بترد على '+(P.find(x=>x.p=='down').nm||'كمبيوتر المكتب')}:P.length?{ok:1,t:'الطابعة شغالة ('+(P[0].nm||'كمبيوتر المكتب')+'، '+Math.max(1,Math.round((now-Date.parse(P[0].at))/60e3))+' دقيقة)'}:L.some(x=>x.dev=='pc'&&now-Date.parse(x.at)<45*60e3)?{ok:1,t:'الطابعة: كمبيوتر المكتب لسه ما طبعش ولا فحصها النهارده'}:{ok:1,t:'الطابعة: مفيش كمبيوتر مكتب فاتح دلوقتي يقول حالتها'});
  let wa=0;try{wa=(typeof tasks=='function'?tasks():[]).filter(x=>x&&/واتساب|اتبعت/.test(String(x.t||''))&&/تنبيهات السيستم/.test(String(x.g||''))).length}catch(_){}
  const off=typeof NTF!='undefined'&&NTF&&NTF.sendOff;r.push(off?{ok:0,t:'إرسال الواتساب الأوتوماتيك واقف'}:wa?{ok:0,t:wa+' رسالة واتساب ما اتبعتتش (في الجرس)'}:{ok:1,t:'إرسال الواتساب شغال'});
  return r}
