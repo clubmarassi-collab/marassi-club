@@ -125,6 +125,7 @@ test('spoken text: what the voice says is clean Egyptian Arabic, matching the st
   assert.match(s, /حجز مراسي 49/); assert.match(s, /20000 جنيه/); assert.match(s, /15 ديسمبر/); assert.match(s, /63 في المية/); assert.match(s, /مراسي كلوب/);
   const rep = br.sayText('حسين في حجز MC-0049↗ وعليه 45,000 ج MC-0049↗ من إجمالي 50,000 ج MC-0049↗.'); assert.equal((rep.match(/حجز مراسي 49/g) || []).length, 1, 'a booking is said once');
   assert.equal((br.rich('حسين (MC-0018) عليه 5 ج [[MC-0018]] ومن 10 ج MC-0018.').match(/data-brop=/g) || []).length, 1, 'said once and shown once per sentence');
+  assert.match(br.sayText('عليه 45,000 ج MC-0049↗ ومعدي MC-0049 خلاص'), /45000 جنيه حجز مراسي 49 ومعدي خلاص/, 'words never glued after a repeated booking is dropped');
   const long = br.sayText('جملة طويلة شوية فيها كلام كتير. '.repeat(30)); assert.ok(long.length < 380 && /مكتوب قدامك/.test(long));
 });
 
