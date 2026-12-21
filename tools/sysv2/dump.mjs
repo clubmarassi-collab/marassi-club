@@ -35,9 +35,10 @@ try {
   const sr = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=' + API_KEY, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: await getAuth().createCustomToken(u.uid), returnSecureToken: true }) });
   const tk = (await sr.json()).idToken; const H = { headers: { authorization: 'Bearer ' + tk } };
   const g = async (p) => { try { const r = await fetch(W + p, H); return { st: r.status, j: await r.json() }; } catch (e) { return String(e); } };
-  out.worker = { health: await g('/health'), outbox: await g('/outbox'), dev: await g('/dev/state'), messages: await g('/messages?limit=500'), templates: await g('/templates'), wrem: await g('/status?prefix=' + encodeURIComponent('nt|w|')), ntall: await g('/status?prefix=' + encodeURIComponent('nt|')) };
+  out.worker = { health: await g('/health'), outbox: await g('/outbox'), dev: await g('/dev/state'), messages: await g('/messages?limit=500'), templates: await g('/templates'), wrem: await g('/status?prefix=' + encodeURIComponent('nt|w|')), ntall: await g('/status?prefix=' + encodeURIComponent('nt|')), heartbeats: null };
 } catch (e) { out.worker = String(e); }
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
 const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
 console.log([ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
+// run 2026-12-21T17:05:14Z
