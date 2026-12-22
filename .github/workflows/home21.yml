@@ -1,5 +1,5 @@
-name: Home safe snapshot
-# READ-ONLY: encrypted snapshot, no data in clear.
+name: Home safe transfer
+# One-off: backup to the private bucket, add the two entries, then an encrypted snapshot to verify. No data in clear.
 on:
   push:
     branches: [claude/project-thread-g0fy2w]
@@ -17,6 +17,16 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup, then add
+        working-directory: tools/home21
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          F="costs-before-home21-$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S).json"
+          ok=1; node add.mjs "$F" > res.json || ok=0
+          gzip -9 "$F" && gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f costs-before-home21-*
+          cat res.json; [ "$ok" = 1 ]
       - name: Snapshot
         working-directory: tools/home21
         run: |
