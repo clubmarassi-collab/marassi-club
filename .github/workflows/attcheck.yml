@@ -1,0 +1,27 @@
+name: Attendance check (read-only, encrypted)
+on:
+  workflow_dispatch:
+  push:
+    branches: [brain-probe]
+    paths: ['tools/attcheck/**', '.github/workflows/attcheck.yml']
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - working-directory: tools/attcheck
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node check.mjs > res.txt; grep -v PROBE res.txt | grep -v '^[A-Za-z0-9+/=.]\{300\}'
+      - name: Encrypted result to branch probe-out
+        run: |
+          mkdir -p /tmp/o && sed -n '/BEGIN-PROBE/,/END-PROBE/p' tools/attcheck/res.txt | sed '1d;$d' > /tmp/o/res.enc
+          cd /tmp/o && git init -q -b probe-out && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "encrypted probe result" \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe-out
