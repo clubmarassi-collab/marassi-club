@@ -1,0 +1,27 @@
+name: Live check of every screen (read-only, encrypted output)
+# READ-ONLY: opens the live site in a headless browser with every write and send blocked, then prints an encrypted result.
+on:
+  push:
+    branches: [claude/project-thread-r4c60p]
+    paths: ['tools/livecheck/**', '.github/workflows/livecheck.yml']
+permissions:
+  contents: read
+jobs:
+  livecheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Check
+        working-directory: tools/livecheck
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null 2>&1
+          timeout 240 npx playwright install --with-deps chromium webkit >/dev/null 2>&1 || timeout 240 npx playwright install chromium webkit >/dev/null 2>&1
+          node check.mjs > res.txt 2> err.txt || { cut -c1-300 err.txt | head -20; exit 1; }
+          wc -c res.txt
+          echo "BEGIN-SNAP"; fold -w 20000 res.txt; echo; echo "END-SNAP"
