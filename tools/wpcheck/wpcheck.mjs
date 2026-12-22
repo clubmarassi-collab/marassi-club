@@ -64,7 +64,7 @@ const ek = crypto.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha25
 console.log('ENC:' + [ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
 // images of the WhatsApp-group photos (wain/trf/card), one encrypted line each, for OCR testing
 const encOne = (obj) => { const k = crypto.randomBytes(32), v = crypto.randomBytes(12); const cc = crypto.createCipheriv('aes-256-gcm', k, v); const t = Buffer.concat([cc.update(JSON.stringify(obj)), cc.final()]); return 'IMG:' + [crypto.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, k), v, cc.getAuthTag(), t].map((b) => b.toString('base64')).join('.'); };
-sc.docs.forEach((d) => { const x = d.data(); { const w = String(x.wt || ''); if (!(x.wg && (w == '2026-12-21 23:13:37' || w == '2026-12-21 23:14:04'))) return; } console.log(encOne({ id: d.id, wg: x.wg, wc: x.wc, wt: x.wt, t: x.t, data: x.data })); });
+sc.docs.forEach((d) => { const x = d.data(); { const w = String(x.wt || ''); if (!(x.wg && (w == '2026-12-21 23:13:37' && !x.wc))) return; } console.log(encOne({ id: d.id, wg: x.wg, wc: x.wc, wt: x.wt, t: x.t, data: x.data })); });
 console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.bookings.length, out.pays.length);
 // run 2026-12-17T21:11:35
 // run 2026-12-17T22:23:52
@@ -116,3 +116,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 1797902358
 // run 1797902471
 // run 1797902591
+// run 1797909570
