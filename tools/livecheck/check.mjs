@@ -10,10 +10,10 @@ import zlib from 'node:zlib';
 initializeApp({ credential: applicationDefault() });
 const tok = await getAuth().createCustomToken((await getAuth().getUserByEmail('clubmarassi@gmail.com')).uid);
 const URL0 = 'https://marassi-app.web.app/', out = { at: new Date().toISOString(), runs: {} };
-const QS = ['نسمة ليها كام اخر الشهر', 'كام فرح في يناير', 'كام فرح الشهر ده', 'فيه فرح بكره؟', 'فيه فرح يوم 5 يناير؟', 'دخل كام في نوفمبر', 'دفعنا كام على الضيافة الشهر ده', 'اتصرف كام على البيت الشهر ده', 'حجوزات متأخرة في لامور', 'نسمة عدلت ايه امبارح', 'غادة عدلت ايه امبارح', 'أفراح السنة الجاية', 'نسمة ليها كام آخر الشهر؟', 'غادة قبضت كام؟', 'مرتبات الموظفين', 'مين حضر النهارده؟', 'مصاريف البيت', 'الأيام الفاضية', 'أفراح الأسبوع', 'مين متأخر في الدفع', 'فيه إيه مستني موافقتي؟', 'اتصرف كام امبارح؟', 'دخل كام الشهر ده؟', 'الشهر اللي فات صرفنا كام', 'الخزنة فيها كام؟', 'خزنة البيت فيها كام؟', 'الموردين ليهم كام؟', 'حماده الملط ليه كام؟', 'شكري ليه كام؟', 'تفاصيل حجز MC-0055', 'حجز LM-0042', 'فرح يوم 25/12', 'فرح بكرة', 'فيه حاجة غلط؟', 'المكسب والخسارة', 'تكلفة النهارده', 'ميزانية التجديدات', 'تعديلات الموظفين امبارح', 'الطابعة شغالة؟', 'المنافسين', 'سجل مصروف 200 نضافة', 'سجل دفعة 5000 على حجز MC-0055', 'دفعنا كام كهربا الشهر ده؟', 'دخل كام في نوفمبر؟', 'كام فرح في يناير؟', 'أفراح الشهر الجاي'];
+const QS = ['إقفال وتسليم النقدية النهارده', 'نسمة ليها كام اخر الشهر', 'كام فرح في يناير', 'كام فرح الشهر ده', 'فيه فرح بكره؟', 'فيه فرح يوم 5 يناير؟', 'دخل كام في نوفمبر', 'دفعنا كام على الضيافة الشهر ده', 'اتصرف كام على البيت الشهر ده', 'حجوزات متأخرة في لامور', 'نسمة عدلت ايه امبارح', 'غادة عدلت ايه امبارح', 'أفراح السنة الجاية', 'نسمة ليها كام آخر الشهر؟', 'غادة قبضت كام؟', 'مرتبات الموظفين', 'مين حضر النهارده؟', 'مصاريف البيت', 'الأيام الفاضية', 'أفراح الأسبوع', 'مين متأخر في الدفع', 'فيه إيه مستني موافقتي؟', 'اتصرف كام امبارح؟', 'دخل كام الشهر ده؟', 'الشهر اللي فات صرفنا كام', 'الخزنة فيها كام؟', 'خزنة البيت فيها كام؟', 'الموردين ليهم كام؟', 'حماده الملط ليه كام؟', 'شكري ليه كام؟', 'تفاصيل حجز MC-0055', 'حجز LM-0042', 'فرح يوم 25/12', 'فرح بكرة', 'فيه حاجة غلط؟', 'المكسب والخسارة', 'تكلفة النهارده', 'ميزانية التجديدات', 'تعديلات الموظفين امبارح', 'الطابعة شغالة؟', 'المنافسين', 'سجل مصروف 200 نضافة', 'سجل دفعة 5000 على حجز MC-0055', 'دفعنا كام كهربا الشهر ده؟', 'دخل كام في نوفمبر؟', 'كام فرح في يناير؟', 'أفراح الشهر الجاي'];
 // the app lives in a closed block: a test-only hook (added in this browser only) lets the check read its data
-// The branch's own brain code is tried on the live data before it ships (only in this browser).
-const LOCAL = readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), NEWB = LOCAL.slice(LOCAL.indexOf('/*BRAIN1'), LOCAL.indexOf('/*BRAIN1-END*/'));
+// Optional delta.json ([[old, new], …]): changes not shipped yet, tried on the live data in this browser only.
+let DELTA = []; try { DELTA = JSON.parse(readFileSync(new URL('./delta.json', import.meta.url), 'utf8')) } catch (_) {}
 const ev = (p, f, a) => p.evaluate(([c, a]) => window.__ev(c)(a), ['(' + f + ')', a]);
 async function session(name, bt, opt) {
   const R = out.runs[name] = { errs: [], cons: [], blocked: {}, screens: {} };
@@ -22,7 +22,7 @@ async function session(name, bt, opt) {
   await ctx.route('**/*', async (r) => {
     const q = r.request(), u = q.url(), m = q.method();
     if (/generativelanguage/.test(u) || /ingest.*sentry/.test(u) || /Firestore\/Write\/channel|:commit|:batchWrite|:runTransaction|:beginTransaction/.test(u) || (/firestore\.googleapis\.com/.test(u) && /PATCH|DELETE/.test(m)) || (/workers\.dev|ntfy/.test(u) && m !== 'GET')) { const k = new URL(u).host + ' ' + m; R.blocked[k] = (R.blocked[k] || 0) + 1; return r.abort(); }
-    if (q.resourceType() === 'document' && u.startsWith(URL0) && m === 'GET') { const resp = await r.fetch(); let h = await resp.text(); if (NEWB) { const a = h.indexOf('/*BRAIN1'), z = h.indexOf('/*BRAIN1-END*/', a); if (a > 0 && z > a) h = h.slice(0, a) + NEWB + h.slice(z) } h = h.replace('/*BRAIN1-END*/', () => ';window.__ev=(s)=>eval(s);/*BRAIN1-END*/'); return r.fulfill({ response: resp, body: h, headers: { ...resp.headers(), 'content-type': 'text/html; charset=utf-8' } }); }
+    if (q.resourceType() === 'document' && u.startsWith(URL0) && m === 'GET') { const resp = await r.fetch(); let h = await resp.text(); for (const [x, y] of DELTA) { if (h.split(x).length !== 2) out.miss = (out.miss || 0) + 1; else h = h.replace(x, () => y) } h = h.replace('/*BRAIN1-END*/', () => ';window.__ev=(s)=>eval(s);/*BRAIN1-END*/'); return r.fulfill({ response: resp, body: h, headers: { ...resp.headers(), 'content-type': 'text/html; charset=utf-8' } }); }
     return r.continue();
   });
   await ctx.addInitScript(() => { try { localStorage.setItem('mc2trust', '1'); sessionStorage.setItem('mc2ok', '1'); } catch (_) {} window.print = () => { window.__prints = (window.__prints || 0) + 1; }; });
@@ -51,7 +51,12 @@ async function session(name, bt, opt) {
       R.modal = await ev(p, () => (document.querySelector('.modal,#modal') || {}).innerText || '');
     }
     cur = 'shots';
-    R.shots = {}; for (const r of name === 'pc' ? ['dashboard', 'audit', 'tasks', 'electricity'] : ['dashboard', 'bookings']) { await ev(p, (r) => { try { closeModal() } catch (_) {} go(r); scrollTo(0, 0) }, r); await p.waitForTimeout(1300); R.shots[r] = (await p.screenshot({ type: 'jpeg', quality: 45, scale: 'css' })).toString('base64'); }
+    R.shots = {}; const snap = async (k) => { R.shots[k] = (await p.screenshot({ type: 'jpeg', quality: 60, scale: 'css' })).toString('base64') };
+    await ev(p, () => { try { closeModal() } catch (_) {} go('bookings') }); await p.waitForTimeout(900); await p.mouse.wheel(0, 600).catch(() => {}); await p.waitForTimeout(400); await snap('apv-bar');
+    await p.click('#apvbar').catch(() => {}); await p.waitForTimeout(600); await snap('apv-list');
+    R.apv = await ev(p, () => [...document.querySelectorAll('#modal [data-apv]')].map((b) => [b.dataset.apv, b.parentNode.innerText]));
+    for (const [n, k] of [[0, 'first'], [1, 'second']]) { await ev(p, () => apvModal()); await p.waitForTimeout(300); await p.locator('#modal [data-apv]').nth(n).click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(900); await snap('apv-' + k); await ev(p, () => { try { closeModal(false) } catch (_) {} }) }
+    await ev(p, () => { const b = B.find((x) => x.discReq); if (b) { openBooking(b.id); document.querySelector('#drawer .dbody').scrollTop = 1e6 } }); await p.waitForTimeout(700); await snap('apv-foot'); await ev(p, () => closeDrawer()); for (const r of name === 'pc' ? ['dashboard', 'audit', 'tasks', 'electricity'] : ['dashboard', 'bookings']) { await ev(p, (r) => { try { closeModal() } catch (_) {} go(r); scrollTo(0, 0) }, r); await p.waitForTimeout(1300); R.shots[r] = (await p.screenshot({ type: 'jpeg', quality: 45, scale: 'css' })).toString('base64'); }
     await ev(p, () => window.__brain.open()); await p.waitForTimeout(2500); R.shots.brain = (await p.screenshot({ type: 'jpeg', quality: 45, scale: 'css' })).toString('base64');
   } catch (e) { R.fatal = cur + ' ' + String(e.stack || e).slice(0, 500); }
   await br.close();
