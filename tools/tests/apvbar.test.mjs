@@ -1,0 +1,34 @@
+// Owner 23/12: anything waiting for his approval stays on his screen until he answers; showing it never approves or refuses.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { HTML } from './lib.mjs';
+const i = HTML.indexOf('/*APVB1'), j = HTML.indexOf('/*APVB1-END*/', i), code = HTML.slice(i, j);
+function run({ owner = true, readonly = false, B = [] } = {}) {
+  const els = { top: { offsetHeight: 58, insertAdjacentElement: (_, el) => { els.apvbar = el } } }, m = [];
+  const document = { getElementById: id => els[id] || null, createElement: () => ({ style: {}, dataset: {}, innerHTML: '', remove() { delete els.apvbar } }), addEventListener() {}, head: { insertAdjacentHTML() {} } };
+  const S = { owner, readonly, ready: true };
+  const f = new Function('S', 'B', 'document', 'HALLS', 'esc', 'money', 'pendOwn', 'modal', 'toast', code + '\nreturn {apvList,apvPaint,apvModal,apvFoot};');
+  const api = f(S, B, document, { m: { n: 'Marassi Club' }, l: { n: 'Lamour' } }, s => String(s), a => a + ' ج', b => (!b.free && !!b.freeReq) || !!b.discReq, h => m.push(h), () => {});
+  api.apvPaint(); return { ...api, els, m, B };
+}
+const disc = { id: 'a', no: 'LM-0100', hall: 'l', date: '2027-03-15', gn: 'أحمد', cu: 'نسمة', disc: 5500, discReq: 5500, discWhy: 'عميل قديم' };
+const rq = { id: 'b', no: 'MC-0100', hall: 'm', date: '2026-12-23', gn: 'علي', rq: [{ t: 'قديم', ok: '2026' }, { t: 'خصم 1500', u: 'نسمة', ts: '2026-12-12' }] };
+test('strip lists every open request with hall and wedding date, nearest wedding first', () => {
+  const { els, apvList } = run({ B: [disc, rq, { id: 'c', st: 'ملغي', discReq: 9 }, { id: 'd', erq: [{ id: 'q', st: 'ok' }] }] });
+  assert.deepEqual(apvList().map(x => x.b.no), ['MC-0100', 'LM-0100']);
+  assert.match(els.apvbar.innerHTML, /طلبين مستنيين موافقتك/); assert.match(els.apvbar.innerHTML, /MC-0100 · Marassi Club 23\/12\/2026 ، LM-0100 · Lamour 15\/03\/2027/);
+});
+test('goes away only once answered; staff never see it', () => {
+  const x = run({ B: [{ ...disc }] }); assert.ok(x.els.apvbar); delete x.B[0].discReq; x.apvPaint(); assert.equal(x.els.apvbar, undefined);
+  assert.equal(run({ owner: false, B: [disc] }).els.apvbar, undefined); assert.equal(run({ readonly: true, B: [disc] }).els.apvbar, undefined);
+});
+test('list and booking footer show the request and only open it', () => {
+  const x = run({ B: [disc, rq] }); x.apvModal();
+  assert.match(x.m[0], /خصم 5500 ج \(السبب: عميل قديم\)/); assert.match(x.m[0], /data-apv="rq" data-id="b" data-r="1"/);
+  assert.match(x.apvFoot(disc), /مستني موافقتك/); assert.equal(x.apvFoot({ id: 'z' }), '');
+  assert.ok(!/\bput\(|dbw\(|delete |data-act="dq/.test(code), 'nothing saved from here');
+  assert.ok(HTML.includes('<div class="dfoot">${apvFoot(b)}'));
+});
+test('a discount that is still waiting is not labelled as approved', () => {
+  assert.ok(!HTML.includes('بموافقة / بتوصية: ${esc(b.discWhy)}')); assert.ok(HTML.includes("(${b.discReq?'⏳ لسه مستني موافقة المالك"));
+});
