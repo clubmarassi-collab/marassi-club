@@ -60,3 +60,10 @@ test('a PC left on with nobody using it checks no one in; the first click of the
   const t = Date.now() - 3 * 60e3; env.window.__lastAct = t; delete store.mcattfirst; await api.tick();
   assert.equal(ATT.length, 1); assert.equal(ATT[0].inTs, new Date(t).toISOString());
 });
+test('an automatic check-in made at night with no use moves to the first real click; a hand check-in never moves', async () => {
+  const d = day(), night = Date.now() - 5 * 3600e3;
+  const A = [{ id: 'a', d, e: 'e1', in: '02:43', inTs: new Date(night).toISOString(), inBy: 'تلقائي (جهاز نسمة)' }];
+  const x = load({ ATT: A }); await x.api.checkIn(); assert.notEqual(A[0].in, '02:43'); assert.ok(Date.parse(A[0].inTs) > night + 3600e3);
+  const H = [{ id: 'h', d, e: 'e1', in: '02:43', inTs: new Date(night).toISOString(), inBy: 'المالك' }];
+  const y = load({ ATT: H }); await y.api.checkIn(); assert.equal(H[0].in, '02:43');
+});

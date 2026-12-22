@@ -8090,7 +8090,9 @@ function rec(d,e){return ATT.find(x=>x&&x.d==d&&x.e==e.id)}
 async function save(){try{await sv('att',ATT)}catch(_){}}
 /* 22/12: check-in = first real use (click/typing) of the day, not just the program being up, so a PC left on overnight never checks anyone in at night. */
 function firstAct(){try{const o=JSON.parse(localStorage.getItem('mcattfirst')||'null');return o&&o.t&&o.d==DAY(Date.now())?o.t:0}catch(_){return 0}}
-async function checkIn(){const w=who();if(!w)return;const t=firstAct();if(!t)return;const d=DAY(t);let r=rec(d,w.e);if(r&&r.in)return;
+async function checkIn(){const w=who();if(!w)return;const t=firstAct();if(!t)return;const d=DAY(t);let r=rec(d,w.e);
+ if(r&&r.in&&auto(r.inBy)&&r.inTs&&Date.parse(r.inTs)<t-60e3){r.in=HM(t);r.inTs=new Date(t).toISOString();r.inBy='تلقائي (جهاز '+w.nm+')';await save();return}   /* an automatic check-in made before any real use (PC left on overnight) moves to the first real use */
+ if(r&&r.in)return;
  if(!r){r={id:uid(),d,e:w.e.id};ATT.push(r)}r.in=HM(t);r.inTs=new Date(t).toISOString();r.inBy='تلقائي (جهاز '+w.nm+')';await save()}
 function lastAct(){try{const o=JSON.parse(localStorage.getItem('mcattlast')||'null');return o&&o.t?o:null}catch(_){return null}}
 function noteAct(){const t=window.__lastAct||0;if(!t)return;try{localStorage.setItem('mcattlast',JSON.stringify({d:DAY(t),t}));const f=JSON.parse(localStorage.getItem('mcattfirst')||'null');if(!f||f.d!=DAY(t))localStorage.setItem('mcattfirst',JSON.stringify({d:DAY(t),t}))}catch(_){}}
