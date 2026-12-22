@@ -32,7 +32,7 @@ try { const J = async (k) => { const d = await db.doc('costs/' + k).get(); try {
   for (const k of ['sup', 'emp', 'fix', 'oth', 'trf']) { const L = await J(k); (Array.isArray(L) ? L : []).forEach((x) => { const sub = Array.isArray(x.l) ? x.l : [x]; sub.forEach((e) => { if (String(e.d || '') >= '2026-12-18') out.vRecent.push({ k, n: x.n || '', ...e }); }); }); }
   out.pay19 = []; bk.docs.forEach((d) => { const b = d.data(); (b.pays || []).forEach((p) => { if (String(p.ts || '') >= '2026-12-19' || String(p.d || '') >= '2026-12-19') out.pay19.push({ bno: b.no, no: p.no, a: p.a, mt: p.mt, ts: p.ts, d: p.d }); }); });
   { const d56 = bk.docs.find((d) => d.data().no == 'MC-0056'); if (d56) { const b = d56.data(); const nt = await J('ntf'), ph = String(b.gp || '').replace(/\D/g, ''), wk = Object.keys(nt || {}).filter((k) => k.startsWith('wak|') && ph && k.slice(4).replace(/\D/g, '').endsWith(ph.slice(-9)));
-      const wq = await db.doc('wkq/' + ph).get().catch(() => null);
+      const wq = ph ? await db.doc('wkq/' + ph).get().catch(() => null) : null;
       out.mc56aw = { st: b.st, slotPend: !!b.slotPend, freeReq: !!b.freeReq, discReq: !!b.discReq, free: !!b.free, payPos: (b.pays || []).filter((p) => +p.a > 0).length, phLen: ph.length, ph0: ph[0], wakQ: b.wakQ, wachk: b.wachk ? Object.keys(b.wachk) : null, sendOff: !!(nt && nt.sendOff), ntfB: Object.keys(nt || {}).filter((k) => k.includes(d56.id)).map((k) => [k.split('|')[0], JSON.stringify(nt[k]).slice(0, 120)]), wak: wk.map((k) => JSON.stringify(nt[k]).replace(/\d{6,}/g, '#').slice(0, 200)), wkq: wq && wq.exists ? JSON.stringify(wq.data()).replace(/\d{6,}/g, '#').slice(0, 300) : null, rq: (b.rq || []).map((q) => !!q.ok) };
       out.mc56 = { id: d56.id, keys: Object.keys(b), gn: b.gn, gn2: b.gn2, wal: (b.wal || []).map((w) => [w.k, w.ts, w.st]), amd: (b.amd || []).length, cts: b.cts }; } }
   out.fix18 = { cus: CUS.some((x) => x.id == 'fix18lamcus'), elc: (await J('elc')).some((x) => x.id == 'fix18lamelc'), bk: (await db.doc('diag/bk_fix18_cus').get()).exists };
@@ -114,3 +114,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 1797901916
 // run 1797902216
 // run 1797902358
+// run 1797902471
