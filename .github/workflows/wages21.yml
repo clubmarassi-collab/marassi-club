@@ -17,9 +17,18 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - name: Snapshot
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup, then correct
         working-directory: tools/wages21
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
+          F="costs-before-wages21-$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S).json"
+          ok=1; node fix.mjs "$F" > res.json || ok=0
+          gzip -9 "$F" && gcloud storage cp "$F.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f costs-before-wages21-*
+          cat res.json; [ "$ok" = 1 ]
+      - name: Snapshot
+        working-directory: tools/wages21
+        run: |
           node dump.mjs > res.txt
           echo "BEGIN-SNAP"; fold -w 20000 res.txt; echo; echo "END-SNAP"
