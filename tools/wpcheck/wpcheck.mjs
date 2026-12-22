@@ -11,7 +11,7 @@ const out = { at: new Date().toISOString(), scans: [], diag: [], elc: [], bookin
 const sc = await db.collection('scans').where('d', '>=', FROM).get();
 sc.docs.forEach((d) => { const x = d.data(); if (!(String(x.u || '').includes('واتساب') || x.wg || x.k === 'wain' || x.k === 'trf' || x.k === 'elc' || /بطاق/.test(x.t || ''))) return; const o = { id: d.id, ...x }; o.data = String(x.data || '').length; out.scans.push(o); });
 const dg = await db.collection('diag').get();
-dg.docs.forEach((d) => { if (d.id.startsWith('wapull_') || d.id.startsWith('appv_')) out.diag.push({ id: d.id, ...d.data() }); });
+dg.docs.forEach((d) => { if (d.id.startsWith('wapull_') || d.id.startsWith('appv_') || d.id.startsWith('fix22')) out.diag.push({ id: d.id, ...d.data() }); });
 const C = {};
 for (const k of ['elc']) { const g = await db.doc('costs/' + k).get(); try { C[k] = JSON.parse(g.data().j); } catch { C[k] = []; } }
 out.elc = (C.elc || []).filter((e) => e.d >= FROM); out.elcLast = ['m','l','o'].map((m) => (C.elc || []).filter((e) => e.mtr === m && +e.r > 0).slice(-4).map((e) => ({ d: e.d, mtr: e.mtr, r: e.r, a: e.a })));
@@ -117,3 +117,4 @@ console.log('counts', out.scans.length, out.diag.length, out.elc.length, out.boo
 // run 1797902471
 // run 1797902591
 // run 1797909570
+// run 1797909696
