@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { HTML } from './lib.mjs';
 const i = HTML.indexOf('/*AUTOATT1'), j = HTML.indexOf('/*AUTOATT1-END*/', i);
 const code = HTML.slice(i, j);
-function load({ pc = 'نسمة', owner = false, desk = {}, ATT = [] } = {}) {
+function load({ pc = 'نسمة', owner = false, desk = {}, ATT = [], used = true } = {}) {
   const store = {}, L = {};
+  if (used) store.mcattfirst = JSON.stringify({ d: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()), t: Date.now() });
   const env = { window: {}, DESK: desk, S: { owner, ready: true }, db: {}, myPcName: () => pc, EMP: [{ id: 'e0', n: 'ستاف التنظيم والتقديم – Marassi' }, { id: 'e1', n: 'موظفة الحجوزات' }, { id: 'e2', n: 'المحاسبة' }, { id: 'e3', n: 'الغفير' }], ATT,
     sv: async () => {}, uid: () => 'r' + Math.random(), localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v } },
     addEventListener: (k, f) => { L[k] = f }, setTimeout() {}, setInterval() {} };
@@ -52,4 +53,10 @@ test('records name the desktop program as «برنامج الكمبيوتر», n
   const run = (ua, pc) => new Function('devKey', 'myPcName', 'navigator', f + ';return devId()')(() => 'متصفح — Windows — ab12', () => pc, { userAgent: ua });
   assert.equal(run('Mozilla/5.0 MarassiClub/1.0.135 Chrome/130 Electron/33', 'الأستاذة غادة'), 'برنامج الكمبيوتر — جهاز الأستاذة غادة');
   assert.equal(run('Mozilla/5.0 Chrome/159 Safari/537.36', 'نسمة'), 'متصفح — جهاز نسمة');
+});
+test('a PC left on with nobody using it checks no one in; the first click of the day does, at that time', async () => {
+  const { api, ATT, env, store } = load({ used: false }); await api.checkIn(); assert.equal(ATT.length, 0);
+  store.mcattfirst = JSON.stringify({ d: '2026-01-01', t: Date.parse('2026-01-01T10:00:00Z') }); await api.checkIn(); assert.equal(ATT.length, 0);
+  const t = Date.now() - 3 * 60e3; env.window.__lastAct = t; delete store.mcattfirst; await api.tick();
+  assert.equal(ATT.length, 1); assert.equal(ATT[0].inTs, new Date(t).toISOString());
 });
