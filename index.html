@@ -2954,7 +2954,7 @@ async function pcNameLearn(){try{if(!(typeof DESK!='undefined'&&DESK&&DESK.child
  const id='diag/pcnm_'+c.replace(/[^a-zA-Z0-9]/g,'_');let old=[];try{const g=await tmo(db.doc(id).get(),8000);const x=g&&g.exists!==false?g.data():null;if(x)old=(JSON.parse(x.j||'{}').codes)||[]}catch(_){}
  const codes=[...new Set(old.concat([k,md,pi]).filter(Boolean))].slice(-30);if(codes.length==old.length&&codes.every(z=>old.includes(z)))return;await db.doc(id).set({j:JSON.stringify({pc:c,n:PCNM[c],codes,at:new Date().toISOString()})})}catch(_){}}
 setTimeout(pcNameLearn,12000);setTimeout(()=>{try{if(S.owner)dvMapLoad()}catch(_){}},15000);setInterval(()=>{try{if(S.owner)dvMapLoad()}catch(_){}},600000);
-function devId(){const k=devKey(),n=myPcName();return n?k.split(' — ')[0]+' — جهاز '+n:k}
+function devId(){let k=devKey();const n=myPcName();if(/MarassiClub|Electron/.test(navigator.userAgent||''))k=k.replace(/^متصفح/,'برنامج الكمبيوتر');/* 22/12: the desktop program loads the web address, so it was labelled «متصفح» in the records */return n?k.split(' — ')[0]+' — جهاز '+n:k}
 function devKey(){try{let v=localStorage.getItem('mdev');if(!v){v=Math.random().toString(36).slice(2,8);localStorage.setItem('mdev',v)}const ua=navigator.userAgent||'';const os=/Windows/.test(ua)?'Windows':/iPhone|iPad/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac':'?';return (EXE()?'برنامج الكمبيوتر':'متصفح')+' — '+os+' — '+v}catch(e){return '?'}}
 async function lg(a,ref,ex,did){if(!db)return;try{const d={t:new Date().toISOString(),a,ref:ref||'',u:'',un:meName(),dv:devId()};if(ex)d.n=ex;dbw('log',did||uid(),d)}catch(e){}}
 async function saveImg(v,data){if(db){await chain('img'+v,()=>data?db.doc('venueimg/'+v).set({data}):db.doc('venueimg/'+v).delete()).catch(wErr)}else{if(data)S.vimg[v]=data;else delete S.vimg[v];saveLocal();refresh()}}
@@ -8065,7 +8065,7 @@ window.__brain={insights,plan,hallMonths,occMonths,safesSeries,wedEcon,dueSoon,o
 /*BRAIN1-END*/
 
 /*AUTOATT1 automatic attendance (owner 20/12: «أول ما أي موظفة تدخل على السيستم الخاص بالكمبيوتر بتاعها يعملها حضور… ولما تمشي يعملها انصراف»).
-  Office PCs only (desktop program). The employee is known by her PC (PCNM: نسمة / الأستاذة غادة), not by the shared sign-in.
+  Office PCs only (desktop program or browser on those PCs). The employee is known by her PC (PCNM: نسمة / الأستاذة غادة), not by the shared sign-in.
   Check-in: first time the program is up that day. Check-out: last real use (click/typing) of the day, written when the program closes or the PC
   shuts down, after 60 min idle past 8 PM, or on the next day's first open if it was left on. Marked «تلقائي»; any hand edit (owner or accountant
   in the attendance screen) is never overwritten. Owner corrects it there as before. */
@@ -8075,8 +8075,12 @@ const HM=ms=>new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-di
 const DAY=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date(ms));
 const HOUR=()=>+new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hourCycle:'h23'}).format(new Date());
 const auto=v=>String(v||'').startsWith('تلقائي');
-function who(){try{if(!(window.DESK||typeof DESK!='undefined'&&DESK)||S.owner)return null;const nm=typeof myPcName=='function'?myPcName():'';if(!nm||nm=='المالك')return null;
- const key=nm.replace(/^الأستاذة\s+/,'');const e=(EMP||[]).find(x=>x&&x.n&&String(x.n).includes(key));return e?{e,nm}:null}catch(_){return null}}
+/* fix 22/12: the employee list holds job titles, not names, and Ghada's PC opens the system in the browser. Each office PC maps to its job title
+   (name kept as a second try); works in the browser too, but only on those PCs (their PC name is set there; a phone never has one). */
+const PCEMP={'نسمة':['موظفة الحجوزات','نسمة'],'الأستاذة غادة':['المحاسبة','غادة']};
+function who(){try{if(S.owner)return null;const nm=typeof myPcName=='function'?myPcName():'';if(!nm||nm=='المالك')return null;
+ const L=(EMP||[]).filter(x=>x&&x.n),ks=PCEMP[nm]||[nm.replace(/^الأستاذة\s+/,'')];
+ for(const k of ks){const e=L.find(x=>String(x.n).trim()==k)||L.find(x=>String(x.n).includes(k));if(e)return {e,nm}}return null}catch(_){return null}}
 function rec(d,e){return ATT.find(x=>x&&x.d==d&&x.e==e.id)}
 async function save(){try{await sv('att',ATT)}catch(_){}}
 async function checkIn(){const w=who();if(!w)return;const d=DAY(Date.now());let r=rec(d,w.e);if(r&&r.in)return;
@@ -8088,6 +8092,8 @@ function setOut(d,ms,why){const w=who();if(!w||!ms)return false;const r=rec(d,w.
 async function tick(){try{if(!S.ready||!db||!Array.isArray(ATT)||!who())return;noteAct();await checkIn();
  const la=lastAct(),T=DAY(Date.now());
  if(la&&la.d<T){if(setOut(la.d,la.t,'آخر استخدام'))await save()}   /* left on overnight / closed without the close event */
+ if(la&&la.d==T){const w=who(),r=w&&rec(T,w.e);   /* closed the program or reloaded the page, then came back: the automatic check-out waits for the real end */
+  if(r&&r.out&&auto(r.outBy)&&r.outTs&&la.t>Date.parse(r.outTs)+90e3){delete r.out;delete r.outTs;delete r.outBy;await save()}}
  if(la&&la.d==T&&HOUR()>=20&&Date.now()-la.t>60*60e3){if(setOut(T,la.t,'مفيش استخدام بعدها'))await save()}}catch(_){}}
 addEventListener('pagehide',()=>{try{noteAct();const la=lastAct();if(la&&setOut(la.d,la.t,'قفل البرنامج'))sv('att',ATT)}catch(_){}});
 setTimeout(tick,20000);setInterval(tick,5*60e3);setInterval(noteAct,60e3);
