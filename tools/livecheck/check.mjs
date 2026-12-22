@@ -1,0 +1,58 @@
+// READ-ONLY check of the live site on the real data: opens every owner screen (PC + iPhone), prints documents to a stub, compares the
+// brain's figures with the system's own, asks the brain's built-in answers. All writes and sends are blocked at the network.
+// Public repo: output is encrypted with pub.pem.
+import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { chromium, webkit, devices } from 'playwright';
+import { readFileSync } from 'node:fs';
+import crypto from 'node:crypto';
+import zlib from 'node:zlib';
+initializeApp({ credential: applicationDefault() });
+const tok = await getAuth().createCustomToken((await getAuth().getUserByEmail('clubmarassi@gmail.com')).uid);
+const URL0 = 'https://marassi-app.web.app/', out = { at: new Date().toISOString(), runs: {} };
+const QS = ['نسمة ليها كام آخر الشهر؟', 'غادة قبضت كام؟', 'مرتبات الموظفين', 'مين حضر النهارده؟', 'مصاريف البيت', 'الأيام الفاضية', 'أفراح الأسبوع', 'مين متأخر في الدفع', 'فيه إيه مستني موافقتي؟', 'اتصرف كام امبارح؟', 'دخل كام الشهر ده؟', 'الشهر اللي فات صرفنا كام', 'الخزنة فيها كام؟', 'خزنة البيت فيها كام؟', 'الموردين ليهم كام؟', 'حماده الملط ليه كام؟', 'شكري ليه كام؟', 'تفاصيل حجز MC-0055', 'حجز LM-0042', 'فرح يوم 25/12', 'فرح بكرة', 'فيه حاجة غلط؟', 'المكسب والخسارة', 'تكلفة النهارده', 'ميزانية التجديدات', 'تعديلات الموظفين امبارح', 'الطابعة شغالة؟', 'المنافسين', 'سجل مصروف 200 نضافة', 'سجل دفعة 5000 على حجز MC-0055', 'دفعنا كام كهربا الشهر ده؟', 'دخل كام في نوفمبر؟', 'كام فرح في يناير؟', 'أفراح الشهر الجاي'];
+async function session(name, bt, opt) {
+  const R = out.runs[name] = { errs: [], cons: [], blocked: {}, screens: {} };
+  const br = await bt.launch();
+  const ctx = await br.newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
+  await ctx.route('**/*', async (r) => {
+    const q = r.request(), u = q.url(), m = q.method();
+    if (/generativelanguage/.test(u) || /ingest.*sentry/.test(u) || /Firestore\/Write\/channel|:commit|:batchWrite|:runTransaction|:beginTransaction/.test(u) || (/firestore\.googleapis\.com/.test(u) && /PATCH|DELETE/.test(m)) || (/workers\.dev|ntfy/.test(u) && m !== 'GET')) { const k = new URL(u).host + ' ' + m; R.blocked[k] = (R.blocked[k] || 0) + 1; return r.abort(); }
+    return r.continue();
+  });
+  await ctx.addInitScript(() => { try { localStorage.setItem('mc2trust', '1'); sessionStorage.setItem('mc2ok', '1'); } catch (_) {} window.print = () => { window.__prints = (window.__prints || 0) + 1; }; });
+  const p = await ctx.newPage(); let cur = 'boot';
+  p.on('pageerror', (e) => R.errs.push(cur + ': ' + String(e.stack || e).slice(0, 400)));
+  p.on('console', (c) => { if (c.type() === 'error' && !/ERR_FAILED|Failed to load/.test(c.text())) R.cons.push(cur + ': ' + c.text().slice(0, 200)); });
+  try {
+    await p.goto(URL0, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await p.waitForFunction(() => window.firebase && firebase.apps && firebase.apps.length > 0, null, { timeout: 60000 }); await p.waitForTimeout(1500);
+    await p.evaluate((t) => firebase.auth().signInWithCustomToken(t), tok);
+    await p.waitForFunction(() => !!document.getElementById('brainbtn') && B.length > 50 && EXG.length > 50 && SUP.length > 0, null, { timeout: 90000, polling: 500 }); await p.waitForTimeout(4000);
+    const routes = await p.evaluate(() => ROUTES.filter((x) => x != 'sep' && x != 'new' && x));
+    for (const r of routes) {
+      cur = r; const n0 = R.errs.length;
+      const s = await p.evaluate(async (r) => { const t = performance.now(); let err = ''; try { go(r) } catch (e) { err = String(e.stack || e) } await new Promise((x) => setTimeout(x, 550)); const v = document.getElementById('view'), tx = (v ? v.innerText : '') || ''; const bad = [...tx.matchAll(/.{0,40}(undefined|NaN|\[object|Infinity|Invalid Date).{0,40}/g)].map((m) => m[0]).slice(0, 5); const W = document.documentElement.clientWidth; const broken = [...document.images].filter((i) => i.complete && !i.naturalWidth && i.getAttribute('src')).length; return { ms: Math.round(performance.now() - t - 550), len: tx.length, route: S.route, err, bad, over: document.documentElement.scrollWidth - W, broken }; }, r);
+      s.errs = R.errs.length - n0; R.screens[r] = s;
+    }
+    if (name === 'pc') {
+      cur = 'calc';
+      R.calc = await p.evaluate(() => { const br = window.__brain, T = today(), k = br.KB(true); const g = (f) => { try { return f() } catch (e) { return 'ERR ' + e } };
+        return { T, F: Object.values(k.F).map((x) => [x.id, x.t, x.v, x.u]), months: k.M.map((r) => ({ ym: r.ym, kind: r.kind, n: r.n, rev: r.rev, dd: r.dd, sal: r.sal, gx: r.gx, home: r.home, el: r.el, elR: r.elR, fx: r.fx, smf: r.smf, net: r.net })), audit: k.M.map((r) => { const a = auditSummary(r.ym); return { ym: r.ym, net: Math.round(a.net), rv: a.rv, dd: a.dd, gx: a.gx, el: a.el, tIn: a.tIn, tOut: a.tOut } }), issues: auditIssues(), bal: { drawer: g(() => drawerCash()), cus: g(() => cusBal()), home: g(() => homeBal()), trz: g(() => trzTotal()), ch: CH.map((c) => [c, chBal(c)]) }, staff: g(() => br.staffAll()), sup: g(() => SUP.map((s) => [s.n, sbT(s), supLoan(s)])), pending: br.pending().map((x) => [x.t, x.b.no]), overdue: br.overdue().map((b) => [b.no, b.gn, b.hall, b.date, dueOf(b), b.dep50, b.st, total(b), paid(b)]), insights: br.insights().map((x) => [x.k, x.t, x.a, x.e]), upc: br.upcoming(30).map((b) => [b.no, b.gn, b.hall, b.date, b.st, total(b), paid(b), b.gp ? 1 : 0, b.wast]), ctxLen: br.ctx().length, pv: g(() => br.pvCheck()), jobs: g(() => awJobs(true).map((j) => [j.b.no, j.q || '', j.needC, j.rs.length])), held: g(() => awHeld().map((x) => JSON.stringify(x).slice(0, 200))), obx: OBX.length, tasks: g(() => (document.querySelector('#view') || {}).innerText && 0) }; });
+      cur = 'answers';
+      R.ans = await p.evaluate(async (QS) => { const o = []; for (const q of QS) { try { const a = window.__brain.answer(q); let say = a.say; if (a.later) { try { const l = await Promise.race([a.later, new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 15000))]); say = l.say } catch (e) { say = 'ERR ' + e } } o.push([q, a.k || 'change', String(say).slice(0, 500), /undefined|NaN/.test(a.html)]) } catch (e) { o.push([q, 'THROW', String(e.stack || e).slice(0, 300)]) } } return o }, QS);
+      cur = 'docs';
+      R.docs = await p.evaluate(async () => { const o = {}, w = (ms) => new Promise((r) => setTimeout(r, ms)); const run = async (k, f) => { try { window.__prints = 0; f(); await w(250); const el = document.getElementById('print') || document.querySelector('.print,#prn,#pr'); o[k] = [window.__prints, el ? el.innerText.length : -1, el ? ([...el.innerText.matchAll(/.{0,30}(undefined|NaN|null|Infinity|Invalid).{0,30}/g)].map((m) => m[0]).slice(0, 3)) : []] } catch (e) { o[k] = 'THROW ' + String(e.stack || e).slice(0, 300) } }; let i = 0; for (const b of B.filter((b) => b.st != 'ملغي').sort((a, c) => (c.cts || '') > (a.cts || '') ? 1 : -1)) { await run('C ' + b.no, () => printC(b)); const n = P(b).length; if (n) await run('R ' + b.no, () => printR(b, n - 1)); if (++i >= 25) break } return o });
+      R.modal = await p.evaluate(() => (document.querySelector('.modal,#modal') || {}).innerText || '');
+    }
+    cur = 'shots';
+    R.shots = {}; for (const r of name === 'pc' ? ['dashboard', 'audit', 'tasks', 'electricity'] : ['dashboard', 'bookings']) { await p.evaluate((r) => { try { closeModal() } catch (_) {} go(r); scrollTo(0, 0) }, r); await p.waitForTimeout(1300); R.shots[r] = (await p.screenshot({ type: 'jpeg', quality: 45, scale: 'css' })).toString('base64'); }
+    await p.evaluate(() => window.__brain.open()); await p.waitForTimeout(2500); R.shots.brain = (await p.screenshot({ type: 'jpeg', quality: 45, scale: 'css' })).toString('base64');
+  } catch (e) { R.fatal = cur + ' ' + String(e.stack || e).slice(0, 500); }
+  await br.close();
+}
+await Promise.all([session('pc', chromium, { viewport: { width: 1440, height: 900 } }), session('iphone', webkit, devices['iPhone 13'])]);
+const key = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
+const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
+console.log([ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
