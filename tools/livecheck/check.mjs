@@ -66,3 +66,4 @@ const key = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.crea
 const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
 const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
 console.log([ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
+// checked after release 2026-12-22T23:49Z
