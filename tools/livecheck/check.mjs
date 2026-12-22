@@ -28,7 +28,7 @@ async function session(name, bt, opt) {
     await p.goto(URL0, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await p.waitForFunction(() => window.firebase && firebase.apps && firebase.apps.length > 0, null, { timeout: 60000 }); await p.waitForTimeout(1500);
     await p.evaluate((t) => firebase.auth().signInWithCustomToken(t), tok);
-    await p.waitForFunction(() => !!document.getElementById('brainbtn') && B.length > 50 && EXG.length > 50 && SUP.length > 0, null, { timeout: 90000, polling: 500 }); await p.waitForTimeout(4000);
+    await p.waitForFunction(() => { try { return !!document.getElementById('brainbtn') && B.length > 50 && EXG.length > 50 && SUP.length > 0 } catch (_) { return false } }, null, { timeout: 90000, polling: 500 }); await p.waitForTimeout(4000);
     const routes = await p.evaluate(() => ROUTES.filter((x) => x != 'sep' && x != 'new' && x));
     for (const r of routes) {
       cur = r; const n0 = R.errs.length;
