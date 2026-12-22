@@ -27,7 +27,7 @@ test('list and booking footer show the request and only open it', () => {
   assert.match(x.m[0], /خصم 5500 ج \(السبب: عميل قديم\)/); assert.match(x.m[0], /data-apv="rq" data-id="b" data-r="1"/);
   assert.match(x.apvFoot(disc), /مستني موافقتك/); assert.equal(x.apvFoot({ id: 'z' }), '');
   assert.ok(!/\bput\(|dbw\(|delete |data-act="dq/.test(code), 'nothing saved from here');
-  assert.ok(HTML.includes('<div class="dfoot">${apvFoot(b)}'));
+  assert.ok(HTML.includes('${apvFoot(b)}<div class="dfoot">'));
 });
 test('a discount that is still waiting is not labelled as approved', () => {
   assert.ok(!HTML.includes('بموافقة / بتوصية: ${esc(b.discWhy)}')); assert.ok(HTML.includes("(${b.discReq?'⏳ لسه مستني موافقة المالك"));
