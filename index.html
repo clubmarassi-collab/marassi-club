@@ -8066,7 +8066,7 @@ window.__brain={insights,plan,hallMonths,occMonths,safesSeries,wedEcon,dueSoon,o
 
 /*AUTOATT1 automatic attendance (owner 20/12: «أول ما أي موظفة تدخل على السيستم الخاص بالكمبيوتر بتاعها يعملها حضور… ولما تمشي يعملها انصراف»).
   Office PCs only (desktop program or browser on those PCs). The employee is known by her PC (PCNM: نسمة / الأستاذة غادة), not by the shared sign-in.
-  Check-in: first time the program is up that day. Check-out: last real use (click/typing) of the day, written when the program closes or the PC
+  Check-in: first real use (click/typing) that day. Check-out: last real use (click/typing) of the day, written when the program closes or the PC
   shuts down, after 60 min idle past 8 PM, or on the next day's first open if it was left on. Marked «تلقائي»; any hand edit (owner or accountant
   in the attendance screen) is never overwritten. Owner corrects it there as before. */
 (function(){
@@ -8083,10 +8083,12 @@ function who(){try{if(S.owner)return null;const nm=typeof myPcName=='function'?m
  for(const k of ks){const e=L.find(x=>String(x.n).trim()==k)||L.find(x=>String(x.n).includes(k));if(e)return {e,nm}}return null}catch(_){return null}}
 function rec(d,e){return ATT.find(x=>x&&x.d==d&&x.e==e.id)}
 async function save(){try{await sv('att',ATT)}catch(_){}}
-async function checkIn(){const w=who();if(!w)return;const d=DAY(Date.now());let r=rec(d,w.e);if(r&&r.in)return;
- if(!r){r={id:uid(),d,e:w.e.id};ATT.push(r)}r.in=NOWHM();r.inTs=new Date().toISOString();r.inBy='تلقائي (جهاز '+w.nm+')';await save()}
+/* 22/12: check-in = first real use (click/typing) of the day, not just the program being up, so a PC left on overnight never checks anyone in at night. */
+function firstAct(){try{const o=JSON.parse(localStorage.getItem('mcattfirst')||'null');return o&&o.t&&o.d==DAY(Date.now())?o.t:0}catch(_){return 0}}
+async function checkIn(){const w=who();if(!w)return;const t=firstAct();if(!t)return;const d=DAY(t);let r=rec(d,w.e);if(r&&r.in)return;
+ if(!r){r={id:uid(),d,e:w.e.id};ATT.push(r)}r.in=HM(t);r.inTs=new Date(t).toISOString();r.inBy='تلقائي (جهاز '+w.nm+')';await save()}
 function lastAct(){try{const o=JSON.parse(localStorage.getItem('mcattlast')||'null');return o&&o.t?o:null}catch(_){return null}}
-function noteAct(){const t=window.__lastAct||0;if(!t)return;try{localStorage.setItem('mcattlast',JSON.stringify({d:DAY(t),t}))}catch(_){}}
+function noteAct(){const t=window.__lastAct||0;if(!t)return;try{localStorage.setItem('mcattlast',JSON.stringify({d:DAY(t),t}));const f=JSON.parse(localStorage.getItem('mcattfirst')||'null');if(!f||f.d!=DAY(t))localStorage.setItem('mcattfirst',JSON.stringify({d:DAY(t),t}))}catch(_){}}
 function setOut(d,ms,why){const w=who();if(!w||!ms)return false;const r=rec(d,w.e);if(!r||!r.in)return false;if(r.out&&!auto(r.outBy))return false;const hm=HM(ms);if(r.out===hm)return false;
  r.out=hm;r.outTs=new Date(ms).toISOString();r.outBy='تلقائي ('+why+')';return true}
 async function tick(){try{if(!S.ready||!db||!Array.isArray(ATT)||!who())return;noteAct();await checkIn();
