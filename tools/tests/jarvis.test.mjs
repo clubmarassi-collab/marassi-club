@@ -11,6 +11,7 @@ test('hero shows the figures it is given, the next wedding with hall and date, a
   const h = run({ B: [b], T: 100000, Pd: 69900, out: 30100, pct: 69.9, K: 40000, in30: [b], mth: 1, pend: 0, next: b });
   for (const s of ['100,000', '69,900', '30,100', '60,000', 'التكلفة المباشرة 40,000', '>69<u>%', 'data-open="b1"', 'Marassi Club · الأربعاء 2026-12-26', 'data-act="dv" data-v="l"', 'data-act="calday" data-d="2026-12-26"']) assert.ok(h.includes(s), s);
   assert.ok(!/undefined|NaN/.test(h));
+  assert.ok(h.includes('data-r="3m"'), 'the radar shows the real coming weddings: days ahead and hall');
 });
 test('no coming wedding: still draws', () => assert.ok(!run({ B: [], T: 0, Pd: 0, out: 0, pct: 0, K: 0, in30: [], mth: 0, pend: 0 }).includes('jvnx')));
 test('looks only: nothing saved from here, and the styles never reach paper', () => {
