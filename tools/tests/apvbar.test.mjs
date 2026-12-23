@@ -32,3 +32,6 @@ test('list and booking footer show the request and only open it', () => {
 test('a discount that is still waiting is not labelled as approved', () => {
   assert.ok(!HTML.includes('بموافقة / بتوصية: ${esc(b.discWhy)}')); assert.ok(HTML.includes("(${b.discReq?'⏳ لسه مستني موافقة المالك"));
 });
+test('the brain ball is never hidden on the phone: it moves to the top over an open window', () => {
+  assert.ok(!/#brainbtn\{display:none\}/.test(code)); assert.match(code, /body:has\(#drawer\.on\) #brainbtn\{top:/);
+});
