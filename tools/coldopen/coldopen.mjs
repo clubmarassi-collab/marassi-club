@@ -11,6 +11,7 @@ import { execSync } from 'node:child_process';
 const arg = process.argv[2] || '.';
 const maxMs = +(process.argv[process.argv.indexOf('--max-ms') + 1] || 0) || 20000;
 const SIGNIN = ['دخول الموظفين', 'دخول المالك'];
+const BLOCKED = ['السيستم بيشتغل من برنامج Marassi Club بس'];
 const FATAL = /is not defined|SyntaxError|Unexpected token|Unexpected end of input/;
 
 async function serve(dir) {
@@ -25,7 +26,7 @@ async function serve(dir) {
   return { url: 'http://127.0.0.1:' + srv.address().port + '/', close: () => srv.close() };
 }
 
-async function one(name, engine, ctxOpt, url) {
+async function one(name, engine, ctxOpt, url, want = SIGNIN) {
   const br = await engine.launch();
   const ctx = await br.newContext({ ...ctxOpt, serviceWorkers: 'block' });
   const page = await ctx.newPage();
@@ -35,9 +36,9 @@ async function one(name, engine, ctxOpt, url) {
   let ok = false, ms = 0, why = '';
   try {
     await page.goto(url + (url.includes('?') ? '&' : '?') + 'coldopen=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: maxMs });
-    await page.waitForFunction(t => t.some(x => document.body && document.body.innerText.includes(x)), SIGNIN, { timeout: maxMs, polling: 250 });
+    await page.waitForFunction(t => t.some(x => document.body && document.body.innerText.includes(x)), want, { timeout: maxMs, polling: 250 });
     ms = Date.now() - t0; ok = true;
-  } catch (e) { ms = Date.now() - t0; why = 'sign-in screen not shown within ' + maxMs + ' ms'; }
+  } catch (e) { ms = Date.now() - t0; why = (want === SIGNIN ? 'sign-in screen' : 'browser block page') + ' not shown within ' + maxMs + ' ms'; }
   const fatal = errs.filter(e => FATAL.test(e));
   if (fatal.length) { ok = false; why = 'crash: ' + fatal[0].slice(0, 160) }
   await br.close();
@@ -55,7 +56,9 @@ if (nb) { console.log((isUrl ? '::warning::' : '::error::') + 'the open check ha
 const s = isUrl ? null : await serve(arg);
 const url = isUrl ? arg : s.url;
 const res = [];
-res.push(await one('Desktop Chrome', chromium, { ...devices['Desktop Chrome'], locale: 'ar-EG' }, url));
+// BRWBLOCK1 (23/12): office PCs open the system only from the Marassi Club program (Electron); a Windows browser gets the block page.
+res.push(await one('PC program (Marassi Club)', chromium, { ...devices['Desktop Chrome'], userAgent: devices['Desktop Chrome'].userAgent + ' marassi-club/1.0.300 Electron/33.2.1', locale: 'ar-EG' }, url));
+res.push(await one('PC browser (blocked)', chromium, { ...devices['Desktop Chrome'], locale: 'ar-EG' }, url, BLOCKED));
 res.push(await one('iPhone (Safari)', webkit, { ...devices['iPhone 13'], locale: 'ar-EG' }, url));
 s && s.close();
 for (const r of res) console.log((r.ok ? 'OK  ' : 'FAIL') + ' ' + r.name + ' ' + r.ms + ' ms' + (r.why ? ' — ' + r.why : '') + (r.errors ? ' (page errors: ' + r.errors + ')' : ''));
