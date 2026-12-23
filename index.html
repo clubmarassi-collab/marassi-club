@@ -6349,7 +6349,7 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
  try{lg('✋ '+meName()+' أكّدت بنفسها إن الرقم '+n+' عليه واتساب (جهاز المكتب ماكانش فاضي يفحص)','',{k:'rq',r:'bookings',ti:'✋ رقم اتأكد يدوي',bd:meName()+' أكّدت إن '+n+' عليه واتساب من غير فحص الجهاز'})}catch(_){}
  try{if(S.wiz&&S.wiz.err){['gp','bp','wano'].forEach(k=>{delete S.wiz.err[k]})}renderView()}catch(_){}toast('✓ اتسجّل إن الرقم عليه واتساب')},true);
 setInterval(()=>{try{wkqRun()}catch(_){}try{if(document.querySelector('[data-wkf],[data-wkn]'))wkqUI()}catch(_){}},2000);
-function awPhone(b){const bad=new Set(((b.wachk&&b.wachk.no)||[]).map(phK).filter(d=>!(WAKS(d)&&WAKS(d).ok)));Object.keys(NTF||{}).forEach(k=>{if(k.startsWith('wak|')&&NTF[k]&&NTF[k].ok===false)bad.add(k.slice(4))});/* owner 2026-12-11: the groom's number only (one number per client) */const L=[b.gp].map(x=>phK(x||'')).filter(d=>d&&d!=AW_HALLNO()&&!bad.has(d)&&(d.length==11&&d[0]=='0'||d.length>=8&&d[0]!='0'));return L[0]||''}
+function awPhone(b){const bad=new Set(((b.wachk&&b.wachk.no)||[]).map(phK).filter(d=>!(WAKS(d)&&WAKS(d).ok)));Object.keys(NTF||{}).forEach(k=>{if(k.startsWith('wak|')&&NTF[k]&&NTF[k].ok===false)bad.add(k.slice(4))});/* owner 2026-12-11: the groom's number only (one number per client). WANO1 2026-12-23: still one number, but the «رقم الواتساب» field comes first — the save check accepts it and tells staff to type it there when the groom's number has no WhatsApp, yet it was never used (MC-0018's contract failed on the groom's number) */const L=[b.wano,b.gp].map(x=>phK(x||'')).filter(d=>d&&d!=AW_HALLNO()&&!bad.has(d)&&(d.length==11&&d[0]=='0'||d.length>=8&&d[0]!='0'));return L[0]||''}
 /* owner 2026-12-13 (2 AM call): old bookings that never got their contract get it now — CONTRACT ONLY, from the official number only, in this order (Dec → Jan → Feb → Mar → Apr). Weddings already past are skipped (date check above). Never twice: not if the booking already has a contract sent (wal / awc), and one per groom number (MC-0013 = LM-0013 same booking). Skipped by owner check: MC-0017, MC-0027 (no number), LM-0028 (not on WhatsApp) */
 const AW_OLDC=['LM-0011','MC-0012','LM-0012','MC-0013','LM-0014','MC-0014','LM-0015','MC-0015','LM-0016','MC-0016','LM-0033','LM-0017','MC-0018','LM-0018','MC-0019','MC-0021','MC-0022','MC-0023','LM-0020','LM-0021','MC-0024','LM-0022','LM-0025','MC-0025','LM-0027','MC-0028','MC-0029','MC-0030','MC-0031','MC-0032','MC-0033','MC-0034','MC-0035','LM-0029','MC-0036','MC-0037','MC-0039','LM-0030','MC-0040','MC-0041','MC-0046','MC-0042','LM-0031','MC-0043','MC-0044'];
 function awJobs(raw){const out=[],T=today(),old=[],oldPh=new Set();
@@ -6758,7 +6758,7 @@ async function ntApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
  return false}
 async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SMBUSY)||!waApiOn()||(NTF&&NTF.sendOff)||(typeof OFF=='function'&&OFF())||!B.length||!window.html2canvas)return;
  AWAPIBUSY=true;AWBUSY=true;try{
-  for(const j of awJobs()){const b=j.b;if(!awApiWants(b,j))continue;const id=awIdem(b,j);
+  for(const j of awJobs()){const b=j.b;/*WANO1: no usable number on the official path = say so in the bell (the desktop path that used to say it is off)*/if(waApiLive()&&!j.prev&&!j.ph&&!NTF['awno|'+b.id]){NTF['awno|'+b.id]={ts:new Date().toISOString(),api:1};try{await sv('ntf',NTF)}catch(_){}}if(j.ph){const f=NTF['apif|'+awIdem(b,j)];if(f&&f.ph&&f.ph!==j.ph){delete NTF['apif|'+awIdem(b,j)];try{await sv('ntf',NTF)}catch(_){}awDiag('api.newnum',b.no)}}/*WANO1: a message given up on one number goes again once staff put a different number*/if(!awApiWants(b,j))continue;const id=awIdem(b,j);
    /* old contract: if the official number already has anything waiting for this booking, wait (no overlap, no double) */
    if(j.q=='old1'){const r=await waApiCall('/status?prefix='+encodeURIComponent('aw|'+String(b.id).replace(/[^\w.\-]/g,'')+'|'));if(!r.ok)continue;if((r.messages||[]).some(m=>m&&m.status=='queued'&&!String(m.idem||'').startsWith(id+'|'))){awDiag('old1.wait',b.no);continue}}
    const heavy=await awApiJob(id,id,SAVEDB[b.id],async()=>{const parts=awParts(b,j);if(!parts.length)return 'retry';
@@ -6766,6 +6766,7 @@ async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SM
      const am=j.needC&&j.am&&j.am.length?ntAmdBody(b,j):null;
      return imgs&&imgs.length?await waApiPost({idem:id,to:j.ph,kind:j.needC?'contract':'receipt',ref:b.no||b.id,name:am?WAAPI_TPL.amended:j.needC?WAAPI_TPL.contract:WAAPI_TPL.receipt,body:am||(j.needC?[String(b.no||'')]:null),imgs,src:obxSrcB(b,j,parts)}):'retry'},
     async()=>{await awMarkNtf(b,j);awLog(b,j,'(من رقم الواتساب الرسمي)',id)});
+   {const f=NTF['apif|'+id];if(f&&!f.ph){f.ph=j.ph;try{await sv('ntf',NTF)}catch(_){}}}/*WANO1: remember which number was given up on*/
    if(heavy)return}
   if(await supApiTick())return
   if(await ntApiTick())return
