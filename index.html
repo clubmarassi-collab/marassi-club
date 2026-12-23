@@ -1823,7 +1823,7 @@ html.jvx #view .jvck:after{background:conic-gradient(from 0deg,rgba(255,181,71,0
 #view .jvga .t{stroke:rgba(91,231,255,.12)}
 #view .jvga .k{stroke:var(--k);stroke-width:3;stroke-dasharray:.5 3.07;opacity:.45}
 #view .jvga .a{stroke:var(--k);stroke-linecap:butt;filter:drop-shadow(0 0 4px var(--k))}
-#view .jvga .o{stroke:var(--k);stroke-width:1;stroke-dasharray:14 6 3 6;opacity:.6;transform-origin:50% 50%}
+#view .jvga:before{content:"";position:absolute;top:-3px;inset-inline:0;margin:auto;width:calc(min(100%,86px) + 6px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(var(--k) 0 9deg,transparent 9deg 14deg,var(--k) 14deg 16deg,transparent 16deg 24deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));opacity:.55;pointer-events:none}
 #view .jvga b{position:absolute;top:0;inset-inline:0;width:min(100%,86px);aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin:auto;font:500 17px/1 var(--jf,Oxanium,sans-serif);color:#fff;text-shadow:0 0 10px var(--k)}
 #view .jvga>span{display:block;margin-top:5px;font-size:11.5px;line-height:1.25;color:#A8CBDC;overflow-wrap:anywhere}
 @media (max-width:820px){#view .jvps>.jvp.st{grid-column:1/-1;order:-1}#view .jvps>.jvnx{grid-column:auto;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}#view .jvps>.jvnx .jvd{display:flex;align-items:baseline;gap:8px;min-width:0}#view .jvps>.jvnx .jvd b{font-size:40px}#view .jvga b{font-size:15px}#view .jvga>span{font-size:10.5px}}
@@ -1853,8 +1853,10 @@ html.jvx #brain .nx-st .bt button,html.jvx #brain .nx-mini,html.jvx #brain .bz-m
 html.jvx #brain .nx-days i.rm{outline-color:rgba(255,181,71,.7)}
 html.jvx #brain .nx-bar i{background:linear-gradient(90deg,var(--c),var(--v))}
 /* the few turns this round adds: off with Reduce Motion and in the light mode for slow PCs */
-@media (prefers-reduced-motion:no-preference){html.jvx:not(.mlite) #view .jvck:after{animation:h4sw 60s linear infinite}html.jvx:not(.mlite) #view .jvga .o{animation:h4sp 18s linear infinite}html.jvx:not(.mlite) #view .jvga:nth-child(2n) .o{animation-direction:reverse;animation-duration:26s}
+@media (prefers-reduced-motion:no-preference){html.jvx:not(.mlite) #view .jvck:after{animation:h4sw 60s linear infinite}html.jvx:not(.mlite) #view .jvga:before{animation:h4sp 18s linear infinite;will-change:transform}html.jvx:not(.mlite) #view .jvga:nth-child(2n):before{animation-direction:reverse;animation-duration:26s}
  #view .jvga .a{animation:h4fill 1.5s cubic-bezier(.2,.8,.2,1) both}}
+html.jvx.jvidle :is(.jvck,.jvga,.jvph,#brain .nx-bg,#brain .nx-kpi,#brain .nx-mic,#brain .nx-mic *,#brainbtn,#brainbtn *){animation-play-state:paused!important}
+html.jvx.jvidle :is(.jvck,.jvga,#brain .nx-bg,#brain .nx-kpi,#brain .nx-mic,#brainbtn)::before,html.jvx.jvidle :is(.jvck,.jvga,#brain .nx-bg,#brain .nx-kpi,#brain .nx-mic,#brainbtn)::after{animation-play-state:paused!important}
 @keyframes h4sw{to{transform:rotate(360deg)}}@keyframes h4sp{to{transform:rotate(360deg)}}@keyframes h4fill{from{stroke-dasharray:0 100}}
 }</style>
 <script>try{if(localStorage.getItem("mxtheme")!=="dark"){document.getElementById("mxivory").media="all";document.getElementById("mx2030").media="not all"}}catch(e){}</script>
@@ -3436,7 +3438,9 @@ const GLC=(()=>{let cv,g,P,PL,UL,Pb,bt,bp,bl,nt,np,nl,fb=[],bad=0,U,Ub,Uc,qd,los
   const sy=scrollY*.06;st.forEach((p,i)=>{const px=((p[0]+t*p[2]/200000)%1)*W,py=(((p[1]*Hh-sy*p[2]-t*p[2]/110)%Hh)+Hh)%Hh,s=3+p[2]*8;x.globalAlpha=(.25+.65*p[2])*(.6+.4*Math.sin(t/600+i));x.drawImage(dot(p[3]),px-s/2,py-s/2,s,s)})}
  const vis=c=>{const r=c.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.width>0};
  let iv=16,pt=0,bigW=0,lk=0;
- function frame(t){requestAnimationFrame(frame);if(document.hidden){pt=0;return}if(bigW&&pt&&t-pt<250)iv+=(t-pt-iv)*.04;pt=t;if(t-last<(bigW&&q>.8?13:q>.5?31:48))return;try{
+ /* nobody touching the screen for 90 s (or the window hidden): the drawing stops completely until the next touch, key or scroll; the clock keeps ticking once a second. Never while the Brain listens, thinks or speaks. */
+ let act=performance.now(),slp=0;const IDLE=90000,talking=()=>{const c=document.getElementById('nxcore');return !!(c&&/listen|think|talk/.test(c.className))},wake=()=>{act=performance.now();if(slp){slp=0;document.documentElement.classList.remove('jvidle');requestAnimationFrame(frame)}};['pointerdown','pointermove','keydown','wheel','touchstart','scroll'].forEach(k=>addEventListener(k,wake,{passive:true,capture:true}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});setInterval(()=>{if(!slp)return;const k=document.getElementById('jvclk');if(k)k.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo'})+'.00'},1000);window.__jvSleep=()=>slp;
+ function frame(t){if(document.hidden||(performance.now()-act>(window.__jvIdleMs||IDLE)&&!talking())){pt=0;if(!slp){slp=1;document.documentElement.classList.add('jvidle')}return}requestAnimationFrame(frame);if(bigW&&pt&&t-pt<250)iv+=(t-pt-iv)*.04;pt=t;if(t-last<(bigW&&q>.8?13:q>.5?31:48))return;try{
   const hc=document.querySelector('.jvcv');if(hc){const d=new Date(),s=d.toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo'})+'.'+String(d.getMilliseconds()/10|0).padStart(2,'0');const k=document.getElementById('jvclk');if(k&&n%2==0)k.textContent=s;if(!ran){ran=1;up(hc.closest('.jvh'))}}else ran=0;
   if(window.__jvEnter)window.__jvEnter();if(n>6&&window.__lowFx&&window.__lowFx()&&!(hc&&!hc._d)){bigW=0;return}last=t;const t1=performance.now(),br=document.getElementById('brain'),gl=GLC.ok();let big=0;
   const flat=(host,o)=>draw(own2(host,o.cls),t,o);
@@ -3483,6 +3487,31 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
  /* a ring spreads from every tap on something that can be tapped */
  addEventListener('pointerdown',e=>{if(!on()||RM||!e.target.closest||!e.target.closest('button,a,[data-act],[data-open],.chip')||e.target.closest('#pr'))return;const r=document.createElement('i');r.className='jvtap';r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';document.body.appendChild(r);const a=an(r,[{transform:'scale(.15) rotate(0)',opacity:1},{transform:'scale(1) rotate(120deg)',opacity:0}],{duration:520});if(a)a.onfinish=()=>r.remove();setTimeout(()=>r.remove(),800)},{passive:true,capture:true})})();
 /*JV2-END*/
+/*BALLFREE the Brain ball never rests on a button or a figure (owner 23/12: it covered the profit on the iPhone home and the delete button in the booking window on the PC).
+  When it stops on something, it slides to the nearest free spot; the place the owner dragged it to stays saved and it goes back there when that spot is free again.
+  Checks only when something changes (screen, window, scroll end, size); nothing runs while the screen is still. Looks only. */
+(()=>{const SEL='button,a,input,select,textarea,label,summary,[role=button],[data-act],[data-open],[tabindex]:not([tabindex="-1"]),.jvr,.jvin,.tnum';let home=null,tm=0,mine=0;
+ const ball=()=>{const b=document.getElementById('brainbtn');return b&&b.style.display!='none'&&b.offsetParent!==null&&!b.classList.contains('drag')?b:null};
+ const layer=()=>[...document.querySelectorAll('#drawer.on,#modal.on')].pop()||null;
+ const txtAt=(e,x,y)=>{for(const n of e.childNodes){if(n.nodeType!=3||!n.data.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const q of r.getClientRects())if(x>=q.left-3&&x<=q.right+3&&y>=q.top-3&&y<=q.bottom+3)return true}return false};
+ /* is there something to read or press under a 60px ball placed at (L,T)? the ball itself and big plain backgrounds don't count; under an open window only that window counts */
+ function busy(b,L,T,S){const top=layer(),pad=4;for(let i=0;i<5;i++)for(let j=0;j<5;j++){const x=L+pad+(S-2*pad)*i/4,y=T+pad+(S-2*pad)*j/4;if(x<0||y<0||x>=innerWidth||y>=innerHeight)return true;
+   for(const e of document.elementsFromPoint(x,y)){if(e===b||b.contains(e)||e===document.body||e===document.documentElement)continue;if(top&&!top.contains(e))break;if(e.closest('#tabbar,.tabbar')&&!e.closest(SEL))continue;
+    if(e.matches(SEL)||txtAt(e,x,y))return true;if(e.tagName=='CANVAS'||e.tagName=='svg')continue}}return false}
+ function place(){tm=0;const b=ball();if(!b)return;const S=b.offsetWidth||60;
+  if(!mine||!home){const r=b.getBoundingClientRect();home={x:r.left,y:r.top}}
+  let low=innerHeight-S-8;try{const t=document.getElementById('tabbar'),r=t&&t.getBoundingClientRect();if(r&&r.height&&r.top>innerHeight/2)low=Math.min(low,r.top-S-16)}catch(_){}low=Math.max(8,low);const hx=Math.min(Math.max(4,home.x),innerWidth-S-4),hy=Math.min(Math.max(4,home.y),low);
+  if(!busy(b,hx,hy,S)){if(mine){b.style.left=hx+'px';b.style.top=hy+'px';b.style.bottom='auto';mine=0}return}
+  /* free spots: a grid over the screen, nearest to the owner's own place first */
+  const C=[],st=Math.max(36,S*.75);for(let y=low;y>=8;y-=st)for(let x=4;x<=innerWidth-S-4;x+=st)C.push([x,y]);C.push([4,low],[innerWidth-S-4,low],[4,8],[innerWidth-S-4,8]);
+  C.sort((a,c)=>Math.hypot(a[0]-hx,a[1]-hy)-Math.hypot(c[0]-hx,c[1]-hy));let k=0;for(const [x,y] of C){if(++k>220)break;if(!busy(b,x,y,S)){b.style.transition='left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1)';b.style.left=Math.round(x)+'px';b.style.top=Math.round(y)+'px';b.style.bottom='auto';mine=1;setTimeout(()=>{b.style.transition=''},400);return}}}
+ const soon=d=>{clearTimeout(tm);tm=setTimeout(place,d||220)};
+ addEventListener('scroll',()=>soon(260),{passive:true,capture:true});addEventListener('resize',()=>{mine=0;home=null;soon(400)});
+ /* after the owner drags it, the new place is his */
+ addEventListener('pointerup',e=>{if(e.target&&e.target.closest&&e.target.closest('#brainbtn')){setTimeout(()=>{const b=document.getElementById('brainbtn');if(b&&!b.classList.contains('drag')){const r=b.getBoundingClientRect();home={x:r.left,y:r.top};mine=0;soon(120)}},60)}},true);
+ const mo=new MutationObserver(()=>soon());const hook=()=>{for(const id of ['view','drawer','modal']){const e=document.getElementById(id);if(e&&!e._bf){e._bf=1;mo.observe(e,{attributes:id!='view',attributeFilter:['class'],childList:true})}}};
+ setInterval(()=>{hook();if(!document.getElementById('brainbtn'))return;const b=document.getElementById('brainbtn');if(b&&!b._bf){b._bf=1;home=null;mine=0;soon(600)}},1500);window.__ballFree={place,busy:(L,T)=>{const b=document.getElementById('brainbtn');return b?busy(b,L,T,b.offsetWidth||60):null}}})();
+/*BALLFREE-END*/
 /* dashboard */
 const logCls=a=>{a=String(a||'');return /^دخول/.test(a)?'lg-in':/^خروج/.test(a)?'lg-out':/حجز جديد|حجز لوكيشن جديد/.test(a)?'lg-new':/دفعة|إيراد|استلام/.test(a)?'lg-pay':/مصروف|صرف|مشتريات|سحب|شحن/.test(a)?'lg-out2':/حذف|إلغاء|رفض/.test(a)?'lg-del':/تعديل|طلب/.test(a)?'lg-edit':'lg-oth'};
 var LOGS0;function logSince(){return LOGS0||(LOGS0=new Date(Date.now()-60*864e5).toISOString())}function logAll(){return (S.logs||[]).concat(S.logOld||[])}async function logOlder(){if(!db||S.logEnd)return;const old=S.logOld||(S.logOld=[]),before=old.length?String(old[old.length-1].t):logSince();try{const q=await db.collection('log').where('t','<',before).orderBy('t','desc').limit(200).get();q.docs.forEach(d=>{const v=d.data();if(v)old.push(v)});if(q.size<200)S.logEnd=true}catch(e){toast('مقدرتش أجيب العمليات الأقدم دلوقتي، جرّب تاني',true)}}

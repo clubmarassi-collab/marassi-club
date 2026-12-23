@@ -23,6 +23,23 @@ test('owner only, screen only, paper fenced off, motion stops with Reduce Motion
     assert.ok(/html\.jvx|^\s*#view \.jvg|^\s*#view \.jvps|^\s*#view \.jvga/.test(r.trim()) || /\.jvga|\.jvgs|\.jvps|\.jvnx/.test(r), 'owner-only selector: ' + r.trim());
   for (const r of css.match(/[^{}]*(?:\.card|table\.tb)[^{}]*\{/g)) assert.ok(r.includes(':not(#pr *)') || /#brain|\.jvga/.test(r), 'paper fenced: ' + r);
   const anim = css.slice(css.indexOf('prefers-reduced-motion:no-preference'));
-  assert.ok(/html\.jvx:not\(\.mlite\) #view \.jvck:after\{animation/.test(anim) && /html\.jvx:not\(\.mlite\) #view \.jvga \.o\{animation/.test(anim));
+  assert.ok(/html\.jvx:not\(\.mlite\) #view \.jvck:after\{animation/.test(anim) && /html\.jvx:not\(\.mlite\) #view \.jvga:before\{animation/.test(anim));
   assert.ok(!/animation:/.test(css.slice(0, css.indexOf('prefers-reduced-motion:no-preference'))), 'no motion outside the guarded block');
+});
+
+test('the moving look sleeps after 90 s with nobody at the screen, never while the Brain talks, and the clock keeps ticking', () => {
+  const c = HTML.slice(HTML.indexOf('/*JV1 '), HTML.indexOf('/*JV1-END*/'));
+  assert.ok(c.includes('IDLE=90000') && /function frame\(t\)\{if\(document\.hidden\|\|\(performance\.now\(\)-act>\(window\.__jvIdleMs\|\|IDLE\)&&!talking\(\)\)\)\{pt=0;if\(!slp\)\{slp=1;document\.documentElement\.classList\.add\('jvidle'\)\}return\}requestAnimationFrame\(frame\)/.test(c), 'stops asking for frames while asleep');
+  for (const k of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']) assert.ok(c.includes(`'${k}'`), 'wakes on ' + k);
+  assert.ok(/listen\|think\|talk/.test(c.slice(c.indexOf('talking='))));
+  assert.ok(/setInterval\(\(\)=>\{if\(!slp\)return;const k=document\.getElementById\('jvclk'\)/.test(c), 'clock still ticks while asleep');
+  const css = HTML.slice(HTML.indexOf('<style id="jv4">'), HTML.indexOf('</style>', HTML.indexOf('<style id="jv4">')));
+  assert.ok(/html\.jvx\.jvidle :is\([^)]*\)\{animation-play-state:paused!important\}/.test(css), 'decorative CSS turns pause too (owner look only)');
+});
+test('the ball moves off buttons and figures without touching the place the owner saved, and saves nothing', () => {
+  const c = HTML.slice(HTML.indexOf('/*BALLFREE'), HTML.indexOf('/*BALLFREE-END*/')).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(c.length > 500);
+  assert.ok(!/localStorage|sessionStorage|\bput\(|\bsv\(|dbw\(|\.set\(\{|delete /.test(c), 'no saving of any kind');
+  assert.ok(/elementsFromPoint/.test(c) && /#drawer\.on,#modal\.on/.test(c), 'reads what is under the ball; under an open window only that window counts');
+  assert.ok(!/requestAnimationFrame|setInterval\(place/.test(c), 'no loop: it checks only when something changes');
 });
