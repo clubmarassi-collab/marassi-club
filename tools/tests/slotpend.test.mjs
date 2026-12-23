@@ -4,14 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-const i = html.indexOf('/* 2026-12-13 slotPend:'), j = html.indexOf('\nsetInterval(()=>{try{slotPendTick()', i);
+const i = html.indexOf('/*LATENO1 '), j = html.indexOf('\nsetInterval(()=>{try{slotPendTick()', i);
 const blk = html.slice(i, j);
 function mk(B, claim) {
   const logs = [], puts = [];
   const env = { B, db: {}, window: {}, dvAlert: async () => {}, OFF: () => false, navigator: { onLine: true }, clean: (o) => JSON.parse(JSON.stringify(o)),
     slotKey: (x) => (x.hall || 'm') + '_' + x.date + '_' + (x.per == 'd' ? 'd' : 'e'),
     slotClaim: async (db, b) => claim(b), HALLS: { m: { n: 'M' }, l: { n: 'L' } }, perN: (p) => (p == 'd' ? 'نهاري' : 'مسائي'),
-    put: async (b) => { puts.push(b); const k = B.findIndex((x) => x.id == b.id); B[k] = b; }, lg: (a) => logs.push(a) };
+    put: async (b) => { puts.push(b); const k = B.findIndex((x) => x.id == b.id); B[k] = b; }, lg: (a) => logs.push(a), rcNo: (k, n) => k + n, nextNo: async () => 1 };
   const f = new Function(...Object.keys(env), blk + '\nreturn slotPendTick;')(...Object.values(env));
   return { f, logs, puts };
 }
