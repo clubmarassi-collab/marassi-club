@@ -6,6 +6,7 @@ import { chromium, webkit, devices } from 'playwright';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, appendFileSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
+import { execSync } from 'node:child_process';
 
 const arg = process.argv[2] || '.';
 const maxMs = +(process.argv[process.argv.indexOf('--max-ms') + 1] || 0) || 20000;
@@ -44,6 +45,13 @@ async function one(name, engine, ctxOpt, url) {
 }
 
 const isUrl = /^https?:\/\//.test(arg);
+// 2026-12-23: a stalled browser download left the checker without a browser. That says nothing about the page, yet a good update was undone twice.
+// Before shipping (a folder) no browser = stop. After shipping (the live address) the workflow has already matched the page to the build
+// that this same check opened on both devices, so no browser = a warning and the page stays.
+const noBrowser = async () => { for (const e of [chromium, webkit]) { try { await (await e.launch()).close() } catch (x) { return String(x && x.message || x).split('\n')[0].slice(0, 160) } } return '' };
+let nb = await noBrowser();
+if (nb && isUrl) { try { execSync('npx playwright install chromium webkit', { stdio: 'ignore', timeout: 150000 }) } catch (_) {} nb = await noBrowser() }
+if (nb) { console.log((isUrl ? '::warning::' : '::error::') + 'the open check has no browser to run with: ' + nb); process.exit(isUrl ? 0 : 1) }
 const s = isUrl ? null : await serve(arg);
 const url = isUrl ? arg : s.url;
 const res = [];
