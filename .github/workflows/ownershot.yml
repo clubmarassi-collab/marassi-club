@@ -1,0 +1,31 @@
+name: Owner screen pictures
+# Pictures of the owner's screens with SAMPLE data (made-up names and money) at PC and iPhone width. Read-only, nothing deployed.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['index.html', 'tools/ownershot/**', '.github/workflows/ownershot.yml']
+permissions:
+  contents: write
+concurrency: { group: ownershot-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  shot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Shots
+        working-directory: tools/ownershot
+        run: |
+          npm install --no-audit --no-fund >/dev/null
+          timeout 300 npx playwright install --with-deps chromium webkit >/dev/null || timeout 300 npx playwright install --with-deps chromium webkit >/dev/null
+          node shot.mjs ${GITHUB_SHA::7}
+      - name: Publish sample pictures to branch owner-shots-out (sample data only)
+        if: always()
+        run: |
+          mkdir -p /tmp/o && cp tools/ownershot/out/*.png /tmp/o/ || true
+          cd /tmp/o && git init -q -b owner-shots-out && git add . \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "owner sample shots ${GITHUB_SHA::7}" \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" owner-shots-out
