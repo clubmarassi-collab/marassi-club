@@ -3,7 +3,7 @@ name: PC app or browser check
 on:
   push:
     branches: [claude/hbcheck]
-    paths: ['tools/hbcheck/**', 'tools/wafail/**', '.github/workflows/hbcheck.yml']
+    paths: ['tools/hbcheck/**', 'tools/wafail/**', 'tools/cuscheck/**', '.github/workflows/hbcheck.yml']
 permissions:
   contents: read
 jobs:
@@ -18,8 +18,8 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - name: Check
-        working-directory: tools/wafail
+        working-directory: tools/cuscheck
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          node wafail.mjs > res.json
-          python3 -c "import json;d=json.load(open('res.json'));print('::notice title=wafail::'+json.dumps(d,ensure_ascii=False).replace('%','%25').replace('\n','%0A'))"
+          node cuscheck.mjs > res.txt
+          echo "ENC:$(cat res.txt)"
