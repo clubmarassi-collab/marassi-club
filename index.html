@@ -3504,7 +3504,11 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
   if(!busy(b,hx,hy,S)){if(mine){b.style.left=hx+'px';b.style.top=hy+'px';b.style.bottom='auto';mine=0}return}
   /* free spots: a grid over the screen, nearest to the owner's own place first */
   const C=[],st=Math.max(36,S*.75);for(let y=low;y>=8;y-=st)for(let x=4;x<=innerWidth-S-4;x+=st)C.push([x,y]);C.push([4,low],[innerWidth-S-4,low],[4,8],[innerWidth-S-4,8]);
-  C.sort((a,c)=>Math.hypot(a[0]-hx,a[1]-hy)-Math.hypot(c[0]-hx,c[1]-hy));let k=0;for(const [x,y] of C){if(++k>220)break;if(!busy(b,x,y,S)){b.style.transition='left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1)';b.style.left=Math.round(x)+'px';b.style.top=Math.round(y)+'px';b.style.bottom='auto';mine=1;setTimeout(()=>{b.style.transition=''},400);return}}}
+  C.sort((a,c)=>Math.hypot(a[0]-hx,a[1]-hy)-Math.hypot(c[0]-hx,c[1]-hy));let k=0;for(const [x,y] of C){if(++k>900)break;if(!busy(b,x,y,S)){b.style.transition='left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1)';b.style.left=Math.round(x)+'px';b.style.top=Math.round(y)+'px';b.style.bottom='auto';mine=1;setTimeout(()=>{b.style.transition=''},400);return}}
+  /* nothing free (a phone screen full of rows): tuck it half behind the edge, on the side and height where it covers least */
+  const cnt=(L,T)=>{let n=0;for(let j=0;j<5;j++){const y=T+4+(S-8)*j/4;for(const x of [Math.max(1,L+4),Math.min(innerWidth-1,L+S-4)])for(const e of document.elementsFromPoint(x,y))if(e!==b&&!b.contains(e)&&(e.matches(SEL)||txtAt(e,x,y))){n++;break}}return n};
+  let best=null;for(let y=low;y>=8;y-=st)for(const x of [-Math.round(S*.58),innerWidth-Math.round(S*.42)]){const n=cnt(x,y)+Math.abs(y-hy)/innerHeight;if(!best||n<best[2])best=[x,y,n]}
+  if(best){b.style.transition='left .35s,top .35s';b.style.left=best[0]+'px';b.style.top=Math.round(best[1])+'px';b.style.bottom='auto';mine=1;setTimeout(()=>{b.style.transition=''},400)}}
  const soon=d=>{clearTimeout(tm);tm=setTimeout(place,d||220)};
  addEventListener('scroll',()=>soon(260),{passive:true,capture:true});addEventListener('resize',()=>{mine=0;home=null;soon(400)});
  /* after the owner drags it, the new place is his */
