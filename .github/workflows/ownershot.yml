@@ -7,7 +7,9 @@ on:
     paths: ['index.html', 'tools/ownershot/**', '.github/workflows/ownershot.yml']
 permissions:
   contents: write
-concurrency: { group: ownershot-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: ownershot-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   shot:
     runs-on: ubuntu-24.04
