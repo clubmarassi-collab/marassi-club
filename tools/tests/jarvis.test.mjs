@@ -15,5 +15,19 @@ test('hero shows the figures it is given, the next wedding with hall and date, a
 test('no coming wedding: still draws', () => assert.ok(!run({ B: [], T: 0, Pd: 0, out: 0, pct: 0, K: 0, in30: [], mth: 0, pend: 0 }).includes('jvnx')));
 test('looks only: nothing saved from here, and the styles never reach paper', () => {
   assert.ok(!/\bput\(|\bsv\(|dbw\(|\.set\(\{|delete /.test(code));
-  const css = HTML.slice(HTML.indexOf('<style id="jv1">')); assert.match(css.slice(0, 400), /@media screen\{/); assert.ok(!css.slice(0, css.indexOf('</style>')).includes('#pr'));
+  const css = HTML.slice(HTML.indexOf('<style id="jv1">')); assert.match(css.slice(0, 400), /@media screen\{/); const pr = css.slice(0, css.indexOf('</style>')).match(/[^{}]*#pr\b[^{}]*\{[^}]*\}/g); assert.deepEqual(pr.map(x => x.trim()), ['html.jvx body #pr{color:#16130F}'], 'the only rule for paper keeps its own ink');
+});
+const j = HTML.indexOf('/*JV2 '), two = HTML.slice(j, HTML.indexOf('/*JV2-END*/', j));
+test('every screen: the owner only, and it can be switched off', () => {
+  const on = (owner, off, win) => new Function('S', 'localStorage', 'window', two.match(/const jvOn=.*/)[0] + '\nreturn jvOn()')({ owner }, { getItem: () => off }, win);
+  const W = { CSSScopeRule: 1 };
+  assert.equal(on(true, null, W), true); assert.equal(on(false, null, W), false); assert.equal(on(true, '0', W), false);
+  assert.equal(on(true, null, {}), false, 'a browser that cannot fence off the paper keeps the ivory look');
+  assert.ok(!/\bput\(|\bsv\(|dbw\(|\.set\(\{|delete /.test(two));
+});
+test('the re-coloured sheet leaves out paper and print rules, and is fenced off from paper', () => {
+  const f = new Function(two.slice(two.indexOf('const jvCol='), two.indexOf('function jvTheme')) + '\nreturn jvSheet')();
+  const o = f('.card{background:#FFFFFF;color:#16130F}#pr .x{color:#000}.prbar{background:#111}');
+  assert.ok(o.includes('.card{background:#0A1626;color:rgba(234,247,255,1)}'), o); assert.ok(!/#pr|prbar/.test(o));
+  assert.ok(two.includes("'@scope (html) to (#pr){'"));
 });
