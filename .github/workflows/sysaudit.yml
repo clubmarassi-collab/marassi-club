@@ -2,7 +2,7 @@ name: System audit snapshot
 # READ-ONLY: encrypted snapshot of the database + WhatsApp Worker state for a full system review (no data in clear).
 on:
   push:
-    branches: [claude/project-thread-r4c60p]
+    branches: [claude/project-thread-vu0h06]
     paths: ['tools/sysaudit/**', '.github/workflows/sysaudit.yml']
 permissions:
   contents: read
