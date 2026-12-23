@@ -18,14 +18,14 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v2
-      - name: Crane cost fix (one booking, backup first)
+      - name: Opening balance fix (backup first)
         working-directory: tools/sysaudit
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          F="booking-before-cranefix-$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S).json"
-          node cranefix.mjs backup "/tmp/$F"; gzip -9 "/tmp/$F"
+          F="cfg-before-openfix205-$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S).json"
+          node openfix.mjs backup "/tmp/$F"; gzip -9 "/tmp/$F"
           gcloud storage cp "/tmp/$F.gz" "gs://marassi-app-backups/manual/" --quiet
-          node cranefix.mjs apply
+          node openfix.mjs apply
       - name: Newest backup
         run: |
           F=$(gcloud storage ls "gs://marassi-app-backups/backups/marassi-firestore-*.json.gz" | sort | tail -1); echo "$F" | sed "s/.*marassi-firestore-//"
