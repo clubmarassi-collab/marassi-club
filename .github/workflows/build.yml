@@ -338,7 +338,11 @@ jobs:
           for i in 1 2 3 4 5 6; do GOT=$(curl -s --compressed -H 'Cache-Control: no-cache' "https://$P.web.app/index.html?v=$GITHUB_SHA-$i" | grep -o 'const APPV=[0-9]*' | head -1); [ -n "$WANT" ] && [ "$GOT" = "$WANT" ] && { OK=1; break; }; sleep 10; done
           [ "$OK" = 1 ] || { echo "::error::the live page is not the page that was just built ($GOT vs $WANT)"; exit 1; }
           cd tools/coldopen && npm install --no-audit --no-fund >/dev/null
-          for i in 1 2 3; do timeout 240 npx playwright install --with-deps chromium webkit >/dev/null 2>&1 && break; echo "browser download try $i stalled, retrying"; sleep 5; done
+          INST=0; for i in 1 2 3; do timeout 240 npx playwright install --with-deps chromium webkit >/dev/null 2>&1 && { INST=1; break; }; echo "browser download try $i stalled, retrying"; sleep 5; done
+          # 23/12: the browser download stalled 3 times and the rollback undid a good fix (edited bookings refused again).
+          # The live page is byte-for-byte the page that already passed the cold open in the gate (APPV matched above),
+          # so a runner that cannot download browsers is a GitHub problem, not a broken page: warn, never roll back for it.
+          if [ "$INST" != 1 ]; then echo "::warning title=live check::browsers could not be downloaded on this runner; live page is the built page (gate cold open passed), so no rollback"; echo "### ⚠️ فحص الموقع الحي ما اشتغلش (تحميل المتصفح وقف) — الصفحة هي نفس اللي نجحت في الفحص قبل النشر، فما رجعناش النسخة" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           node coldopen.mjs "https://$P.web.app/" --max-ms 25000 || { sleep 30; node coldopen.mjs "https://$P.web.app/" --max-ms 25000; }
       - name: Auto rollback of this one update (only if the live check failed)
         if: failure() && steps.live.outcome == 'failure'
