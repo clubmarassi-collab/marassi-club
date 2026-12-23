@@ -79,7 +79,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .top .when{color:var(--mute);font-size:14px}
 .top .grow{flex:1}
 .top .mbrand{display:none}
-.page{padding:36px 40px 72px;width:100%;max-width:1380px;animation:fade .28s ease}
+.page{padding:36px 40px 72px;width:100%;max-width:1380px}/* no fade here: it ran a second time when «enter» was taken off, so every screen blinked empty about a second after opening */
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .ph{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:28px}
 .ph h1{font:500 40px/1.05 var(--serif);margin:0;letter-spacing:-.005em;text-wrap:balance}
@@ -3087,7 +3087,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
  const b=B.find(x=>x.id==a.dataset.id);if(!b)return;try{closeModal(false)}catch(_){}
  if(k=='rq'){rqModal(b,+a.dataset.r);return}if(k=='erq'){erqModal(b,(b.erq||[]).find(q=>q.id==a.dataset.r));return}
  openBooking(b.id,S.open===b.id);const d=document.querySelector('#drawer .dbody');if(d)d.scrollTop=0},true);
-try{document.head.insertAdjacentHTML('beforeend','<style>#apvbar{position:sticky;z-index:19;display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;width:100%;box-sizing:border-box;margin:0;padding:9px 16px;border:0;border-bottom:1px solid #E2B93B;background:#FFF1C2;color:#3A2A00;font:inherit;font-size:14px;line-height:1.5;text-align:right;cursor:pointer}#apvbar span{flex:1;min-width:0;font-size:13px}#apvbar i{font-style:normal;font-weight:700;background:#3A2A00;color:#FFF1C2;border-radius:99px;padding:3px 14px}.apvf{flex:none;border-top:1px solid #E2B93B;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 16px;background:#FFF1C2;color:#3A2A00;font-size:14px;box-sizing:border-box}@media (max-width:760px){body:has(#modal.on) #brainbtn,body:has(#drawer.on) #brainbtn{display:none}/* the round button sat on top of the buttons of an open window */#apvbar span{order:3;flex:1 0 100%}#apvbar b{flex:1}}@media print{#apvbar{display:none!important}}</style>')}catch(_){}
+try{document.head.insertAdjacentHTML('beforeend','<style>#apvbar{position:sticky;z-index:19;display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;width:100%;box-sizing:border-box;margin:0;padding:9px 16px;border:0;border-bottom:1px solid #E2B93B;background:#FFF1C2;color:#3A2A00;font:inherit;font-size:14px;line-height:1.5;text-align:right;cursor:pointer}#apvbar span{flex:1;min-width:0;font-size:13px}#apvbar i{font-style:normal;font-weight:700;background:#3A2A00;color:#FFF1C2;border-radius:99px;padding:3px 14px}.apvf{flex:none;border-top:1px solid #E2B93B;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 16px;background:#FFF1C2;color:#3A2A00;font-size:14px;box-sizing:border-box}@media (max-width:760px){body:has(#modal.on) #brainbtn,body:has(#drawer.on) #brainbtn{top:calc(14px + env(safe-area-inset-top))!important;left:calc(50% - 22px)!important;bottom:auto!important;width:44px;height:44px}/* over an open window the ball moves to the top middle: always there (owner 23/12), never on the buttons of that window; it goes back to its own place on closing */#apvbar span{order:3;flex:1 0 100%}#apvbar b{flex:1}}@media print{#apvbar{display:none!important}}</style>')}catch(_){}
 /*APVB1-END*/
 /* owner's phone: the Claude iPhone app wipes localStorage, so a trusted phone is also remembered in the DB by a hash of its device traits (phones/tablets only — never desktops) */
 function isMob(){const u=navigator.userAgent||'';return /iPhone|iPad|Android/i.test(u)||(navigator.maxTouchPoints>1&&/Macintosh/.test(u))}
@@ -8202,7 +8202,7 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 /* the owner asked for motion: with «reduce motion» on, the slow turning stays and only pulses, flashes and sweeps stop */
 @media (prefers-reduced-motion:reduce){#brain .nx-core .orb,#brain .nx-radar .p:before,#brain .nx-radar .rg,#brain .nx-kpi:after,#brain .nx-days i,#brain .nx-occ .scan:after,#brain .nx-mic:before,#brain .nx-mic:after,#brain .nx-mic .mq-g,#brain .nx-bg:after,#brain .nx-pl .shine,#brainbtn,#brainbtn .p{animation:none!important}}
 @media (max-width:980px){#brain .nx-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#brain .nx-card,#brain .nx-card.t,#brain .nx-card.e{grid-column:span 12}}
-@media (max-width:700px){#brain .nx-wrap{padding:10px 12px 90px}#brain .nx-hero{grid-template-columns:1fr;gap:6px}#brain .nx-core{width:300px;height:300px}
+#brain .nx-q{scroll-margin-top:110px}@media (max-width:700px){#brain .nx-chat{max-height:none;overflow:visible}#brain .nx-wrap{padding:10px 12px 90px}#brain .nx-hero{grid-template-columns:1fr;gap:6px}#brain .nx-core{width:300px;height:300px}
  #brain .nx-h1{font-size:21px;text-align:center}#brain .nx-hi p{text-align:center;font-size:14px}#brain .nx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#brain .nx-kpi b{font-size:20px}#brain .nx-brand b{font-size:15px}
  #brain .nx-ask input{font-size:16px}#brain .nx-send{padding:0 14px}#brain .nx-mic{width:50px;height:50px}#brain .nx-days i{height:20px}#brain .nx-st{grid-template-columns:1fr}#brain .nx-st .tag{writing-mode:initial;transform:none;grid-row:auto;border:0;padding:0}#brain .nx-st .e{grid-row:auto;text-align:right;max-width:none}#brain .nx-st .bt{grid-column:auto}}
 #brainbtn{position:fixed;left:16px;bottom:16px;z-index:9996;width:60px;height:60px;border-radius:50%;border:0;padding:0;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;isolation:isolate;background:radial-gradient(circle at 35% 30%,#fff 0,#BFFBFF 7%,#43F3FF 26%,#1B5BFF 58%,#160A3A 86%);box-shadow:0 0 0 2px rgba(67,243,255,.45),0 0 26px rgba(67,243,255,.55),0 0 60px rgba(155,107,255,.35);animation:nxbb 3.6s ease-in-out infinite;transition:box-shadow .2s}
@@ -8212,6 +8212,7 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 #brainbtn .p{position:absolute;inset:-4px;border-radius:50%;border:1.5px solid rgba(67,243,255,.6);animation:nxping 2.6s ease-out infinite}
 #brainbtn.drag{cursor:grabbing;animation:none;transform:scale(1.12);box-shadow:0 0 0 2px #F4C46B,0 0 40px rgba(244,196,107,.7)}
 @keyframes nxbb{50%{transform:scale(1.06)}}
+@media (max-width:760px){#brainbtn{bottom:calc(92px + env(safe-area-inset-bottom))}}
 #brainbtn.has:before{content:"";position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#FF4D7D;box-shadow:0 0 10px #FF4D7D;border:2px solid #02040A}
 @media print{#brain,#brainbtn{display:none!important}}`;
 function css(){if(document.getElementById('bzcss'))return;const s=document.createElement('style');s.id='bzcss';s.textContent=CSS;document.head.appendChild(s)}
@@ -8297,9 +8298,11 @@ function paint(){let el=document.getElementById('brain');if(!own()||!BR.open){if
   +'<div class="nx-sugg">'+(k?suggest(k).map(q=>'<button type="button" data-brq="'+esc(q)+'">'+esc(q)+'</button>').join(''):'')+'</div><div id="bzlog" class="nx-chat"></div></div></div>';
  let body='';try{body=k?dash():'<div class="nx-note">البيانات لسه بتحمّل…</div>'}catch(e){body='<div class="nx-note">مقدرتش أحسب اللوحة: '+esc(String(e&&e.message||e).slice(0,120))+'</div>'}
  const sc=el.scrollTop;el.innerHTML='<div class="nx-bg"></div><div class="nx-wrap">'+top+hero+'<div id="nxdash">'+body+'</div></div><aside id="nxdr" class="nx-dr" aria-label="التفاصيل"></aside>';el.scrollTop=sc;BR.sig=sig();paintChat();drawer();ioObs()}
+/* on the phone the answer is written under the ball and the suggestions, below the visible screen: bring the last question up so the answer is seen (23/12) */
+function showChat(){const f=()=>{const l=document.querySelectorAll('#bzlog .nx-q'),e=l[l.length-1];if(e)e.scrollIntoView({block:'start'})};f();setTimeout(f,450)}
 function repaint(){if(!BR.open)return;const d=document.getElementById('nxdash');if(!d)return paint();try{d.innerHTML=dash();BR.sig=sig();ioObs()}catch(_){}}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#brain [data-br],#brain [data-brop],#brain [data-brgo],#brain [data-brq],#brain [data-brd],#brain [data-brgoto],#brain [data-brsv],#brainbtn');if(!a||!own())return;e.preventDefault();e.stopPropagation();
- if(a.dataset.brq){const i=document.querySelector('#brf input[name=q]');BR.dr='';drawer();qa(a.dataset.brq);const c=document.getElementById('bzlog');if(c)c.scrollIntoView({behavior:'smooth',block:'center'});return}
+ if(a.dataset.brq){const i=document.querySelector('#brf input[name=q]');BR.dr='';drawer();qa(a.dataset.brq);showChat();return}
  if(a.dataset.brd){BR.dr=a.dataset.brd;drawer();return}
  if(a.dataset.brgo!=null){doChange(BR.pend[+a.dataset.brgo]);return}
  if(a.dataset.brgoto){BR.open=false;BR.dr='';paint();try{go(a.dataset.brgoto)}catch(_){}return}
@@ -8314,16 +8317,18 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
  if(k=='research'){BR.res={busy:true};repaint();aiResearch().then(r=>{BR.res=r.err?{err:r.err}:{rows:r.rows,src:r.src};repaint()});return}
  if(k=='call'){if(V.ctx&&BR.call){recStop(true);return}BR.call=!BR.call;if(BR.call){aiLoad();if(AI.k&&!(V.st&&V.st.active)&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(()=>{try{return localStorage.getItem('mcMicPath')!='sr'}catch(_){return true}})()){try{V.gum=navigator.mediaDevices.getUserMedia({audio:true});V.gum.catch(()=>{})}catch(_){V.gum=null}}unlock();core('listen');hint('بجهّز المايك…');vDiag('tap',AI.k?'key':'nokey');listen()}else stopVoice();return}},true);
 document.addEventListener('submit',async e=>{const f=e.target;if(!f||!['brf','brm','brk'].includes(f.id)||!own())return;e.preventDefault();e.stopPropagation();const fd=new FormData(f);
- if(f.id=='brf'){const q=String(fd.get('q')||'');f.reset();qa(q);return}
+ if(f.id=='brf'){const q=String(fd.get('q')||'');f.reset();if(!q.trim())return;const i=f.querySelector('input[name=q]');if(i&&innerWidth<=760)i.blur();/* closes the phone keyboard */qa(q);showChat();return}
  if(f.id=='brk'){const v=fd.get('k');BR.keyMsg='بجرّب المفتاح مع جوجل…';BR.keyBad=false;repaint();const sc=()=>{const c=document.getElementById('nxkey');if(c)c.scrollIntoView({block:'center'})};sc();try{await aiSaveKey(v);BR.keyEdit=false;BR.keyMsg='';toast('✓ التفكير الكامل اتفعّل');paint()}catch(err){BR.keyMsg=String(err&&err.message||err);BR.keyBad=true;toast(BR.keyMsg,true);repaint();sc()}return}
  const n=String(fd.get('n')||'').trim();if(!n)return;CFG.mkh=(Array.isArray(CFG.mkh)?CFG.mkh:[]).concat([{n,a:String(fd.get('a')||'').trim(),p:+fd.get('p')||0,s:String(fd.get('s')||'').trim(),d:today()}]);try{await sv('cfg',CFG)}catch(_){}toast('القاعة اتسجلت');repaint()},true);
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&BR.open&&own()){if(BR.dr){BR.dr='';drawer()}else{BR.open=false;paint()}}});
 /* the floating brain button: the owner can drag it anywhere (finger or mouse); the spot is kept on this device. A tap opens the brain, a drag doesn't. */
-function bpos(b){try{const p=JSON.parse(localStorage.getItem('mcBrainPos')||'null');if(!p||!isFinite(p.x)||!isFinite(p.y))return;const W=innerWidth-60,H=innerHeight-60;b.style.left=Math.round(Math.max(4,Math.min(W-4,p.x*W)))+'px';b.style.top=Math.round(Math.max(4,Math.min(H-4,p.y*H)))+'px';b.style.bottom='auto'}catch(_){}}
+/* lowest place allowed: above the phone's bottom bar, so the ball never covers «المزيد» (23/12) */
+function bLow(){let h=innerHeight-64;try{const t=document.getElementById('tabbar'),r=t&&t.getBoundingClientRect();if(r&&r.height&&r.top>innerHeight/2)h=Math.min(h,r.top-76)}catch(_){}return h}
+function bpos(b){try{const p=JSON.parse(localStorage.getItem('mcBrainPos')||'null');if(!p||!isFinite(p.x)||!isFinite(p.y))return;const W=innerWidth-60,H=innerHeight-60;b.style.left=Math.round(Math.max(4,Math.min(W-4,p.x*W)))+'px';b.style.top=Math.round(Math.max(4,Math.min(bLow(),p.y*H)))+'px';b.style.bottom='auto'}catch(_){}}
 function bdrag(b){let st=null;
  b.addEventListener('pointerdown',e=>{if(e.button>0)return;const r=b.getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,mv:false,id:e.pointerId}});
  b.addEventListener('pointermove',e=>{if(!st||e.pointerId!=st.id)return;if(!st.mv){if(Math.hypot(e.clientX-st.x,e.clientY-st.y)<8)return;st.mv=true;b.classList.add('drag');try{b.setPointerCapture(e.pointerId)}catch(_){}}
-  e.preventDefault();const W=innerWidth-60,H=innerHeight-60;b.style.left=Math.max(4,Math.min(W-4,e.clientX-st.ox))+'px';b.style.top=Math.max(4,Math.min(H-4,e.clientY-st.oy))+'px';b.style.bottom='auto'});
+  e.preventDefault();const W=innerWidth-60;b.style.left=Math.max(4,Math.min(W-4,e.clientX-st.ox))+'px';b.style.top=Math.max(4,Math.min(bLow(),e.clientY-st.oy))+'px';b.style.bottom='auto'});
  const end=e=>{if(!st||e.pointerId!=st.id)return;const mv=st.mv;st=null;b.classList.remove('drag');if(!mv)return;BR.noTap=Date.now()+300;
   try{const r=b.getBoundingClientRect(),W=Math.max(1,innerWidth-60),H=Math.max(1,innerHeight-60);localStorage.setItem('mcBrainPos',JSON.stringify({x:r.left/W,y:r.top/H}))}catch(_){}};
  b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
