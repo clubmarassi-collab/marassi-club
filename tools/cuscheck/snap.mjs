@@ -44,3 +44,4 @@ const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.
 console.log([ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
 // 2026-12-23T22:46:40
 // 2026-12-23T23:14:28
+// 2026-12-23T23:19:34
