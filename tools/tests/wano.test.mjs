@@ -17,9 +17,7 @@ test('a number known to have no WhatsApp is skipped; the bride\'s number is neve
   assert.equal(f({ gp: '01011111145', wano: '01222222233' }), '01011111145');
   assert.equal(mk()({ bp: '01033333344' }), '');
 });
-test('the official path says so in the bell when there is no number, and resends after a number change', () => {
+test('the official path says so in the bell when there is no number', () => {
   const t = HTML.slice(HTML.indexOf('async function awApiTick()'), HTML.indexOf('async function awTick()'));
   assert.ok(/waApiLive\(\)&&!j\.prev&&!j\.ph&&!NTF\['awno\|'\+b\.id\]/.test(t));
-  assert.ok(/f&&f\.ph&&f\.ph!==j\.ph\)\{delete NTF\['apif\|'/.test(t));
-  assert.ok(/if\(f&&!f\.ph\)\{f\.ph=j\.ph/.test(t));
 });

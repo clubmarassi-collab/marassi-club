@@ -6817,7 +6817,7 @@ async function ntApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
  return false}
 async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SMBUSY)||!waApiOn()||(NTF&&NTF.sendOff)||(typeof OFF=='function'&&OFF())||!B.length||!window.html2canvas)return;
  AWAPIBUSY=true;AWBUSY=true;try{
-  for(const j of awJobs()){const b=j.b;/*WANO1: no usable number on the official path = say so in the bell (the desktop path that used to say it is off)*/if(waApiLive()&&!j.prev&&!j.ph&&!NTF['awno|'+b.id]){NTF['awno|'+b.id]={ts:new Date().toISOString(),api:1};try{await sv('ntf',NTF)}catch(_){}}if(j.ph){const f=NTF['apif|'+awIdem(b,j)];if(f&&f.ph&&f.ph!==j.ph){delete NTF['apif|'+awIdem(b,j)];try{await sv('ntf',NTF)}catch(_){}awDiag('api.newnum',b.no)}}/*WANO1: a message given up on one number goes again once staff put a different number*/if(!awApiWants(b,j))continue;const id=awIdem(b,j);
+  for(const j of awJobs()){const b=j.b;/*WANO1: no usable number on the official path = say so in the bell (the desktop path that used to say it is off)*/if(waApiLive()&&!j.prev&&!j.ph&&!NTF['awno|'+b.id]){NTF['awno|'+b.id]={ts:new Date().toISOString(),api:1};try{await sv('ntf',NTF)}catch(_){}}if(!awApiWants(b,j))continue;const id=awIdem(b,j);
    /* old contract: if the official number already has anything waiting for this booking, wait (no overlap, no double) */
    if(j.q=='old1'){const r=await waApiCall('/status?prefix='+encodeURIComponent('aw|'+String(b.id).replace(/[^\w.\-]/g,'')+'|'));if(!r.ok)continue;if((r.messages||[]).some(m=>m&&m.status=='queued'&&!String(m.idem||'').startsWith(id+'|'))){awDiag('old1.wait',b.no);continue}}
    const heavy=await awApiJob(id,id,SAVEDB[b.id],async()=>{const parts=awParts(b,j);if(!parts.length)return 'retry';
@@ -6825,7 +6825,6 @@ async function awApiTick(){if(AWAPIBUSY||AWBUSY||(typeof SMBUSY!='undefined'&&SM
      const am=j.needC&&j.am&&j.am.length?ntAmdBody(b,j):null;
      return imgs&&imgs.length?await waApiPost({idem:id,to:j.ph,kind:j.needC?'contract':'receipt',ref:b.no||b.id,name:am?WAAPI_TPL.amended:j.needC?WAAPI_TPL.contract:WAAPI_TPL.receipt,body:am||(j.needC?[String(b.no||'')]:null),imgs,src:obxSrcB(b,j,parts)}):'retry'},
     async()=>{await awMarkNtf(b,j);awLog(b,j,'(من رقم الواتساب الرسمي)',id)},{b,j});
-   {const f=NTF['apif|'+id];if(f&&!f.ph){f.ph=j.ph;try{await sv('ntf',NTF)}catch(_){}}}/*WANO1: remember which number was given up on*/
    if(heavy)return}
   if(await supApiTick())return
   if(await ntApiTick())return
