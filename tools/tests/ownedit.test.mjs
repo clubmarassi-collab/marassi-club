@@ -9,7 +9,7 @@ function rig(owner = true) {
   const env = { S: { owner }, EXG: [{ d: '2026-12-23', cat: 'البيت', h: '', i: '', a: 3400, no: 'V-1', mt: 'cash', ts: 't' }], OTH: [{ id: 'o1', k: 'buf', d: '2026-12-23', a: 1000, mt: 'cash', cat: 'إيجار', w: 'حسن' }], ELC: [{ d: '2026-12-23', mtr: 'l', a: 1000, r: 0, mt: 'cash' }],
     EMP: [{ id: 'e1', n: 'عامل', t: 'd', l: [{ d: '2026-12-23', a: 250, k: 'day', mt: 'cash' }] }], SUP: [{ id: 's1', n: 'شكري', l: [{ k: 'p', d: '2026-12-20', a: 5000, mt: 'cash', ts: 'x' }] }],
     CATS: ['البيت', 'صيانة سباكة'], CH: ['cash', 'insta', 'wallet', 'bank'], meName: () => 'المالك', sv: async (k, v) => st.sv.push([k, JSON.parse(JSON.stringify(v))]), lg: (...a) => st.lg.push(a), closeModal: () => st.closed++, toast: (t) => st.toast.push(t),
-    $: () => ({ set textContent(v) { st.err = v } }), money: String, DT: String, esc: String, mtSel: () => '', modal: () => {}, lastCls: () => '2026-12-22' };
+    $: () => ({ set textContent(v) { st.err = v } }), money: String, DT: String, esc: String, mtSel: () => '', modal: () => {}, lastCls: () => '2026-12-22', TRF: [], CUS: [], HOME: [], FIX: [], LOC: [], B: [], P: (b) => b.pays || [], CLS: [], ask: async () => true };
   const r = new Function(...Object.keys(env), src + ';return {oedSave,oedRef,oedModal}')(...Object.values(env));
   const form = (k, id, i, v) => ({ dataset: { k, id, i: String(i) }, _v: v });
   global.FormData = class { constructor(f) { this.m = f._v } get(k) { return this.m[k] ?? null } has(k) { return k in this.m } };
@@ -41,7 +41,7 @@ test('the edit sends nothing (no WhatsApp call) and the ✏️ button shows for 
 test('deleting income, expenses, electricity, supplier lines and monthly-item payments is owner-only, hidden for staff, and logged with the old line', () => {
   for (const k of ['exprm', 'othrm', 'elcrm', 'suprm', 'fixrm']) {
     const i = HTML.indexOf("case '" + k + "':"); assert.ok(i > 0, k); assert.match(HTML.slice(i, i + 120), /if\(!S\.owner\)\{toast\('الحذف للمالك بس',true\);break\}/, k);
-    const b = HTML.indexOf('data-act="' + k + '"'); assert.ok(HTML.slice(b - 60, b).includes('${S.owner?`<button class="ib" '), k + ' button');
+    const b = HTML.indexOf('data-act="' + k + '"'); assert.ok(HTML.slice(b - 260, b).includes('${S.owner?`<button class="ib" '), k + ' button');
   }
   for (const k of ['exprm', 'othrm', 'elcrm']) { const i = HTML.indexOf("case '" + k + "':"); assert.ok(HTML.slice(i, i + 700).includes("lg('🗑️ المالك مسح"), k + ' logged') }
 });

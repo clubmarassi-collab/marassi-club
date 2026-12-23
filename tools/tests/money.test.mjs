@@ -21,18 +21,20 @@ const BKFIN = seg('const bkFin=b=>', '\n');
 const OED = seg('const OED_KN=', 'function expModal(q)');
 const OUTS = seg('function outsAll(upto){', '\nfunction insAll(upto)'), INS = seg('function insAll(upto){', '\nconst chTrf=');
 const CUS = seg('const cusHand=u=>', '\nconst drawerCash=') ;
+const HOMEF = seg('const chTrf=', '\nconst homeIn=');
 const OWNOUT = seg('const ownOut=u=>', ';\nconst chBal=') + ';';
-const CODE = [MERGE, FLUSH, DBW, BKFIN, BKC, OED, OUTS, INS, CUS, OWNOUT].join('\n');
-const NAMES = ['db', 'OBX', 'SRV', 'B', 'EXG', 'OTH', 'SUP', 'EMP', 'ELC', 'FIX', 'LOC', 'HOME', 'CUS', 'TRF', 'CFG', 'S', 'BKM', 'BKR', 'BKERR', 'window', 'navigator', 'clean', 'total', 'paid', 'P', 'tmo', 'obxSave', 'obxHeal', 'obxLate', 'obxRestTry', 'netBar', 'awDiag', 'diagPut', 'devKey', 'toast', 'paintShell', 'CATS', 'CH', 'meName', 'lg', 'closeModal', '$', 'money', 'DT', 'esc', 'mtSel', 'modal', 'CLS', 'mLbl', 'HALLS', 'refW', 'sv', 'refresh', 'setTimeout', 'setInterval', 'clearInterval', 'clearTimeout', 'Promise', 'Date'];
+const CODE = [MERGE, FLUSH, DBW, BKFIN, BKC, OED, OUTS, INS, HOMEF, CUS, OWNOUT].join('\n');
+const NAMES = ['db', 'OBX', 'SRV', 'B', 'EXG', 'OTH', 'SUP', 'EMP', 'ELC', 'FIX', 'LOC', 'HOME', 'CUS', 'TRF', 'CFG', 'S', 'BKM', 'BKR', 'BKERR', 'window', 'navigator', 'clean', 'total', 'paid', 'P', 'tmo', 'obxSave', 'obxHeal', 'obxLate', 'obxRestTry', 'netBar', 'awDiag', 'diagPut', 'devKey', 'toast', 'paintShell', 'CATS', 'CH', 'meName', 'lg', 'closeModal', '$', 'money', 'DT', 'esc', 'mtSel', 'modal', 'CLS', 'mLbl', 'HALLS', 'refW', 'sv', 'refresh', 'put', 'ask', 'PAYM', 'chBal', 'METERS', 'setTimeout', 'setInterval', 'clearInterval', 'clearTimeout', 'Promise', 'Date'];
 const P_ = (b) => b.pays || [];
 function device(name, owner = true, dbx = db) {
   const env = { db: dbx, OBX: [], SRV: {}, B: [], EXG: [], OTH: [], SUP: [], EMP: [], ELC: [], FIX: [], LOC: [], HOME: [], CUS: [], TRF: [], CFG: {}, S: { owner }, BKM: {}, BKR: {}, BKERR: '', window: {}, navigator: { onLine: true },
     clean: (o) => JSON.parse(JSON.stringify(o)), total: (b) => (b.free ? +b.freeAmt || 0 : 0), paid: (b) => P_(b).reduce((s, x) => s + (+x.a || 0), 0), P: P_, tmo: (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r({ code: 'timeout' }), ms || 15000))]),
     obxSave() {}, obxHeal() {}, obxLate() {}, obxRestTry: async () => false, netBar() {}, awDiag() {}, diagPut() {}, devKey: () => name, toast() {}, paintShell() {},
     CATS: ['البيت', 'صيانة سباكة', 'إكراميات'], CH: ['cash', 'insta', 'wallet', 'bank'], meName: () => (owner ? 'المالك' : 'نسمة'), lg() {}, closeModal() {}, $: () => ({ set textContent(v) {} }), money: String, DT: String, esc: String, mtSel: () => '', modal() {}, CLS: [{ d: '2026-12-21' }],
-    mLbl: String, HALLS: { m: { n: 'Marassi' }, l: { n: 'Lamour' } }, refW: String, sv: (k, v) => env._sv(k, v), refresh() {}, setTimeout, setInterval, clearInterval, clearTimeout, Promise, Date };
-  const f = new Function(...NAMES, CODE + '\nreturn {obxMerge,obxFlush,dbw,bkCommit,oedSave,insAll,outsAll,cusBal};')(...NAMES.map((k) => env[k]));
+    mLbl: String, HALLS: { m: { n: 'Marassi' }, l: { n: 'Lamour' } }, refW: String, sv: (k, v) => env._sv(k, v), refresh() {}, put: async () => {}, ask: async () => true, PAYM: { cash: 'كاش', insta: 'انستا', wallet: 'محفظة', bank: 'بنك' }, chBal: () => 0, METERS: {}, setTimeout, setInterval, clearInterval, clearTimeout, Promise, Date };
+  const f = new Function(...NAMES, CODE + '\nreturn {obxMerge,obxFlush,dbw,bkCommit,oedSave,oedPayRm,insAll,outsAll,cusBal,homeBal,chTrf};')(...NAMES.map((k) => env[k]));
   const sv = (k, v) => f.dbw('costs', k, { j: JSON.stringify(v) }); env._sv = sv;
+  env.CLS = [];
   const pull = async (k) => { const g = await db.doc('costs/' + k).get(); const v = g.exists ? g.data() : null; env.SRV['costs/' + k] = v ? JSON.parse(JSON.stringify(v)) : null; const L = v ? JSON.parse(v.j) : []; env[k.toUpperCase()].splice(0, Infinity, ...L); return L };
   const pullB = async (id) => { const g = await db.doc('bookings/' + id).get(); const v = g.data(); env.SRV['bookings/' + id] = JSON.parse(JSON.stringify(v)); const i = env.B.findIndex((x) => x.id == id); if (i >= 0) env.B[i] = { ...v, id }; else env.B.push({ ...v, id }); return v };
   return { env, ...f, sv, pull, pullB };
@@ -112,4 +114,36 @@ test('dropped connection on a list save: the save waits on the device, is not lo
   assert.equal((await serverList('exg')).length, 0); assert.equal(A.env.OBX.length, 1, 'still waiting on the device');
   down = false; A.env.OBX.forEach((o) => delete o.na); await settle(A);
   assert.deepEqual((await serverList('exg')).map((e) => e.id), ['e9']); assert.equal(A.env.OBX.length, 0);
+});
+
+const fform = (v, k, id = '', i = 0) => ({ dataset: { k, id, i: String(i) }, _v: v });
+test('owner edits a client payment (amount, re-date), then deletes another; paid and remaining follow on both devices; staff refused; nothing changes for staff', async () => {
+  await clear(); await db.doc('bookings/tbk1').set({ ...BK, pays: [{ d: '2026-12-01', a: 10000, mt: 'cash', no: 'R-90001' }, { d: '2026-12-20', a: 4000, mt: 'cash', no: 'R-90002' }] });
+  globalThis.FormData = class { constructor(f) { this.m = f._v } get(k) { return this.m[k] ?? null } has(k) { return k in this.m } };
+  const A = device('A'), St = device('S', false); await A.pullB('tbk1'); await St.pullB('tbk1');
+  const rem = (b) => 30000 - b.pays.reduce((s, x) => s + x.a, 0);
+  assert.equal(await St.oedSave(fform({ a: '1', d: '2026-12-20', mt: 'cash' }, 'pay', 'tbk1', 1)), false, 'staff refused');
+  let s = await A.pullB('tbk1'); assert.equal(rem(s), 16000);
+  assert.equal(await A.oedSave(fform({ a: '4500', d: '2026-12-21', mt: 'wallet' }, 'pay', 'tbk1', 1)), true);
+  s = await St.pullB('tbk1'); const p = s.pays.find((x) => x.no == 'R-90002');
+  assert.deepEqual([p.a, p.d, p.mt, p.hx[0].old.a, p.hx[0].u], [4500, '2026-12-21', 'wallet', 4000, 'المالك']); assert.equal(rem(s), 15500, 'the other device sees the new remaining');
+  assert.equal(s.pays.length, 2, 'no payment added or lost');
+  await A.pullB('tbk1'); await St.oedPayRm('tbk1', 0); s = await A.pullB('tbk1'); assert.equal(s.pays.length, 2, 'staff cannot delete');
+  await A.oedPayRm('tbk1', 0); s = await St.pullB('tbk1'); assert.deepEqual(s.pays.map((x) => x.no), ['R-90002']); assert.equal(rem(s), 25500);
+});
+test('owner edits cash handed to the accountant, a home-safe move and a transfer: accountant cash, home safe and channel balances follow', async () => {
+  await clear(); for (const k of ['exg', 'oth', 'cus', 'home', 'trf']) await db.doc('costs/' + k).set({ j: '[]' });
+  const A = device('A'); for (const k of ['exg', 'oth', 'cus', 'home', 'trf']) await A.pull(k);
+  A.env.CUS.push({ id: 'c1', d: '2026-12-23', k: 'in', a: 5000, ts: 't' }); await A.sv('cus', A.env.CUS);
+  A.env.HOME.push({ id: 'h1', d: '2026-12-23', k: 'in', a: 20000, mt: 'cash', ts: 't' }); await A.sv('home', A.env.HOME);
+  A.env.TRF.push({ id: 't1', d: '2026-12-23', from: 'cash', to: 'insta', a: 3000, ts: 't' }); await A.sv('trf', A.env.TRF); await settle(A);
+  for (const k of ['cus', 'home', 'trf']) await A.pull(k);
+  assert.equal(A.cusBal(), 5000); assert.equal(A.homeBal(), 20000); assert.equal(A.chTrf('insta'), 3000);
+  assert.equal(await A.oedSave(fform({ a: '4000', d: '2026-12-23', i: '' }, 'cus', 'c1')), true);
+  assert.equal(await A.oedSave(fform({ a: '25000', d: '2026-12-22', mt: 'cash', i: '' }, 'home', 'h1')), true);
+  assert.equal(await A.oedSave(fform({ a: '3500', d: '2026-12-23', from: 'cash', to: 'wallet', i: '' }, 'trf', 't1')), true); await settle(A);
+  for (const k of ['cus', 'home', 'trf']) await A.pull(k);
+  assert.equal(A.cusBal(), 4000); assert.equal(A.homeBal(), 25000); assert.equal(A.chTrf('insta'), 0); assert.equal(A.chTrf('wallet'), 3500); assert.equal(A.chTrf('cash'), -3500);
+  assert.equal(A.env.CUS[0].hx[0].old.a, 5000); assert.equal(A.env.TRF[0].hx[0].old.to, 'insta'); assert.ok(!('mt' in A.env.CUS[0]), 'no stray field');
+  assert.equal(await A.oedSave(fform({ a: '1', d: '2026-12-23', from: 'cash', to: 'cash' }, 'trf', 't1')), false, 'same channel refused');
 });
