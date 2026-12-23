@@ -3491,7 +3491,7 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
   When it stops on something, it slides to the nearest free spot; the place the owner dragged it to stays saved and it goes back there when that spot is free again.
   Checks only when something changes (screen, window, scroll end, size); nothing runs while the screen is still. Looks only. */
 (()=>{const SEL='button,a,input,select,textarea,label,summary,[role=button],[data-act],[data-open],[tabindex]:not([tabindex="-1"]),.jvr,.jvin,.tnum';let home=null,tm=0,mine=0;
- const ball=()=>{const b=document.getElementById('brainbtn');return b&&b.style.display!='none'&&b.offsetParent!==null&&!b.classList.contains('drag')?b:null};
+ const ball=()=>{const b=document.getElementById('brainbtn');return b&&b.style.display!='none'&&b.getClientRects().length&&getComputedStyle(b).visibility!='hidden'&&!b.classList.contains('drag')?b:null};
  const layer=()=>[...document.querySelectorAll('#drawer.on,#modal.on')].pop()||null;
  const txtAt=(e,x,y)=>{for(const n of e.childNodes){if(n.nodeType!=3||!n.data.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const q of r.getClientRects())if(x>=q.left-3&&x<=q.right+3&&y>=q.top-3&&y<=q.bottom+3)return true}return false};
  /* is there something to read or press under a 60px ball placed at (L,T)? the ball itself and big plain backgrounds don't count; under an open window only that window counts */
@@ -3509,7 +3509,7 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
  addEventListener('scroll',()=>soon(260),{passive:true,capture:true});addEventListener('resize',()=>{mine=0;home=null;soon(400)});
  /* after the owner drags it, the new place is his */
  addEventListener('pointerup',e=>{if(e.target&&e.target.closest&&e.target.closest('#brainbtn')){setTimeout(()=>{const b=document.getElementById('brainbtn');if(b&&!b.classList.contains('drag')){const r=b.getBoundingClientRect();home={x:r.left,y:r.top};mine=0;soon(120)}},60)}},true);
- const mo=new MutationObserver(()=>soon());const hook=()=>{for(const id of ['view','drawer','modal']){const e=document.getElementById(id);if(e&&!e._bf){e._bf=1;mo.observe(e,{attributes:id!='view',attributeFilter:['class'],childList:true})}}};
+ const mo=new MutationObserver(()=>soon());const hook=()=>{for(const id of ['view','drawer','modal']){const e=document.getElementById(id);if(e&&!e._bf){e._bf=1;mo.observe(e,id=='view'?{childList:true}:{attributes:true,attributeFilter:['class'],childList:true})}}};
  setInterval(()=>{hook();if(!document.getElementById('brainbtn'))return;const b=document.getElementById('brainbtn');if(b&&!b._bf){b._bf=1;home=null;mine=0;soon(600)}},1500);window.__ballFree={place,busy:(L,T)=>{const b=document.getElementById('brainbtn');return b?busy(b,L,T,b.offsetWidth||60):null}}})();
 /*BALLFREE-END*/
 /* dashboard */
