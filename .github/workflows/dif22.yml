@@ -21,5 +21,13 @@ jobs:
         working-directory: tools/dif22
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
+          if [ "$(cat mode.txt)" = merge ]; then
+            B=gs://marassi-app-backups/manual/bookings-before-merge0056-$(date +%s).json
+            node merge.mjs /tmp/bk.json
+            gcloud storage cp /tmp/bk.json "$B" >/dev/null 2>&1
+            gcloud storage ls "$B" >/dev/null 2>&1
+            echo backup-ok
+            node merge.mjs
+          fi
           node dump.mjs > res.txt
-          echo "BEGIN-SNAP"; fold -w 20000 res.txt; echo; echo "END-SNAP"
+          echo "BEGIN-SNAP"; head -1 res.txt | fold -w 20000; echo; echo "END-SNAP"
