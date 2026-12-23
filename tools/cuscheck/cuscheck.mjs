@@ -1,4 +1,4 @@
-// READ-ONLY (v5, with owner-pocket and today's list): breaks down «كاش مع المحاسبة» (cusBal) the same way the treasury screen computes it. Writes nothing.
+// READ-ONLY (v6, + office safe, home safe, entries since 23:00 Cairo; with owner-pocket and today's list): breaks down «كاش مع المحاسبة» (cusBal) the same way the treasury screen computes it. Writes nothing.
 // Public repo: output is encrypted (RSA-OAEP + AES-256-GCM) with pub.pem; only the holder of the private key can read it.
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -38,7 +38,11 @@ const byDay = {}; for (const x of cin) { byDay[x.d] = byDay[x.d] || { in: 0, out
 const days = Object.keys(byDay).sort().slice(-21).map((d) => ({ d, ...byDay[d], hand: sum(hand.filter((x) => x.d == d)), sweep: sum(sweep.filter((x) => x.d == d)), fs: sum(fs.filter((x) => x.d == d)) }));
 const dupNo = (() => { const m = {}; ins.forEach((x) => { if (x.no) (m[x.no] = m[x.no] || []).push(x.ref) }); return Object.entries(m).filter(([, v]) => v.length > 1) })();
 const T = '2026-12-23'; const today = { ins: ins.filter((x) => x.d == T || String(x.ts || '') >= T), outs: outs.filter((x) => x.d == T || String(x.ts || '') >= T), cus: CUS.filter((x) => x.d == T || String(x.ts || x.cts || '') >= T) };
-const out = { today, at: new Date().toISOString(), parts, lastSweep, synth, sweeps: sweep.slice(-15), pend, handIn: hand.slice(-15), sinceLastSweep: recent, days, dupReceiptNos: dupNo, cls: (L.cls || []).slice ? (L.cls || []).slice(-5) : L.cls };
+const sweepS = sum(sweep), handS = sum(hand), fsOnly = sum(cout.filter((x) => x.fs)), homeMvCash = HOME.filter((x) => (x.mt || 'cash') == 'cash').reduce((t, x) => t + (x.k == 'out' ? +x.a || 0 : -(+x.a || 0)), 0);
+const drawer = (+((CFG.open || {}).cash) || 0) + sweepS - handS + homeMvCash - fsOnly, homeBal = HOME.reduce((t, x) => t + (x.k == 'out' ? -(+x.a || 0) : +x.a || 0), 0);
+const since2 = '2026-12-23T21:00:00Z', late = { exg: EXG.filter((e) => String(e.ts || '') >= since2), elc: ELC.filter((e) => String(e.ts || '') >= since2 && +e.a > 0), oth: OTH.filter((e) => String(e.ts || '') >= since2), emp: EMP.flatMap((x) => (x.l || []).filter((e) => String(e.ts || '') >= since2).map((e) => ({ ...e, who: x.n }))), cus: CUS.filter((x) => String(x.ts || x.cts || '') >= since2 || x.d == '2026-12-23') };
+const safes = { drawer, homeBal, openCash: +((CFG.open || {}).cash) || 0, sweepS, handS, fsOnly, homeMvCash, homeLast: HOME.slice(-5), cusLast: CUS.slice(-5), pend: pend };
+const out = { late, safes, today, at: new Date().toISOString(), parts, lastSweep, synth, sweeps: sweep.slice(-15), pend, handIn: hand.slice(-15), sinceLastSweep: recent, days, dupReceiptNos: dupNo, cls: (L.cls || []).slice ? (L.cls || []).slice(-5) : L.cls };
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
 const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
