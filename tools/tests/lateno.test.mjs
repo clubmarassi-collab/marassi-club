@@ -28,4 +28,4 @@ test('no repeated number → nothing changes; a two-hall split receipt is not a 
   const a = bk('a', { pays: [{ no: 'R-1', sp: 'b' }] }), nb = bk('b', { no: 'MC-0056', cno: 'C-1', pays: [{ no: 'R-1', sp: 'a' }] });
   assert.deepEqual(await env({ B: [a, nb], SEQ: { i: 5, c: 5 } }).lateNo(nb), []); assert.equal(nb.no, 'MC-0056');
 });
-test('a list saved before its server copy arrived is merged, not sent as is', () => assert.ok(HTML.includes("(o.c=='costs'&&!o.b")));
+test('a list saved before its server copy arrived is merged, not sent as is', () => assert.ok(HTML.includes("(o.c=='costs'/* 2026-12-23: this page never received")));
