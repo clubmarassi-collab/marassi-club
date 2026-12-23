@@ -10,3 +10,7 @@ test('the 40 s note adds storage size, local data size and waiting saves, each w
   assert.match(b, /setTimeout\(async\(\)=>\{clearInterval\(iv\)/); assert.match(b, /navigator\.storage\.estimate\(\),new Promise\(r=>setTimeout\(\(\)=>r\(null\),5000\)\)/);
   assert.match(b, /o\.lsKB=/); assert.match(b, /o\.obxN=/); assert.match(b, /persA:window\.__mcPersA/); assert.match(b, /\},40000\)/);
 });
+test('main-thread blocks are timed from the first script, and a busy sample is taken at minute 4-5', () => {
+  assert.match(HTML, /new PerformanceObserver\(l => \{ for \(const e of l\.getEntries\(\)\) \{ if \(LT\.length < 400\)/);
+  assert.match(HTML, /diagPut\('busy_'\+String\(k\)/); assert.match(HTML, /\},240000\)\}catch\(_\)\{\}\}\)\(\);/);
+});
