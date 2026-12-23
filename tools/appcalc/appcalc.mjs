@@ -21,8 +21,9 @@ await new Promise((r) => srv.once('listening', r)); const base = 'http://127.0.0
 const br = await chromium.launch(); const ctx = await br.newContext();
 await ctx.route('**/*', (rt) => (rt.request().url().startsWith(base) ? rt.continue() : rt.abort()));
 await ctx.addInitScript((d) => { try { localStorage.setItem('mc2', d) } catch (_) {} Object.defineProperty(window, 'claude', { get() { return undefined }, set(_) {}, configurable: false }); window.print = () => {}; window.open = () => null }, JSON.stringify(mc2));
-const pg = await ctx.newPage(); let errs = 0; pg.on('pageerror', () => { errs++ });
-await pg.goto(base + '/index.html'); await pg.waitForFunction(() => typeof S != 'undefined' && S.ready, null, { timeout: 60000 });
+const pg = await ctx.newPage(); let errs = 0; const ERR = []; pg.on('pageerror', (e) => { errs++; if (ERR.length < 8) ERR.push(String(e && e.stack || e).slice(0, 300)) });
+await pg.goto(base + '/index.html');
+try { await pg.waitForFunction(() => typeof S != 'undefined' && S.ready, null, { timeout: 45000 }) } catch (_) { const st = await pg.evaluate(() => { try { return { S: typeof S != 'undefined' ? { ready: S.ready, mode: S.mode, authReady: S.authReady, owner: S.owner } : 'noS', claude: typeof window.claude, stage: window.__mcStage, hasB: typeof B != 'undefined' ? B.length : 'noB', title: document.title, body: document.body ? document.body.innerText.slice(0, 200) : '' } } catch (e) { return String(e) } }); encOut({ fatal: 'not ready', st, ERR }); process.exit(0) }
 await pg.evaluate((o) => { try { setList('oth', o) } catch (_) {} }, L.oth || []);
 const res = await pg.evaluate(() => {
   const R = { mode: S.mode, owner: !!S.owner, n: B.length };
