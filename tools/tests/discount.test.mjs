@@ -59,7 +59,7 @@ test('held contract: receipts still print on paper, nothing goes to WhatsApp, an
   assert.ok(!log.docs.some(d => d.wa === 'sent'));
   assert.match(log.toasts[0], /5800/);
   assert.match(log.toasts[0], /1000/);
-  assert.match(log.toasts[0], /الإيصال اتطبع/);
+  assert.match(log.toasts[0], /الإيصال بيتطبع/);
 });
 
 test('held contract with no payment: no empty print, still a clear message', () => {

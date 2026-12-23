@@ -17,7 +17,10 @@ def call(url, tok, method='GET'):
 
 def main(a):
     site, do = a[0], '--do' in a
-    exp = a[a.index('--expect') + 1] if '--expect' in a else ''
+    exp = a[a.index('--expect') + 1] if '--expect' in a and a.index('--expect') + 1 < len(a) else ''
+    if '--expect' in a and not exp.strip():
+        # 2026-12-23: an empty value used to switch the check off and roll back whatever was newest
+        sys.exit('STOP: --expect was given without a version (the live version could not be read) - nothing changed')
     cr, _ = google.auth.default(scopes=['https://www.googleapis.com/auth/firebase.hosting', 'https://www.googleapis.com/auth/cloud-platform'])
     cr.refresh(google.auth.transport.requests.Request())
     rel = call(API % site + '?pageSize=6', cr.token).get('releases', [])
