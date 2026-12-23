@@ -38,3 +38,8 @@ test('the brain ball is never hidden on the phone: it moves to the top over an o
 test('a question typed on the phone brings its answer into view (it is written below the visible screen)', () => {
   assert.match(HTML, /qa\(q\);showChat\(\);return\}/); assert.match(HTML, /qa\(a\.dataset\.brq\);showChat\(\);return\}/); assert.match(HTML, /function showChat\(\)\{[^}]*scrollIntoView/);
 });
+test('the ball stays above the phone bottom bar, also when it was saved or dragged lower', () => {
+  const a = HTML.indexOf('function bLow()'), src = HTML.slice(a, HTML.indexOf('function bdrag(', a)), b = { style: {} };
+  const go = (bar) => { new Function('b', 'innerHeight', 'innerWidth', 'document', 'localStorage', src + ';bpos(b)')(b, 664, 390, { getElementById: () => ({ getBoundingClientRect: () => bar }) }, { getItem: () => '{"x":0.05,"y":0.97}' }); return parseInt(b.style.top) };
+  assert.ok(go({ top: 588, height: 66 }) + 60 < 588); assert.equal(go({ top: 0, height: 0 }), Math.round(.97 * 604));
+});

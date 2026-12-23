@@ -8012,6 +8012,7 @@ position:fixed;inset:0;z-index:9997;overflow:auto;direction:rtl;color:var(--t);b
 #brainbtn .p{position:absolute;inset:-4px;border-radius:50%;border:1.5px solid rgba(67,243,255,.6);animation:nxping 2.6s ease-out infinite}
 #brainbtn.drag{cursor:grabbing;animation:none;transform:scale(1.12);box-shadow:0 0 0 2px #F4C46B,0 0 40px rgba(244,196,107,.7)}
 @keyframes nxbb{50%{transform:scale(1.06)}}
+@media (max-width:760px){#brainbtn{bottom:calc(92px + env(safe-area-inset-bottom))}}
 #brainbtn.has:before{content:"";position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#FF4D7D;box-shadow:0 0 10px #FF4D7D;border:2px solid #02040A}
 @media print{#brain,#brainbtn{display:none!important}}`;
 function css(){if(document.getElementById('bzcss'))return;const s=document.createElement('style');s.id='bzcss';s.textContent=CSS;document.head.appendChild(s)}
@@ -8121,11 +8122,13 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f||!['brf','br
  const n=String(fd.get('n')||'').trim();if(!n)return;CFG.mkh=(Array.isArray(CFG.mkh)?CFG.mkh:[]).concat([{n,a:String(fd.get('a')||'').trim(),p:+fd.get('p')||0,s:String(fd.get('s')||'').trim(),d:today()}]);try{await sv('cfg',CFG)}catch(_){}toast('القاعة اتسجلت');repaint()},true);
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&BR.open&&own()){if(BR.dr){BR.dr='';drawer()}else{BR.open=false;paint()}}});
 /* the floating brain button: the owner can drag it anywhere (finger or mouse); the spot is kept on this device. A tap opens the brain, a drag doesn't. */
-function bpos(b){try{const p=JSON.parse(localStorage.getItem('mcBrainPos')||'null');if(!p||!isFinite(p.x)||!isFinite(p.y))return;const W=innerWidth-60,H=innerHeight-60;b.style.left=Math.round(Math.max(4,Math.min(W-4,p.x*W)))+'px';b.style.top=Math.round(Math.max(4,Math.min(H-4,p.y*H)))+'px';b.style.bottom='auto'}catch(_){}}
+/* lowest place allowed: above the phone's bottom bar, so the ball never covers «المزيد» (23/12) */
+function bLow(){let h=innerHeight-64;try{const t=document.getElementById('tabbar'),r=t&&t.getBoundingClientRect();if(r&&r.height&&r.top>innerHeight/2)h=Math.min(h,r.top-76)}catch(_){}return h}
+function bpos(b){try{const p=JSON.parse(localStorage.getItem('mcBrainPos')||'null');if(!p||!isFinite(p.x)||!isFinite(p.y))return;const W=innerWidth-60,H=innerHeight-60;b.style.left=Math.round(Math.max(4,Math.min(W-4,p.x*W)))+'px';b.style.top=Math.round(Math.max(4,Math.min(bLow(),p.y*H)))+'px';b.style.bottom='auto'}catch(_){}}
 function bdrag(b){let st=null;
  b.addEventListener('pointerdown',e=>{if(e.button>0)return;const r=b.getBoundingClientRect();st={x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,mv:false,id:e.pointerId}});
  b.addEventListener('pointermove',e=>{if(!st||e.pointerId!=st.id)return;if(!st.mv){if(Math.hypot(e.clientX-st.x,e.clientY-st.y)<8)return;st.mv=true;b.classList.add('drag');try{b.setPointerCapture(e.pointerId)}catch(_){}}
-  e.preventDefault();const W=innerWidth-60,H=innerHeight-60;b.style.left=Math.max(4,Math.min(W-4,e.clientX-st.ox))+'px';b.style.top=Math.max(4,Math.min(H-4,e.clientY-st.oy))+'px';b.style.bottom='auto'});
+  e.preventDefault();const W=innerWidth-60;b.style.left=Math.max(4,Math.min(W-4,e.clientX-st.ox))+'px';b.style.top=Math.max(4,Math.min(bLow(),e.clientY-st.oy))+'px';b.style.bottom='auto'});
  const end=e=>{if(!st||e.pointerId!=st.id)return;const mv=st.mv;st=null;b.classList.remove('drag');if(!mv)return;BR.noTap=Date.now()+300;
   try{const r=b.getBoundingClientRect(),W=Math.max(1,innerWidth-60),H=Math.max(1,innerHeight-60);localStorage.setItem('mcBrainPos',JSON.stringify({x:r.left/W,y:r.top/H}))}catch(_){}};
  b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
