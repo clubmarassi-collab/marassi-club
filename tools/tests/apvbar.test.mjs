@@ -35,3 +35,6 @@ test('a discount that is still waiting is not labelled as approved', () => {
 test('the brain ball is never hidden on the phone: it moves to the top over an open window', () => {
   assert.ok(!/#brainbtn\{display:none\}/.test(code)); assert.match(code, /body:has\(#drawer\.on\) #brainbtn\{top:/);
 });
+test('a question typed on the phone brings its answer into view (it is written below the visible screen)', () => {
+  assert.match(HTML, /qa\(q\);showChat\(\);return\}/); assert.match(HTML, /qa\(a\.dataset\.brq\);showChat\(\);return\}/); assert.match(HTML, /function showChat\(\)\{[^}]*scrollIntoView/);
+});
