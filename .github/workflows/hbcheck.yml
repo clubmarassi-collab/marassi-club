@@ -21,5 +21,5 @@ jobs:
         working-directory: tools/cuscheck
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          node calc.mjs > res.txt
+          node calc2.mjs > res.txt
           echo "ENC:$(cat res.txt)"
