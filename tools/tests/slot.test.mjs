@@ -15,8 +15,9 @@ fs.useEmulator(HOST[0], +HOST[1]);
 // wrapDoc decodes with dec (added 2026-12-18), so the test takes the exact dec line too
 const dec = eval('(' + line('const dec =').replace(/^const dec =\s*/, '').replace(/;$/, '') + ')');
 const wrapDoc = eval('(' + line('const wrapDoc =').replace(/^const wrapDoc =\s*/, '').replace(/;$/, '') + ')');
+const enc = eval('(' + line('const enc =').replace(/^const enc =\s*/, '').replace(/;$/, '') + ')');
 const txLine = line('tx: fn =>').replace(/^tx:\s*/, '');
-const mkTx = new Function('fs', 'wrapDoc', 'return ' + txLine)(fs, wrapDoc);
+const mkTx = new Function('fs', 'wrapDoc', 'enc', 'return ' + txLine)(fs, wrapDoc, enc);
 const db = { tx: mkTx };
 const code = between('/*SLOT-BEGIN', '/*SLOT-END*/');
 const { slotKey, slotClaim } = new Function(code + '\nreturn {slotKey, slotClaim};')();
@@ -25,6 +26,12 @@ async function clear() {
   await fetch(`http://${HOST.join(':')}/emulator/v1/projects/demo-marassi/databases/(default)/documents`, { method: 'DELETE' });
 }
 const bk = (id, o = {}) => ({ id, no: 'MC-' + id, gn: 'عريس ' + id, hall: 'm', date: '2026-12-20', per: 'e', st: 'مبدئي', ...o });
+
+test('an edited booking (list inside a list) is accepted by the real database in a transaction', async () => {
+  await clear(); const b = bk('77', { amd: [{ n: 1, add: [['a', 1, 2, 2]], meta: [['d', 'x', 'y']] }] });
+  await db.tx(async (t) => { await t.get('bookings/77'); t.set('bookings/77', b); return 'ok'; });
+  assert.deepEqual(wrapDoc(await fs.doc('bookings/77').get()).data(), b);
+});
 
 test('slot key is hall_date_period', () => {
   assert.equal(slotKey({ hall: 'l', date: '2026-12-20', per: 'd' }), 'l_2026-12-20_d');
