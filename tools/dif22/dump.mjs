@@ -17,6 +17,15 @@ for (const k of ['cfg', 'sup', 'emp', 'exg', 'elc', 'fix', 'oth', 'trf', 'home',
   if (d.exists) out.c[k] = d.data().j;
 }
 for (const k of ['log', 'audit']) out[k] = (await db.collection(k).where('t', '>=', '2026-12-21T12:00:00').get()).docs.map((d) => d.data());
+const ids = ['b1797887242340', 'b1797897544308'];
+const strip = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'string' && x.length > 1500 ? '[long ' + x.length + ']' : x)));
+out.full = {};
+for (const i of ids) out.full[i] = strip((await db.collection('bookings').doc(i).get()).data() || null);
+out.slot = {};
+for (const p of ['e', 'd']) out.slot[p] = strip((await db.collection('slots').doc('m_2027-04-22_' + p).get()).data() || null);
+out.scans = (await db.collection('scans').where('r', '==', 'MC-0056').get()).docs.map((d) => strip({ id: d.id, ...d.data() }));
+const ntf = await db.collection('costs').doc('ntf').get();
+out.ntf = Object.entries(JSON.parse(ntf.data()?.j || '{}')).filter(([k]) => ids.some((i) => k.includes(i)));
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv);
 const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
