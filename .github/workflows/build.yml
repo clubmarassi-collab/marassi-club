@@ -234,8 +234,10 @@ jobs:
         working-directory: tools/coldopen
         run: |
           npm install --no-audit --no-fund >/dev/null
-          # 21/12: this download once hung for 13 minutes; give up after 4 minutes and try again
-          for i in 1 2 3; do timeout 240 npx playwright install --with-deps chromium webkit >/dev/null 2>&1 && break; echo "browser download try $i stalled, retrying"; sleep 5; done
+          # 21/12: this download once hung for 13 minutes. 23/12: killing the combined install mid-way left apt locked, so every retry failed
+          # at once and the gate stopped a good update. System libraries once, then the browsers alone with retries; the reason is printed.
+          npx playwright install-deps chromium webkit > deps.log 2>&1 || { echo "::warning::browser system libraries step failed"; tail -25 deps.log; }
+          for i in 1 2 3 4; do timeout 300 npx playwright install chromium webkit > pw.log 2>&1 && break; echo "browser download try $i failed:"; tail -12 pw.log; sleep 15; done
           node coldopen.mjs "$GITHUB_WORKSPACE/built" --max-ms 20000
   web:
     needs: [site, gate]
