@@ -14,3 +14,4 @@ const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.
 console.log([ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
 console.log(JSON.stringify({ ok: true, dump: true }));
 // re-read after the merge
+// follow-up read
