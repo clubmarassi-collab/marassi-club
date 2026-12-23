@@ -1980,6 +1980,8 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
     await load(base + 'firebase-app-compat.js');
     await Promise.all([load(base + 'firebase-auth-compat.js'), load(base + 'firebase-firestore-compat.js')]);
     window.__mcStage = 'init';
+    /*BOOTDIAG1: main-thread blocks longer than 50 ms (the PC's processor showed half a core busy while the page is open). Only timings are kept, no data.*/
+    try { const LT = window.__mcLT = []; new PerformanceObserver(l => { for (const e of l.getEntries()) { if (LT.length < 400) LT.push([Math.round(e.startTime), Math.round(e.duration), window.__mcStage || '']) } }).observe({ type: 'longtask', buffered: true }) } catch (_) {}
     firebase.initializeApp(CFG);
     const fs = firebase.firestore();
     // a device whose connection got stuck (iPhone home-screen app) steps down: 1 = long polling, 2 = also no on-device cache. Pending saves stay in mc2obx.
@@ -2015,7 +2017,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act=mxthem
       setTimeout(() => { try { if (fsfix >= 2 || !navigator.onLine) return; const q = JSON.parse(localStorage.getItem('mc2obx') || '[]'); if (q.some(o => o && o.tr >= 3 && o.le === 'timeout')) { localStorage.setItem('mcfsfix', '2'); safeReload() } } catch (_) {} }, 100000);
       firebase.auth().onAuthStateChanged(u => { if (u && !un) { arm(); setTimeout(() => { if (live || !navigator.onLine) return; try { un && un() } catch (_) {} if (fsfix < (window.__mcWinPc ? 1 : 2)) { try { localStorage.setItem('mcfsfix', String(fsfix + 1)) } catch (_) {} safeReload() } }, 40000) } });
     })();
-    try{(window.__mcMks=window.__mcMks||{}).pers=Date.now()}catch(_){} window.__mcStage = 'authp'; if (!authLS) { try { await tmo(firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL), 8000) } catch (e) {} }
+    try{(window.__mcMks=window.__mcMks||{}).pers=Date.now()}catch(_){} window.__mcStage = 'authp'; if (!authLS) { const t0 = Date.now(); let r = 'ok'; try { await tmo(firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL), 8000) } catch (e) { r = e === 'mctimeout' ? 'timeout' : 'err' } try { window.__mcPersA = { ms: Date.now() - t0, r } } catch (_) {} } /*BOOTDIAG1: how long the sign-in waited on the device's storage*/
     try { firebase.auth().onIdTokenChanged(u => { if (u) keepAuth(u) }) } catch (_) {}
     window.__mcStage = 'authwait';
     fb = { fs, auth: firebase.auth() };
@@ -8824,10 +8826,19 @@ window.__autoatt={who,setOut,checkIn,tick};
 (function(){try{const T0=(performance&&performance.timeOrigin)||Date.now(),ms=()=>Math.round(Date.now()-T0),st={},seen={};let first=0,fromCache=null,last='';
  const iv=setInterval(()=>{try{const g=String(window.__mcStage||'');if(g&&g!=last){last=g;if(!seen[g]){seen[g]=1;st[g]=ms()}}
   if(!first&&Array.isArray(B)&&B.length){first=ms();fromCache=S.mode!='db'||!!S.slow}}catch(_){}},100);
- setTimeout(()=>{clearInterval(iv);try{const n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+ setTimeout(async()=>{clearInterval(iv);try{const n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
   const mk={};try{const K=window.__mcMks||{};for(const x in K)mk[x]=/^bk1[cn]$/.test(x)?K[x]:Math.round(K[x]-T0)}catch(_){}const o={stages:st,marks:mk,fsfix:(()=>{try{return +localStorage.getItem('mcfsfix')||0}catch(_){return null}})(),firstBookings:first||null,firstFromCache:fromCache,domReady:n?Math.round(n.domContentLoadedEventEnd):null,resp:n?Math.round(n.responseEnd):null,kb:n?Math.round((n.transferSize||0)/1024):null,sw:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),load:n?Math.round(n.loadEventEnd):null,
-   pc:(typeof myPcName=='function'&&myPcName())||'',app:!!(typeof DESK!='undefined'&&DESK),online:navigator.onLine};
-  let k='x';try{k=(localStorage.getItem('mcpcname')||'')||(typeof pcId=='function'?pcId():'x')}catch(_){}diagPut('boot_'+String(k).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,40),o)}catch(_){}},40000)}catch(_){}})();
+   pc:(typeof myPcName=='function'&&myPcName())||'',app:!!(typeof DESK!='undefined'&&DESK),online:navigator.onLine,persA:window.__mcPersA||null,fsfixNow:window.__mcFsfix};
+  try{const LT=window.__mcLT||[];o.lt={n:LT.length,ms:LT.reduce((t,x)=>t+x[1],0),top:LT.slice().sort((a,c)=>c[1]-a[1]).slice(0,10)};const bs={};LT.forEach(x=>{const k=x[2]||'-';bs[k]=(bs[k]||0)+x[1]});o.lt.byStage=bs}catch(_){}
+  /*BOOTDIAG1 2026-12-24 (owner's PC: 26–34 s to sign in after opening, other PCs 2–6 s): how big this device's storage is, to find the real cause*/
+  try{let ls=0;for(let q=0;q<localStorage.length;q++){const kk=localStorage.key(q);ls+=(kk||'').length+(localStorage.getItem(kk)||'').length}o.lsKB=Math.round(ls*2/1024);o.obxN=(JSON.parse(localStorage.getItem('mc2obx')||'[]')||[]).length}catch(_){}
+  try{if(navigator.storage&&navigator.storage.estimate){const est=await Promise.race([navigator.storage.estimate(),new Promise(r=>setTimeout(()=>r(null),5000))]);if(est){o.stMB=Math.round((est.usage||0)/1048576);o.stDet={};const ud=est.usageDetails||{};for(const z in ud)o.stDet[z]=Math.round(ud[z]/1048576)}}}catch(_){}
+  try{if(indexedDB.databases){const L=await Promise.race([indexedDB.databases(),new Promise(r=>setTimeout(()=>r(null),5000))]);if(L)o.idb=L.map(x=>x.name).slice(0,12)}}catch(_){}
+  let k='x';try{k=(localStorage.getItem('mcpcname')||'')||(typeof pcId=='function'?pcId():'x')}catch(_){}diagPut('boot_'+String(k).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,40),o)}catch(_){}},40000);
+ /*BOOTDIAG1: how busy the page stays once it is open (minute 4 to 5): blocks over 50 ms and how late a 1-second timer fires*/
+ setTimeout(()=>{try{const LT=window.__mcLT||[],a=ms(),lag=[];let last=Date.now();const iv2=setInterval(()=>{const n=Date.now();lag.push(n-last-1000);last=n},1000);
+  setTimeout(()=>{clearInterval(iv2);try{const b=ms(),W=LT.filter(x=>x[0]>=a&&x[0]<b);let k='x';try{k=(localStorage.getItem('mcpcname')||'')||(typeof pcId=='function'?pcId():'x')}catch(_){}
+   diagPut('busy_'+String(k).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,40),{win:[a,b],lt:{n:W.length,ms:W.reduce((t,x)=>t+x[1],0),top:W.slice().sort((p,q)=>q[1]-p[1]).slice(0,10)},lagMax:Math.max(0,...lag),lagAvg:lag.length?Math.round(lag.reduce((t,x)=>t+x,0)/lag.length):0,route:S.route,owner:!!S.owner,vis:document.visibilityState,lead:(()=>{try{return typeof isLead=='function'?!!isLead():null}catch(_){return null}})(),nTimers:null})}catch(_){}},60000)}catch(_){}},240000)}catch(_){}})();
 /*BOOTT1-END*/
 }
 </script>

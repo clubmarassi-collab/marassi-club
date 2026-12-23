@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HTML } from './lib.mjs';
 const i = HTML.indexOf('/*BOOTT1'), code = HTML.slice(i, HTML.indexOf('/*BOOTT1-END*/', i));
-test('inside the main block, one diag write after 40 s, no other writes', () => {
+test('inside the main block, one diag write after 40 s and one busy sample at minute 5 (BOOTDIAG1), no other writes', () => {
   const s = HTML.indexOf("const S={route:'dashboard'"), e = HTML.indexOf('</script>', s); assert.ok(i > s && i < e);
-  assert.equal((code.match(/diagPut\(/g) || []).length, 1); assert.match(code, /,40000\)/);
+  assert.equal((code.match(/diagPut\(/g) || []).length, 2); assert.match(code, /,40000\)/);
   assert.ok(!/\bput\(|dbw\(|\bsv\(|localStorage\.setItem/.test(code));
 });
 test('records stages and first bookings', async () => {
