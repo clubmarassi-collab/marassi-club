@@ -338,7 +338,11 @@ jobs:
           for i in 1 2 3 4 5 6; do GOT=$(curl -s --compressed -H 'Cache-Control: no-cache' "https://$P.web.app/index.html?v=$GITHUB_SHA-$i" | grep -o 'const APPV=[0-9]*' | head -1); [ -n "$WANT" ] && [ "$GOT" = "$WANT" ] && { OK=1; break; }; sleep 10; done
           [ "$OK" = 1 ] || { echo "::error::the live page is not the page that was just built ($GOT vs $WANT)"; exit 1; }
           cd tools/coldopen && npm install --no-audit --no-fund >/dev/null
-          for i in 1 2 3; do timeout 240 npx playwright install --with-deps chromium webkit >/dev/null 2>&1 && break; echo "browser download try $i stalled, retrying"; sleep 5; done
+          # 23/12: twice in a row the combined download was killed at 4 min mid-way; a killed apt keeps its lock, so tries 2 and 3 failed in seconds,
+          # the check could not run, and the good fix for refused edits was rolled back. Now: system libraries once (never killed half-way),
+          # then the browser download alone with retries, and the reason printed when a try fails. A page that does not open still rolls back.
+          npx playwright install-deps chromium webkit > deps.log 2>&1 || { echo "::warning::browser system libraries step failed"; tail -25 deps.log; }
+          for i in 1 2 3 4; do timeout 300 npx playwright install chromium webkit > pw.log 2>&1 && break; echo "browser download try $i failed:"; tail -12 pw.log; sleep 15; done
           node coldopen.mjs "https://$P.web.app/" --max-ms 25000 || { sleep 30; node coldopen.mjs "https://$P.web.app/" --max-ms 25000; }
       - name: Auto rollback of this one update (only if the live check failed)
         if: failure() && steps.live.outcome == 'failure'
