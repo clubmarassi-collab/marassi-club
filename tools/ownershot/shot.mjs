@@ -80,6 +80,7 @@ for (const look of ['on', 'off']) { const ctx = await br.chromium.newContext({ v
   await tryOff('no sky+core canvases', '#jvbg,.jvgl,.jvcv,canvas{display:none!important}');
   await tryOff('no hero', '#view .jvh{display:none!important}');
   await tryOff('no filters/shadows', '*,*::before,*::after{filter:none!important;box-shadow:none!important;text-shadow:none!important}');
+  await tryOff('all svg stopped', '', "document.querySelectorAll('svg').forEach(s=>s.pauseAnimations&&s.pauseAnimations())");
   await tryOff('empty view', '#view{display:none!important}');
   console.log('SLOWPC look ' + look + ' asleep home, busy ms/s when one thing is switched off: ' + ab.join(' | '));
   console.log('SLOWPC look ' + look + ' asleep on home: animations ' + anims + ' | profile ' + top); const slept = await p.evaluate(() => [!!(window.__jvSleep && window.__jvSleep()), document.documentElement.classList.contains('jvidle'), (document.getElementById('jvclk') || {}).textContent || '']);
