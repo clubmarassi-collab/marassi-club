@@ -3997,6 +3997,9 @@ let WNOPR=false;
 /*NOLATE2 owner 2026-12-23: a booking (new or edited in the form) counts as saved only after the server took it. bkCommit writes it in a server transaction, which never waits on the device: it either lands now or not at all. */
 const BKC={},BKM={},BKR={};let BKERR='';
 const bkFin=b=>{b=clean(b);(b.pays||[]).forEach(p=>{if(p&&!p.mt)p.mt='cash'});if((b.st||'مبدئي')=='مبدئي'&&!(b.slotNa&&b.slotPend)&&total(b)>0&&paid(b)>=total(b)/2-0.5)b.st='مؤكد';return b};
+/*ADDOK1*/function addDone(f,xs,A,np,lines,inc){f._ad=null;const b=xs;
+ lg('إضافة على الحجز: '+lines.join('، ')+' (+'+money(inc)+')'+(np?' ودفعة '+money(np.a)+' إيصال '+np.no:''),b.no,{k:'bk',bid:b.id,ti:'إضافة على حجز',bd:'إضافة بواسطة '+meName()+' على حجز '+(b.gn||'')+' – '+(b.no||'')+': '+lines.join('، ')+' | الزيادة: '+ntM(inc)+' ج.م'+(np?' | دفعة '+ntM(np.a)+' ج.م ('+PAYM[np.mt]+') إيصال '+np.no:' | من غير دفعة')});
+ const ai=Math.max(0,(b.amd||[]).findIndex(q=>q&&q.ts==A.ts));closeModal();toast('تمت الإضافة واتحفظت على السيستم');openBooking(b.id);setTimeout(()=>printA(B.find(z=>z.id==b.id)||b,ai),80)}
 async function bkCommit(x,ms,base){if(!db||typeof db.tx!='function')return 'ok';if(window.__mcNoAuth||(typeof navigator!='undefined'&&navigator.onLine===false))return 'net';
  const v=JSON.parse(JSON.stringify(bkFin(x))),k='bookings/'+x.id,bs=base||SRV[k]||null;let tm;delete BKM[x.id];delete BKR[x.id];
  try{return await Promise.race([db.tx(async t=>{const g=await t.get(k);const mv=g.exists?obxMerge('bookings',x.id,bs,v,g.data()):v;t.set(k,mv);BKM[x.id]=mv;return 'ok'}),new Promise((_,j)=>{tm=setTimeout(()=>j(new Error('timeout')),ms||15000)})])}catch(e){const ec=String(e&&(e.code||e.message||e.name)||'err').slice(0,120);
@@ -5204,14 +5207,21 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   {const q0=MQ(b),MN2={m1:'قطعة جاتوه',m5:'قطعة جاتوه 3 كوش',m2:'وجبة 2: جاتوه + كانز',m3:'وجبة 3: كاملة',m4:'وجبة 4: مميزة',cans:'كانزات إضافية',wat:'مياه معدنية',pats:'ميني باتيه',o1:'رسوم دخول: وجبة من الخارج',o2:'رسوم دخول: كانز من الخارج',o3:'رسوم دخول: جاتوه من الخارج'};
    Object.keys(MN2).forEach(k=>{const q=Math.floor(+fd.get('mq_'+k)||0);if(q<=0)return;if(['cans','wat','pats'].includes(k))x[k]=(+b[k]||0)+q;else{['m1','m2','m3','m4','m5'].forEach(m=>{if(x[m]==null||x[m]==='')x[m]=q0[m]});x[k]=q0[k]+q}lines.push(MN2[k]+' × '+q)})}
   if(!lines.length){er.textContent='اكتب عدد الحاجة اللي هتتضاف.';return}
+  /*ADDOK1: same form sent again after a try that did reach the server (it only timed out here) → no second addition, just finish*/
+  const fsig=b.id+'|'+JSON.stringify([...fd.entries()]);{const K0=f._ad&&f._ad.k==fsig?f._ad:null,A0=K0&&(b.amd||[]).find(q=>q&&q.ts==K0.ts&&q.by==meName());if(A0){addDone(f,b,A0,K0.no?P(b).find(p=>p&&p.no==K0.no):null,lines,A0.newT-A0.oldT);return}}
   const oldT=total(b),newT=total(x);if(newT<oldT-0.5){er.textContent='الإضافة مينفعش تقلّل الإجمالي.';return}
   const a=+fd.get('amount')||0;if(a<0){er.textContent='المبلغ غلط.';return}if(a>newT-paid(b)+0.5){er.textContent='الدفعة أكبر من المتبقي ('+money(newT-paid(b))+')';return}
   const af={};revRows(x).forEach(r=>af[r[0]]={q:r[2],p:r[3]});const add=[],chg=[];Object.keys(af).forEach(k=>{if(!bf[k])add.push([k,af[k].q,af[k].p,af[k].q*af[k].p]);else if(Math.abs(bf[k].q-af[k].q)>0.001||Math.abs(bf[k].p-af[k].p)>0.001)chg.push([k,bf[k].q,bf[k].p,bf[k].q*bf[k].p,af[k].q,af[k].p,af[k].q*af[k].p])});
   const btn=f.querySelector('[type=submit]');btn.disabled=true;
-  try{const A={n:((x.amd||[]).length+1),d:today(),ts:new Date().toISOString(),by:meName(),oldT,newT,add,rem:[],chg,meta:[]};x.amd=(x.amd||[]).concat([A]);let np=null;
-   if(a>0){np={d:today(),a,mt:CH.includes(fd.get('method'))?fd.get('method'):'cash',no:rcNo('i',await nextNo('i')),ts:new Date().toISOString(),u:meName()};x.pays=[...P(b),np];x.dep=false;x.rem=false}
-   await put(x);lg('إضافة على الحجز: '+lines.join('، ')+' (+'+money(newT-oldT)+')'+(np?' ودفعة '+money(a)+' إيصال '+np.no:''),b.no,{k:'bk',bid:b.id,ti:'إضافة على حجز',bd:'إضافة بواسطة '+meName()+' على حجز '+(b.gn||'')+' – '+(b.no||'')+': '+lines.join('، ')+' | الزيادة: '+ntM(newT-oldT)+' ج.م'+(np?' | دفعة '+ntM(a)+' ج.م ('+PAYM[np.mt]+') إيصال '+np.no:' | من غير دفعة')});
-   closeModal();toast('تمت الإضافة');openBooking(x.id);setTimeout(()=>printA(B.find(z=>z.id==x.id)||x,A.n-1),80)}catch(_){btn.disabled=false}return}
+  try{/*ADDOK1 2026-12-23 (MC-0019 «زيادة»): an addition counts (toast, print, the amended contract) only once the server took it, like PAYOK1. A retry keeps the same amendment and receipt number.*/
+   let K=f._ad&&f._ad.k==fsig?f._ad:null;
+   if(!K){let no='';if(a>0){try{no=rcNo('i',await srvNo('i'))}catch(_){er.textContent='النت ضعيف والسيستم مش بيرد — الإضافة لسه ما اتسجلتش ومفيش إيصال. جرّب تاني.';btn.disabled=false;return}}
+    K={k:fsig,ts:new Date().toISOString(),no,mt:CH.includes(fd.get('method'))?fd.get('method'):'cash'};f._ad=K}
+   const A={n:((x.amd||[]).length+1),d:today(),ts:K.ts,by:meName(),oldT,newT,add,rem:[],chg,meta:[]};x.amd=(x.amd||[]).concat([A]);let np=null;
+   if(a>0){np={d:today(),a,mt:K.mt,no:K.no,ts:K.ts,u:meName()};x.pays=[...P(b),np];x.dep=false;x.rem=false}
+   const cr=await bkCommit(x,0,clean(b));if(cr!=='ok'){er.textContent=(cr=='err'?'السيستم رفض الحفظ ('+BKERR+')':'النت ضعيف والسيستم مش بيرد')+' — الإضافة لسه ما اتسجلتش'+(a>0?' ومفيش إيصال اتطبع':'')+'. جرّب تاني (مش هتتسجل مرتين).';btn.disabled=false;return}
+   const xs=BKM[b.id]?JSON.parse(JSON.stringify(BKM[b.id])):x;await put(xs,BKM[b.id]||BKR[b.id]?{local:1}:undefined);
+   addDone(f,xs,A,np,lines,newT-oldT)}catch(_){btn.disabled=false}return}
  if(f.id==='cxf'){const fd=new FormData(f),b=B.find(x=>x.id==f.dataset.id);if(!b)return;const pd=paid(b),md=fd.get('md');let back=md=='back'?pd:md=='part'?(+fd.get('back')||0):0;
   if(back>pd+0.5){$('#cxerr').textContent='المبلغ المردود أكبر من المدفوع';return}
   const cx={d:fd.get('d')||today(),why:String(fd.get('why')||'').trim(),keep:md=='later'?0:pd-back,back,pend:md=='later',notice:Math.round((new Date(b.date+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5),mt:fd.get('mt')||'cash',ts:new Date().toISOString(),u:meName()};
