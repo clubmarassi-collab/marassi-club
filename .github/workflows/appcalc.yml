@@ -1,0 +1,24 @@
+name: App figures check (read-only)
+# READ-ONLY: the app's own money functions on a copy of today's data, in a browser that can reach nothing else. Encrypted output.
+on:
+  push:
+    branches: [claude/hbcheck]
+    paths: ['tools/appcalc/**', '.github/workflows/appcalc.yml']
+permissions:
+  contents: read
+jobs:
+  appcalc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.49.1-noble
+    steps:
+      - uses: actions/checkout@v5
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Check
+        working-directory: tools/appcalc
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null 2>&1
+          node appcalc.mjs > res.txt 2>/dev/null || echo "run failed (details hidden: public log)"
+          grep -o 'ENC:[A-Za-z0-9+/=.]*' res.txt || echo "no output"
