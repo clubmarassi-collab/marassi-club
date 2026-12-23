@@ -1,5 +1,4 @@
-// READ-ONLY: breaks down «كاش مع المحاسبة» (cusBal) the same way the treasury screen computes it. Writes nothing.
-// Public repo: output is encrypted (RSA-OAEP + AES-256-GCM) with pub.pem; only the holder of the private key can read it.
+// READ-ONLY, encrypted output: one booking's full story (booking doc, its log and audit lines, device notes). Writes nothing.
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'node:fs';
@@ -7,38 +6,16 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 initializeApp({ credential: applicationDefault() });
 const db = getFirestore();
-const B = (await db.collection('bookings').get()).docs.map((d) => ({ ...d.data(), id: d.id }));
-const L = {}; let CFG = {};
-(await db.collection('costs').get()).docs.forEach((d) => { const x = d.data() || {}; let j = null; try { j = x.j != null ? JSON.parse(x.j) : null } catch {} if (j == null) return; if (d.id === 'cfg') CFG = j; else L[d.id] = j; });
-const A = (k) => Array.isArray(L[k]) ? L[k] : [];
-const OTH = A('oth'), SUP = A('sup'), EMP = A('emp'), EXG = A('exg'), ELC = A('elc'), FIX = A('fix'), CUS = A('cus'), HOME = A('home'), LOC = A('loc'), TRF = A('trf');
-const P = (b) => b.pays || [];
-const synth = B.filter((b) => !b.pays && (b.rem || b.dep)).map((b) => b.no);
-const ins = []; OTH.forEach((o) => { if (+o.a > 0) ins.push({ src: 'oth', d: o.d, mt: o.mt || 'cash', a: +o.a || 0, ref: o.ref || '', no: o.no || '', cat: o.cat, ts: o.ts, u: o.u }) });
-B.forEach((b) => P(b).forEach((p) => ins.push({ src: 'pay', d: p.d, mt: p.mt || 'cash', a: +p.a || 0, ref: b.no || '', no: p.no || '', st: b.st, wd: b.date, ts: p.ts, u: p.u })));
-LOC.forEach((b) => { if (b.st == 'ملغي') return; (b.pays || []).forEach((p) => ins.push({ src: 'loc', d: p.d, mt: p.mt || 'cash', a: +p.a || 0, ref: b.no || '', no: p.no || '', ts: p.ts, u: p.u })) });
-const outs = [];
-SUP.forEach((x) => (x.l || []).forEach((e) => { if (e.k == 'p' && e.mt != 'loan') outs.push({ src: 'sup', d: e.d, mt: e.mt || 'cash', a: +e.a || 0, who: x.n, no: e.no || '', ts: e.ts, u: e.u }) }));
-EMP.forEach((x) => (x.l || []).forEach((e) => { if (e.mt != 'loan') outs.push({ src: 'emp', d: e.d, mt: e.mt || 'cash', a: +e.a || 0, who: x.n, k: e.k, no: e.no || '', ts: e.ts, u: e.u }) }));
-EXG.forEach((e) => outs.push({ src: 'exg', d: e.d, mt: e.mt || 'cash', a: +e.a || 0, who: e.i || e.cat, cat: e.cat, fs: e.fs ? 1 : 0, own: e.own ? 1 : 0, no: e.no || '', ts: e.ts, u: e.u }));
-ELC.forEach((e) => { if (+e.a > 0) outs.push({ src: 'elc', d: e.d, mt: e.mt || 'cash', a: +e.a || 0, no: e.no || '', ts: e.ts, u: e.u }) });
-FIX.forEach((x) => (x.l || []).forEach((e) => outs.push({ src: 'fix', d: e.d, mt: e.mt || 'cash', a: +e.a || 0, who: x.n, k: x.k, no: e.no || '', ts: e.ts, u: e.u })));
-B.forEach((b) => { if (b.st == 'ملغي' && b.cx && +b.cx.back) outs.push({ src: 'refund', d: b.cx.d, mt: b.cx.mt || 'cash', a: +b.cx.back, ref: b.no, ts: b.cx.ts, u: b.cx.u }) });
-const sum = (a) => a.reduce((t, x) => t + (+x.a || 0), 0);
-const cin = ins.filter((x) => x.mt == 'cash'), cout = outs.filter((x) => x.mt == 'cash');
-const hand = CUS.filter((x) => x.k == 'in'), sweep = CUS.filter((x) => x.k == 'out' && !x.pend), pend = CUS.filter((x) => x.k == 'out' && x.pend);
-const fs = cout.filter((x) => x.fs);
-const parts = { open: +((CFG.open || {}).cus) || 0, cashIn: sum(cin), cashOut: sum(cout), handIn: sum(hand), sweepOut: sum(sweep), fsBack: sum(fs) };
-parts.cusBal = parts.open + parts.cashIn - parts.cashOut + parts.handIn - parts.sweepOut + parts.fsBack;
-const lastSweep = sweep.map((x) => x.d).sort().pop() || null;
-const since = (d) => (x) => String(x.d || '') > String(d || '');
-const after = lastSweep || '0000';
-const recent = { cashIn: cin.filter(since(after)), cashOut: cout.filter(since(after)), hand: hand.filter(since(after)) };
-const byDay = {}; for (const x of cin) { byDay[x.d] = byDay[x.d] || { in: 0, out: 0 }; byDay[x.d].in += x.a } for (const x of cout) { byDay[x.d] = byDay[x.d] || { in: 0, out: 0 }; byDay[x.d].out += x.a }
-const days = Object.keys(byDay).sort().slice(-21).map((d) => ({ d, ...byDay[d], hand: sum(hand.filter((x) => x.d == d)), sweep: sum(sweep.filter((x) => x.d == d)), fs: sum(fs.filter((x) => x.d == d)) }));
-const dupNo = (() => { const m = {}; ins.forEach((x) => { if (x.no) (m[x.no] = m[x.no] || []).push(x.ref) }); return Object.entries(m).filter(([, v]) => v.length > 1) })();
-const out = { at: new Date().toISOString(), parts, lastSweep, synth, sweeps: sweep.slice(-15), pend, handIn: hand.slice(-15), sinceLastSweep: recent, days, dupReceiptNos: dupNo, cls: (L.cls || []).slice ? (L.cls || []).slice(-5) : L.cls };
+const NO = process.env.NO || 'LM-0043';
+const bs = (await db.collection('bookings').get()).docs.map((d) => ({ id: d.id, ...d.data(), _ct: d.createTime?.toDate().toISOString(), _ut: d.updateTime?.toDate().toISOString() }));
+const b = bs.filter((x) => x.no === NO || String(x.notes || '').includes(NO));
+const strip = (x) => { const o = { ...x }; for (const k of ['gi', 'gp', 'bp', 'wano', 'scan', 'img']) if (o[k]) o[k] = '#' + String(o[k]).slice(-2); return o };
+const ids = new Set(b.map((x) => x.id));
+const logs = (await db.collection('log').where('t', '>=', '2026-12-15').get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((l) => JSON.stringify(l).includes(NO) || [...ids].some((i) => JSON.stringify(l).includes(i)));
+let aud = []; try { aud = (await db.collection('audit').where('t', '>=', '2026-12-15').get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((l) => JSON.stringify(l).includes(NO) || [...ids].some((i) => JSON.stringify(l).includes(i))) } catch (e) { aud = [String(e)] }
+const late = (await db.collection('log').where('t', '>=', '2026-12-23').get()).docs.map((d) => d.data()).filter((l) => /حفظ متأخر|⏰/.test(JSON.stringify(l))).slice(-10);
+const out = { at: new Date().toISOString(), bookings: b.map(strip), logs: logs.slice(-40), audit: aud.slice(-20), late };
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
 const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
-console.log([ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
+console.log([ek, iv, c.getAuthTag(), ct].map((x) => x.toString('base64')).join('.'));
