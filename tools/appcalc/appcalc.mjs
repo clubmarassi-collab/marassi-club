@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
+const encOut = (obj) => { const key = crypto.randomBytes(32), iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(obj))), c.final()]); const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key); console.log('ENC:' + [ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.')) };
+process.on('uncaughtException', (e) => { encOut({ fatal: String(e && e.stack || e).slice(0, 1500) }); process.exit(0) }); process.on('unhandledRejection', (e) => { encOut({ fatal: String(e && e.stack || e).slice(0, 1500) }); process.exit(0) });
 initializeApp({ credential: applicationDefault() });
 const db = getFirestore();
 const B = (await db.collection('bookings').get()).docs.map((d) => ({ ...d.data(), id: d.id }));
@@ -33,7 +35,4 @@ const res = await pg.evaluate(() => {
   return R;
 });
 res.pageErrors = errs; await br.close(); srv.close();
-const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
-const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(res))), c.final()]);
-const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
-console.log('ENC:' + [ek, iv, c.getAuthTag(), ct].map((b) => b.toString('base64')).join('.'));
+encOut(res);
