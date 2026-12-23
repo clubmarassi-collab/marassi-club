@@ -5311,6 +5311,7 @@ document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=
 function waView(l,back){const n=l.n||{},w=n.wa||{},NI=nInfo(l),b=(w.bid?B.find(z=>z.id==w.bid):null)||NI.b;let btn='';if(n.wf&&b){wfShow(l,b,back);return}
  if(w.t=='cus'&&b){if(w.c)btn+=`<button type="button" class="btn btn-p" data-act="wadoc" data-k="c" data-id="${esc(b.id)}">📄 افتح العقد</button>`;(w.rs||[]).forEach(no=>{btn+=`<button type="button" class="btn btn-p" data-act="wadoc" data-k="r" data-id="${esc(b.id)}" data-no="${esc(no)}">🧾 افتح إيصال ${esc(no)}</button>`});btn+=`<button type="button" class="btn btn-s" data-act="wadoc" data-k="b" data-id="${esc(b.id)}">فتح الحجز</button>`}
  else if(w.t=='fl'&&b)btn=`<button type="button" class="btn btn-s" data-act="wadoc" data-k="b" data-id="${esc(b.id)}">فتح الحجز</button>`;
+ else if(w.t=='payhold'&&w.key)btn=S.owner&&!NTF[w.key]&&!NTF['supok|'+w.key]?`<button type="button" class="btn btn-p" data-act="suppayok" data-k="${esc(w.key)}">✅ صح — ابعته</button><button type="button" class="btn btn-s" data-act="suppayno" data-k="${esc(w.key)}">🚫 مايتبعتش</button>`:'';
  else if(w.t=='monhold'&&w.key)btn=`<button type="button" class="btn btn-p" data-act="supholdimg" data-k="${esc(w.key)}">🖼️ شوف الطلبية اللي مستنية</button>`+(S.owner?`<button type="button" class="btn btn-p" data-act="supholdok" data-k="${esc(w.key)}" data-h="${esc(w.h||'')}">✅ صح — ابعتها</button><button type="button" class="btn btn-s" data-act="supholdno" data-k="${esc(w.key)}" data-h="${esc(w.h||'')}">🚫 ماتتبعتش</button>`:'');
  else if(w.t=='mon'&&w.key)btn=`<button type="button" class="btn btn-p" data-act="wasimg" data-k="${esc(w.key)}">🖼️ افتح صورة الطلبية</button>`+(S.owner&&NTF[w.key]?`<button type="button" class="btn btn-s" data-act="wamonre" data-k="${esc(w.key)}">📤 ابعت صورة الطلبية تاني</button>`:'');
  else if(w.t=='sv')btn=`<button type="button" class="btn btn-p" data-act="wadoc" data-k="v" data-t="${esc(l.t)}">🧾 افتح إيصال الصرف</button>`+(S.owner&&svKey(w)?`<button type="button" class="btn btn-s" data-act="wasvre" data-t="${esc(l.t)}">📤 ابعته تاني للمورد</button>`:'');
@@ -5326,7 +5327,7 @@ function nInfo(l){try{const n=l.n||{},w=n.wa||{},a=String(l.a||''),ti=String(n.t
   if(sp)row(lbT,esc(sp.n)+(sp.p?'<br>'+ltr(sp.p):''));else if(b){const ph=(OB&&n.ph)||(String(n.bd||'').match(/على رقم\s*([+\d]+)/)||[])[1]||waPh(b)||'';row(lbT,esc(b.gn||'العميل')+(ph?'<br>'+ltr(ph):''))}
   const wh=[];if(w.c)wh.push('صورة العقد');(w.rs||[]).forEach(no=>{const p=b&&P(b).find(x=>x.no==no);wh.push('صورة إيصال '+no+(p?' ('+money(+p.a||0)+')':''))});if(w.t=='trf'&&w.no)wh.push('إيصال '+w.no);if(w.t=='mon')wh.push('صورة الطلبية');if(w.t=='sv'&&w.e)wh.push('إيصال صرف '+(w.e.no||'')+' ('+money(+w.e.a||0)+')');
   if(!wh.length){if(/العقد/.test(a))wh.push('صورة العقد');if(/إيصال الدفع/.test(a))wh.push('صورة إيصال الدفع');if(/طلبية/.test(a))wh.push('صورة الطلبية')}
-  if(!OB&&w.t!='monhold')row('اللي اتبعت',esc(wh.join(' + ')));row('الحالة',w.t=='monhold'?'⏸️ مستنية موافقتك — ماتبعتتش':OB?(/^⛔/.test(ti)?'⛔ متوقفة — ماتبعتتش':/^❌/.test(ti)?'❌ ماتبعتتش':/^⏳/.test(ti)?'⏳ مستنية':/^📵/.test(ti)?'📵 اتبعتت ومحدش استلمها':''):/إعادة إرسال/.test(ti)?'⏳ مستني يتبعت تاني':/اتبعت/.test(ti)?'✅ اتبعت':'')}
+  if(!OB&&w.t!='monhold')row('اللي اتبعت',esc(wh.join(' + ')));row('الحالة',w.t=='payhold'?'⏸️ مستني موافقتك — ماتبعتش':w.t=='monhold'?'⏸️ مستنية موافقتك — ماتبعتتش':OB?(/^⛔/.test(ti)?'⛔ متوقفة — ماتبعتتش':/^❌/.test(ti)?'❌ ماتبعتتش':/^⏳/.test(ti)?'⏳ مستنية':/^📵/.test(ti)?'📵 اتبعتت ومحدش استلمها':''):/إعادة إرسال/.test(ti)?'⏳ مستني يتبعت تاني':/اتبعت/.test(ti)?'✅ اتبعت':'')}
  else row('اللي عمله',esc(l.un||''));
  row('الوقت',ltr(DT(l.t)));return {b,html:R.length?`<div class="kv" style="margin:0 0 10px">${R.join('')}</div>`:''}}catch(_){return {b:null,html:''}}}
 /* print notification details: who / when / what + booking money + receipts + contract, and buttons that open the contract and every receipt picture (drawn from the booking as it is now) */
@@ -6749,9 +6750,31 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
  const cur=sp?supHash(monRows(sp,String(key).split('|')[2]),T):'';if(cur!==h){toast('الطلبية اتغيرت من ساعة التنبيه — لو لسه فيها حاجة غريبة هييجيلك تنبيه جديد',true);try{closeModal(false)}catch(_){}return}
  if(act=='supholdok'&&!await ask('تبعت الطلبية لـ'+(sp?sp.n:'المورد')+'؟','اتأكد إن التعديل ده صح الأول (افتح الصورة). هتتبعت من الرقم الرسمي.','ابعتها','btn-p','لأ'))return;
  try{NTF[(act=='supholdok'?'supok|':'supno|')+key]=h;await sv('ntf',NTF);lg(act=='supholdok'?'✅ المالك وافق على إرسال طلبية '+(sp?sp.n:''):'🚫 المالك قال ماتتبعتش طلبية '+(sp?sp.n:''),'',{k:'wa'});try{closeModal(false)}catch(_){}toast(act=='supholdok'?'✅ هتتبعت خلال دقايق':'تمام — مش هتتبعت')}catch(x){toast('ما اتحفظش — جرّب تاني',true)}},true);
+/*SUPPAY1*/const SUP_PAY_WAIT=10*60e3;
+function supPayOdd(s,e){const a=+e.a||0,prev=(s.l||[]).filter(x=>x&&x!==e&&x.ts!==e.ts&&x.k==e.k&&+x.a>0).map(x=>+x.a),mx=prev.length?Math.max(...prev):0;
+ if(mx>0&&a>=3*mx&&a>=10000)return 'المبلغ '+money(a)+' — أكبر من 3 أضعاف أكبر '+(e.k=='b'?'فاتورة':'دفعة')+' قبل كده للمورد ده ('+money(mx)+')';
+ if(!mx&&a>=50000)return 'المبلغ '+money(a)+' — أول '+(e.k=='b'?'فاتورة':'دفعة')+' للمورد ده وأكبر من 50,000';return ''}
+async function supPayHold(s,e,key,why){if(NTF['suppay|'+key])return;NTF['suppay|'+key]={ts:new Date().toISOString(),why};try{await sv('ntf',NTF)}catch(_){}
+ try{lg('⏸️ '+(e.k=='b'?'كشف حساب':'إيصال دفعة')+' '+s.n+' ما اتبعتش — مبلغ غريب مستني موافقة المالك','',{k:'wa',ti:'⏸️ '+(e.k=='b'?'كشف حساب':'إيصال دفعة')+' '+s.n+' مستني موافقتك قبل ما يتبعت',bd:why+(e.no?' · '+e.no:'')+' · '+(e.d||''),urg:true,wa:{t:'payhold',key}},'suppay_'+String(key).replace(/[^\w.\-]/g,'_'))}catch(_){}}
+/* a voucher already sent, then deleted from the supplier's account → one bell line (the supplier still has the picture) */
+function supDelKey(k){const m=/^aw([vb])\|([^|]+)\|(.+)$/.exec(k);return m?{sid:m[2],ts:m[3]}:null}
+async function supDelWatch(){const lim=new Date(Date.now()-14*864e5).toISOString();let ch=false;
+ for(const k of Object.keys(NTF||{})){const q=supDelKey(k);if(!q)continue;const v=NTF[k];if(!v||!v.ts||v.ts<lim||v.no||NTF['supdel|'+k])continue;const sp=SUP.find(z=>z.id==q.sid);if(!sp)continue;if((sp.l||[]).some(x=>x&&x.ts==q.ts))continue;
+  NTF['supdel|'+k]={ts:new Date().toISOString()};ch=true;try{lg('⚠️ '+(k.startsWith('awb')?'كشف حساب':'إيصال دفعة')+' اتبعت لـ'+sp.n+' واتمسح بعدها','',{k:'wa',ti:'⚠️ إيصال اتبعت لـ'+sp.n+' واتمسح بعد كده',bd:'المورد عنده صورة الإيصال اللي اتبعت '+DT(v.ts)+'. لو كان غلط، كلّمه وقوله إنه اتلغى.',urg:true},'supdel_'+waHash(k))}catch(_){}}
+ if(ch)try{await sv('ntf',NTF)}catch(_){}}
+document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('[data-act=suppayok],[data-act=suppayno]');if(!a)return;e.preventDefault();e.stopPropagation();if(!S.owner){toast('للمالك بس',true);return}
+ const key=a.dataset.k,ok=a.dataset.act=='suppayok',sp=SUP.find(z=>z.id==String(key).split('|')[1]);if(NTF[key]||NTF['supok|'+key]){toast('اتقرر قبل كده');return}
+ if(ok&&!await ask('تبعت الإيصال لـ'+(sp?sp.n:'المورد')+'؟','اتأكد إن المبلغ صح الأول. هيتبعت من الرقم الرسمي.','ابعته','btn-p','لأ'))return;
+ try{if(ok)NTF['supok|'+key]=1;else NTF[key]={ts:new Date().toISOString(),no:1,u:'المالك'};await sv('ntf',NTF);lg(ok?'✅ المالك وافق على إرسال إيصال '+(sp?sp.n:''):'🚫 المالك قال ماتبعتش إيصال '+(sp?sp.n:''),'',{k:'wa'});try{closeModal(false)}catch(_){}toast(ok?'✅ هيتبعت خلال دقايق':'تمام — مش هيتبعت')}catch(x){toast('ما اتحفظش — جرّب تاني',true)}},true);
 async function supApiTick(){if(!waApiOn()||(NTF&&NTF.sendOff))return false;
  /* payments → voucher (or statement for a goods supplier) */
- for(const J of supApiPayJobs()){const {s,e,ph,key}=J;if(!supVer(ph)){await supNoVer(s,ph);continue}const id0=key.replace(/[^\w|:.\-]/g,'');
+ try{await supDelWatch()}catch(_){}
+ for(const J of supApiPayJobs()){const {s,e,ph,key}=J;
+  /*SUPPAY1 owner 2026-12-21 rule (normal goes at once, unusual waits for «صح ابعتها»): a supplier payment waits 10 min after it was typed (a typo fixed or deleted in that time never reaches him),
+    and an unusual amount waits in the bell for the owner*/
+  if(Date.now()-Date.parse(e.ts||0)<SUP_PAY_WAIT)continue;
+  {const od=supPayOdd(s,e);if(od&&NTF['supok|'+key]!==1){await supPayHold(s,e,key,od);continue}}
+  if(!supVer(ph)){await supNoVer(s,ph);continue}const id0=key.replace(/[^\w|:.\-]/g,'');
   const heavy=await supApiJob(id0,key,SAVEDS,async id=>{const {html}=supPayDoc(s,e);const imgs=await awRender(html+waApiFoot());
     const st=supGoods(s);return imgs&&imgs.length?await waApiPost({idem:id,to:ph,kind:st?'sup_stmt':'sup_pay',ref:e.no||s.n,name:st?WAAPI_TPL.sup_stmt:WAAPI_TPL.sup_pay,body:st?[waP(s.cn||s.n),waP('لحد يوم '+dmy(today()))]:[waP(mn(e.a)),waP(e.d||today())],imgs,src:obxSrcS(s,{html,amt:st?null:e.a,no:st?'':e.no})}):'retry'},
    async id=>{const {bal,cap}=supPayDoc(s,e);await supMark(s,e,key,e.k=='b',bal,cap+'\n(من رقم الواتساب الرسمي)',false,id)},(e.k=='b'?'كشف حساب ':'إيصال دفعة ')+s.n,money(+e.a)+' · '+(e.d||''));
