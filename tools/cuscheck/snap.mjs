@@ -37,7 +37,7 @@ const home = HOME.reduce((t, x) => t + (x.k == 'out' ? -(+x.a || 0) : +x.a || 0)
 const ch = {}; for (const m of ['cash', 'insta', 'wallet', 'bank', 'visa']) ch[m] = { in: by(ins, m), out: by(outs, m), open: +open[m] || 0 };
 const D23 = []; const pick = (src, e, extra = {}) => { if (e.d == '2026-12-23' || String(e.ts || '') >= '2026-12-23T19') D23.push({ src, d: e.d, a: +e.a || 0, mt: e.mt, cat: e.cat, k: e.k, no: e.no, i: e.i, ts: e.ts, fs: e.fs, own: e.own, ...extra }) };
 EXG.forEach((e) => pick('exg', e)); OTH.forEach((e) => pick('oth', e)); ELC.forEach((e) => pick('elc', e)); EMP.forEach((x) => (x.l || []).forEach((e) => pick('emp', e, { who: x.n }))); SUP.forEach((x) => (x.l || []).forEach((e) => pick('sup', e, { who: x.n }))); FIX.forEach((x) => (x.l || []).forEach((e) => pick('fix', e, { who: x.n }))); CUS.forEach((e) => pick('cus', e)); HOME.forEach((e) => pick('home', e));
-const out = { D23, at: new Date().toISOString(), n: B.length, bk, lists: listH, tre: { cus, drawer, home, ch, hand: sum(hand), sweep: sum(sweep) } };
+const out = { lastCls: (Array.isArray(L.cls) ? L.cls : []).slice(-2), lastCus: CUS.slice(-2), D23, at: new Date().toISOString(), n: B.length, bk, lists: listH, tre: { cus, drawer, home, ch, hand: sum(hand), sweep: sum(sweep) } };
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
 const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
