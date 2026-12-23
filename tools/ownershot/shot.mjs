@@ -72,6 +72,16 @@ for (const look of ['on', 'off']) { const ctx = await br.chromium.newContext({ v
   const anims = await p.evaluate(() => { const m = {}; for (const a of document.getAnimations()) { const t = a.effect && a.effect.target; const k = (t ? (t.id ? '#' + t.id : (t.className && t.className.baseVal != null ? t.className.baseVal : t.className) || t.tagName) : '?') + (a.animationName ? ':' + a.animationName : ''); m[k] = (m[k] || 0) + 1 } return JSON.stringify(Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 14)) });
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.start'); await p.waitForTimeout(3000); const { profile } = await cdp.send('Profiler.stop'); const self = {}; const byId = {}; profile.nodes.forEach(n => byId[n.id] = n); const dt = profile.timeDeltas; profile.samples.forEach((id, i) => { const n = byId[id], f = n.callFrame, k = (f.functionName || '(anon)') + ':' + f.lineNumber + ':' + f.columnNumber; self[k] = (self[k] || 0) + (dt[i] || 0) });
   const top = Object.entries(self).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => k + '=' + Math.round(v / 1000) + 'ms').join(', ');
+  const ab = []; const tryOff = async (k, css, js) => { await p.evaluate(([css, js]) => { const st = document.createElement('style'); st.id = 'abx'; st.textContent = css; document.head.appendChild(st); if (js) (0, eval)(js) }, [css, js || '']); await p.waitForTimeout(800); ab.push(k + ' ' + await busyMs(4000)); await p.evaluate(() => { const st = document.getElementById('abx'); st && st.remove() }) };
+  ab.push('as is ' + await busyMs(4000));
+  await tryOff('no CSS animations', '*,*::before,*::after{animation:none!important}');
+  await tryOff('no backdrop blur', '*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}');
+  await tryOff('no ball', '#brainbtn{display:none!important}');
+  await tryOff('no sky+core canvases', '#jvbg,.jvgl,.jvcv,canvas{display:none!important}');
+  await tryOff('no hero', '#view .jvh{display:none!important}');
+  await tryOff('no filters/shadows', '*,*::before,*::after{filter:none!important;box-shadow:none!important;text-shadow:none!important}');
+  await tryOff('empty view', '#view{display:none!important}');
+  console.log('SLOWPC look ' + look + ' asleep home, busy ms/s when one thing is switched off: ' + ab.join(' | '));
   console.log('SLOWPC look ' + look + ' asleep on home: animations ' + anims + ' | profile ' + top); const slept = await p.evaluate(() => [!!(window.__jvSleep && window.__jvSleep()), document.documentElement.classList.contains('jvidle'), (document.getElementById('jvclk') || {}).textContent || '']);
   await p.mouse.move(400, 300); await p.waitForTimeout(500); await p.goto(URL0 + '#bookings'); await p.waitForTimeout(3000); await p.evaluate(() => { window.__jvIdleMs = 0 }); const list = await busyMs(8000);
   await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {}); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')) }); await p.waitForTimeout(1500); const hid = await busyMs(8000);
