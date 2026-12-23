@@ -2,7 +2,7 @@ name: System audit snapshot
 # READ-ONLY: encrypted snapshot of the database + WhatsApp Worker state for a full system review (no data in clear).
 on:
   push:
-    branches: [claude/project-thread-r4c60p]
+    branches: [claude/project-thread-n3pkgq]
     paths: ['tools/sysaudit/**', '.github/workflows/sysaudit.yml']
 permissions:
   contents: read
@@ -22,10 +22,11 @@ jobs:
         run: |
           F=$(gcloud storage ls "gs://marassi-app-backups/backups/marassi-firestore-*.json.gz" | sort | tail -1); echo "$F" | sed "s/.*marassi-firestore-//"
           gcloud storage cp "$F" /tmp/b.json.gz --quiet
+          mkdir -p /tmp/old; for d in $(gcloud storage ls "gs://marassi-app-backups/backups/marassi-firestore-*.json.gz" | sort | tail -14 | head -13); do gcloud storage cp "$d" /tmp/old/ --quiet; done; ls /tmp/old | wc -l
       - name: Snapshot
         working-directory: tools/sysaudit
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          SNAP_SRC=/tmp/b.json.gz node dump.mjs > res.txt
+          SNAP_SRC=/tmp/b.json.gz SNAP_OLD=/tmp/old node dump.mjs > res.txt
           wc -c res.txt
           echo "BEGIN-SNAP"; fold -w 20000 res.txt; echo; echo "END-SNAP"

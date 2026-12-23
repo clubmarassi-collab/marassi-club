@@ -4,7 +4,7 @@
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 initializeApp({ credential: applicationDefault() });
@@ -37,6 +37,8 @@ try {
   const g = async (p) => { try { const r = await fetch(W + p, H); return { st: r.status, j: await r.json() }; } catch (e) { return String(e); } };
   out.worker = { health: await g('/health'), outbox: await g('/outbox'), dev: await g('/dev/state'), messages: await g('/messages?limit=500'), templates: await g('/templates') };
 } catch (e) { out.worker = String(e); }
+// Older backups: only the money lists and each booking's payments, to see what changed after a day was closed.
+if (process.env.SNAP_OLD) { out.old = {}; for (const f of readdirSync(process.env.SNAP_OLD).sort()) { const raw = readFileSync(process.env.SNAP_OLD + '/' + f); const b = JSON.parse(raw[0] === 0x1f ? zlib.gunzipSync(raw) : raw); const o = { at: b.at, c: {}, b: {} }; for (const [p, d] of Object.entries(b.docs)) { if (p.startsWith('costs/')) { const e = enc(d); if (JSON.stringify(e).length < 600000) o.c[p] = e; } else if (/^bookings\/[^/]+$/.test(p)) o.b[p] = enc({ no: d.no, st: d.st, date: d.date, pays: d.pays, disc: d.disc, items: d.items, hp: d.hp }); } out.old[f] = o; } }
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
 const ek = crypto.publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), oaepHash: 'sha256' }, key);
