@@ -1,0 +1,30 @@
+name: Supplier cost fix MC-0018
+# Owner 2026-12-23: show-fire supplier cost on MC-0018 = 500 (125 x 4). Backs up the booking doc first; client side untouched; encrypted output.
+on:
+  push:
+    branches: [claude/fixcost]
+    paths: ['tools/fixcost/**', '.github/workflows/fixcost.yml']
+permissions:
+  contents: read
+jobs:
+  fixcost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Backup, then set the cost
+        working-directory: tools/fixcost
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          STAMP=$(TZ=Africa/Cairo date +%Y-%m-%d_%H%M%S)
+          node fixcost.mjs "booking-before-fixcost-$STAMP.json" > res.txt
+          gzip -9 "booking-before-fixcost-$STAMP.json"
+          gcloud storage cp "booking-before-fixcost-$STAMP.json.gz" "gs://${GOOGLE_CLOUD_PROJECT:-marassi-app}-backups/manual/" --quiet
+          rm -f booking-before-fixcost-*.json.gz
+          echo "ENC:$(cat res.txt)"
