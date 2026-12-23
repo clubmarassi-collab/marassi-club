@@ -231,12 +231,8 @@ jobs:
       - name: Cold open of the page that will go live (desktop + iPhone)
         working-directory: tools/coldopen
         run: |
-          npm install --no-audit --no-fund >/dev/null
-          # 21/12: this download once hung for 13 minutes. 23/12: killing the combined install mid-way left apt locked, so every retry failed
-          # at once and the gate stopped a good update. System libraries once, then the browsers alone with retries; the reason is printed.
-          timeout 420 npx playwright install-deps chromium webkit > deps.log 2>&1 || { echo "::warning::browser system libraries step failed"; tail -25 deps.log; }
-          for i in 1 2 3 4; do timeout 300 npx playwright install chromium webkit > pw.log 2>&1 && break; echo "browser download try $i failed:"; tail -12 pw.log; sleep 15; done
-          node coldopen.mjs "$GITHUB_WORKSPACE/built" --max-ms 20000
+          # 23/12: runs in Playwright's own image (browsers + libraries already inside); the runner install is only the fallback. See run.sh.
+          ./run.sh "$GITHUB_WORKSPACE/built" --max-ms 20000
   web:
     needs: [site, gate]
     if: github.ref == 'refs/heads/main'
@@ -337,13 +333,9 @@ jobs:
           WANT=$(grep -o 'const APPV=[0-9]*' built/index.html | head -1); OK=0
           for i in 1 2 3 4 5 6; do GOT=$(curl -s --compressed -H 'Cache-Control: no-cache' "https://$P.web.app/index.html?v=$GITHUB_SHA-$i" | grep -o 'const APPV=[0-9]*' | head -1); [ -n "$WANT" ] && [ "$GOT" = "$WANT" ] && { OK=1; break; }; sleep 10; done
           [ "$OK" = 1 ] || { echo "::error::the live page is not the page that was just built ($GOT vs $WANT)"; exit 1; }
-          cd tools/coldopen && npm install --no-audit --no-fund >/dev/null
-          # 23/12: twice in a row the combined download was killed at 4 min mid-way; a killed apt keeps its lock, so tries 2 and 3 failed in seconds,
-          # the check could not run, and the good fix for refused edits was rolled back. Now: system libraries once (never killed half-way),
-          # then the browser download alone with retries, and the reason printed when a try fails. A page that does not open still rolls back.
-          timeout 420 npx playwright install-deps chromium webkit > deps.log 2>&1 || { echo "::warning::browser system libraries step failed"; tail -25 deps.log; }
-          for i in 1 2 3 4; do timeout 300 npx playwright install chromium webkit > pw.log 2>&1 && break; echo "browser download try $i failed:"; tail -12 pw.log; sleep 15; done
-          node coldopen.mjs "https://$P.web.app/" --max-ms 25000 || { sleep 30; node coldopen.mjs "https://$P.web.app/" --max-ms 25000; }
+          # 23/12: the runner's browser libraries download hung past 7 min three times; a check with no browser could undo a good update.
+          # Now the open check runs in Playwright's own image (browsers + libraries inside), the runner install only as fallback. A page that does not open still rolls back.
+          tools/coldopen/run.sh "https://$P.web.app/" --max-ms 25000 || { sleep 30; tools/coldopen/run.sh "https://$P.web.app/" --max-ms 25000; }
       - name: Auto rollback of this one update (only if the live check failed)
         if: failure() && steps.live.outcome == 'failure'
         run: |
