@@ -1,0 +1,28 @@
+// Owner 23/12 (fourth round, «زي الي في الفيلم»): ring gauges, HUD panels, the Brain in the same light. Looks only, owner only, paper untouched.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { HTML } from './lib.mjs';
+const i = HTML.indexOf('/*JV1 '), code = HTML.slice(i, HTML.indexOf('/*JV1-END*/', i)), hero = code.slice(code.indexOf('function jvHero'), code.indexOf("document.addEventListener('click'"));
+const run = x => new Function('byH', 'B', 'act', 'today', 'addD', 'esc', 'wdOf', 'fD', 'S', 'HALLS', 'mn', 'couple', 'times', hero + '\nreturn jvHero')(
+  (L, h) => h == 'all' ? L : L.filter(b => b.hall == h), x.B, b => b.st != 'ملغي', () => '2026-12-23', (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) },
+  String, () => 'الأربعاء', String, { dv: 'all' }, { m: { n: 'Marassi Club' }, l: { n: 'Lamour' } }, n => Math.round(n).toLocaleString('en-US'), b => b.gn, () => ['6:00 م'])(x);
+const bk = (id, hall, date) => ({ id, no: 'X-' + id, gn: 'أحمد', hall, date, per: 'n' });
+test('status rings show the same five figures the bars showed, each arc kept between 0 and 100', () => {
+  const B = [bk('1', 'm', '2026-12-26'), bk('2', 'm', '2027-01-03'), bk('3', 'l', '2026-12-30')];
+  const h = run({ B, T: 100000, Pd: 69900, out: 30100, pct: 69.9, K: 40000, in30: B, mth: 2, pend: 7, next: B[0] });
+  const g = [...h.matchAll(/class="jvga[^"]*"[\s\S]*?stroke-dasharray:([\d.]+) 100[\s\S]*?<b class="tnum" dir="ltr">([^<]*)<\/b><span>([^<]*)<\/span>/g)].map(m => [m[3], m[2], +m[1]]);
+  assert.deepEqual(g.map(z => z.slice(0, 2)), [['التحصيل', '69%'], ['Marassi Club', '2'], ['Lamour', '1'], ['مبدئية', '7'], ['هذا الشهر', '2']]);
+  assert.equal(g[0][2], 69.9); assert.equal(g[3][2], 100);
+  for (const z of g) assert.ok(z[2] >= 0 && z[2] <= 100);
+  assert.ok(!/undefined|NaN/.test(h));
+});
+test('owner only, screen only, paper fenced off, motion stops with Reduce Motion and the light mode', () => {
+  const css = HTML.slice(HTML.indexOf('<style id="jv4">'), HTML.indexOf('</style>', HTML.indexOf('<style id="jv4">')));
+  assert.match(css.slice(0, 600), /@media screen\{/);
+  for (const r of css.split('}').map(s => s.split('{')[0]).filter(s => /#(view|modal|drawer|brain)\b/.test(s) && !/@/.test(s)))
+    assert.ok(/html\.jvx|^\s*#view \.jvg|^\s*#view \.jvps|^\s*#view \.jvga/.test(r.trim()) || /\.jvga|\.jvgs|\.jvps|\.jvnx/.test(r), 'owner-only selector: ' + r.trim());
+  for (const r of css.match(/[^{}]*(?:\.card|table\.tb)[^{}]*\{/g)) assert.ok(r.includes(':not(#pr *)') || /#brain|\.jvga/.test(r), 'paper fenced: ' + r);
+  const anim = css.slice(css.indexOf('prefers-reduced-motion:no-preference'));
+  assert.ok(/html\.jvx:not\(\.mlite\) #view \.jvck:after\{animation/.test(anim) && /html\.jvx:not\(\.mlite\) #view \.jvga \.o\{animation/.test(anim));
+  assert.ok(!/animation:/.test(css.slice(0, css.indexOf('prefers-reduced-motion:no-preference'))), 'no motion outside the guarded block');
+});
