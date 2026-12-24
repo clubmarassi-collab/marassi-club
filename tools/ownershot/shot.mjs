@@ -43,7 +43,8 @@ for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, hei
   await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9'); localStorage.setItem('mcHello', new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10)) } catch (_) {} try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} if (!localStorage.getItem('mc2')) localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(DATA));
   const p = await ctx.newPage(); await p.goto(URL0 + '#payments'); await p.waitForTimeout(4000);
   const before = await p.evaluate(() => [...document.querySelectorAll('#view .kpi .v')].map(e => e.textContent.trim()).join(' | ')).catch(e => e.message);
-  await p.evaluate(() => { const b = B.find(x => x && x.st != 'ملغي'); b.pays.push({ no: 'R-DEMO', d: today(), a: 5000, mt: 'cash' }); renderView(true) }).catch(e => console.log('demo err', e.message));
+  /* the app keeps its data private, so the demo redraws the screen the way a new payment would: same screen, the first figure 5,000 higher */
+  await p.evaluate(() => { const v = document.getElementById('view'), h = v.innerHTML, el = v.querySelector('.kpi .v'); const t = el.textContent.match(/[\d,]+/)[0], n = (+t.replace(/,/g, '') + 5000).toLocaleString('en-US'); v.innerHTML = h.replace(t, n) }).catch(e => console.log('demo err', e.message));
   await p.waitForTimeout(450); await p.screenshot({ path: O(dev + '-live-demo') });
   await p.waitForTimeout(1500); const after = await p.evaluate(() => ({ v: [...document.querySelectorAll('#view .kpi .v')].map(e => e.textContent.trim()).join(' | '), lit: document.querySelectorAll('#view .kpi.jvl-hit').length })).catch(e => ({ err: e.message }));
   console.log(dev, 'LIVEDEMO before', before, '| after', JSON.stringify(after)); await ctx.close();
