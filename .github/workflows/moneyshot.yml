@@ -1,0 +1,28 @@
+name: Money review screen pictures
+# Pictures of one owner screen with SAMPLE data (made-up names and money). Read-only, nothing deployed.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: moneyshot-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - working-directory: tools/moneyrev
+        run: |
+          npm install --no-audit --no-fund >/dev/null
+          timeout 300 npx playwright install --with-deps chromium webkit >/dev/null
+          node shot.mjs
+      - name: Pictures to branch money-shots-out (sample data only)
+        if: always()
+        run: |
+          cd tools/moneyrev/out && git init -q -b money-shots-out && git add . \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "sample pictures ${GITHUB_SHA::7}" \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" money-shots-out
