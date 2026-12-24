@@ -1875,6 +1875,37 @@ html.jvx #view .toolbar.tsearch{margin-inline-end:128px!important;margin-bottom:
 html.jvx #view details.bfilt>summary{display:flex!important;align-items:center;width:118px!important;height:var(--ux1h,46px);margin-block:calc(-10px - var(--ux1h,46px)) 10px!important;margin-inline:auto 0!important;padding:0 6px!important;font-size:13px!important;white-space:nowrap}
 }
 </style>
+<style id="jvhello">/* JVHELLO owner welcome panel (screen only; the panel itself is never built for staff) */
+@media screen{
+#jvhello{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:max(64px,env(safe-area-inset-top)) 14px 90px;background:rgba(2,8,16,.55);overflow:auto;-webkit-overflow-scrolling:touch}
+#jvhello .jvh-card{width:min(940px,100%);color:#E8F6FF;background:linear-gradient(180deg,rgba(6,22,36,.97),rgba(3,12,22,.97));border:1px solid rgba(91,231,255,.45);box-shadow:0 0 0 1px rgba(91,231,255,.08) inset,0 18px 50px rgba(0,0,0,.5);padding:18px 18px 14px;position:relative;clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+#jvhello .jvh-card:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(91,231,255,.045) 0 1px,transparent 1px 4px)}
+#jvhello .jvh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+#jvhello h2{margin:0;font:800 26px/1.25 'IBM Plex Sans Arabic',system-ui,sans-serif;color:#fff;text-shadow:0 0 18px rgba(91,231,255,.45)}
+#jvhello .jvh-top p{margin:4px 0 0;color:#8FD9F0;font-size:13.5px;letter-spacing:.2px}
+#jvhello .jvh-ctl{display:flex;gap:8px;flex:none}
+#jvhello .jvh-ctl button{min-width:44px;min-height:44px;padding:0 14px;border:1px solid rgba(91,231,255,.5);background:rgba(91,231,255,.08);color:#E8F6FF;font:700 15px system-ui,sans-serif;cursor:pointer}
+#jvhello .jvh-say{border-color:#FFB547!important;color:#FFD38A!important;background:rgba(255,181,71,.1)!important}
+#jvhello .jvh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#jvhello .jvh-b{border:1px solid rgba(91,231,255,.28);background:rgba(91,231,255,.035);padding:12px;min-width:0;position:relative}
+#jvhello .jvh-b header{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#BFEFFF;font-size:14.5px}
+#jvhello .jvh-b header a{color:#5BE7FF;font-size:13px;text-decoration:none;border:1px solid rgba(91,231,255,.4);padding:3px 10px}
+#jvhello .jvh-n{font:800 44px/1.1 'IBM Plex Sans Arabic',system-ui,sans-serif;color:#5BE7FF;margin-top:6px;text-shadow:0 0 16px rgba(91,231,255,.5)}
+#jvhello [data-k=o] .jvh-n{color:#FFB547;text-shadow:0 0 16px rgba(255,181,71,.45)}
+#jvhello [data-k=p] .jvh-n{color:#7CF0B0;text-shadow:0 0 16px rgba(124,240,176,.4)}
+#jvhello .jvh-l{color:#8FBFD0;font-size:13px;margin-bottom:8px}
+#jvhello .jvh-list{display:flex;flex-direction:column;gap:6px}
+#jvhello .jvh-r{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:start;padding:8px 10px;border:1px solid rgba(91,231,255,.18);background:rgba(0,0,0,.25);color:#E8F6FF;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:44px}
+#jvhello .jvh-r span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jvhello .jvh-r small{display:block;color:#8FBFD0;font-weight:500;font-size:12px;margin-top:2px}
+#jvhello .jvh-r b{flex:none;color:#FFD38A}
+#jvhello .jvh-e{margin:4px 0;color:#7FA7B5;font-size:13px}
+#jvhello .jvh-mute{display:flex;align-items:center;gap:8px;margin-top:12px;color:#8FBFD0;font-size:13px}
+@media (max-width:760px){#jvhello{padding:max(56px,env(safe-area-inset-top)) 10px 96px}#jvhello .jvh-grid{grid-template-columns:1fr}#jvhello h2{font-size:22px}#jvhello .jvh-n{font-size:36px}}
+@media (prefers-reduced-motion:no-preference){#jvhello .jvh-card{animation:jvhIn .45s cubic-bezier(.16,.9,.24,1) both}#jvhello .jvh-b{animation:jvhIn .5s cubic-bezier(.16,.9,.24,1) both}#jvhello .jvh-b:nth-child(2){animation-delay:.08s}#jvhello .jvh-b:nth-child(3){animation-delay:.16s}}
+@keyframes jvhIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+}
+</style>
 <script>try{if(localStorage.getItem("mxtheme")!=="dark"){document.getElementById("mxivory").media="all";document.getElementById("mx2030").media="not all"}}catch(e){}</script>
 </head>
 <body>
@@ -3546,6 +3577,54 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
  const mo=new MutationObserver(()=>soon());const hook=()=>{for(const id of ['view','drawer','modal']){const e=document.getElementById(id);if(e&&!e._bf){e._bf=1;mo.observe(e,id=='view'?{childList:true}:{attributes:true,attributeFilter:['class'],childList:true})}}};
  setInterval(()=>{hook();if(!document.getElementById('brainbtn'))return;const b=document.getElementById('brainbtn');if(b&&!b._bf){b._bf=1;home=null;mine=0;soon(600)}},1500);window.__ballFree={place,busy:(L,T)=>{const b=document.getElementById('brainbtn');return b?busy(b,L,T,b.offsetWidth||60):null}}})();
 /*BALLFREE-END*/
+/*JVHELLO owner-only welcome (24/12 «أيوه، اعملها»): on the first open of the day on each of his devices, once the home screen is up and the data came from the server, a short panel: today's weddings, who owes money (soonest first), what waits on his decision.
+  Counts and rows come from the brain's own functions (upcoming, dueSoon, overdue, pending) and trfPend, so nothing can differ from the brain or the bell. Reads only: writes no record, sends nothing. Voice says counts only; names and amounts stay on the screen. Never for staff; gone when the owner locks. Nothing about gold or the dollar. */
+(()=>{const KEY='mcHello',MUTE='mcHelloMute';let tries=0;
+ const ok=()=>{try{return !!(S&&S.owner&&S.authReady&&S.ready)}catch(_){return false}};
+ const n2=(n,one,two,many)=>n==1?one:n==2?two:(n<=10?n+' '+many:n+' '+one);
+ function data(){const W=window.__brain,T=today(),in7=addD(T,7);
+  const wed=W.upcoming(0),due=W.dueSoon(),od=W.overdue(),seen=new Set(),owe=[];
+  /* who owes: weddings this week with a balance first, then overdue instalments, then the rest of the next 30 days */
+  due.filter(b=>b.date<=in7).concat(od,due).forEach(b=>{if(!b||seen.has(b.id))return;seen.add(b.id);owe.push(b)});
+  const soon=owe.filter(b=>b.date<=in7).length;
+  let pend=[],trf=[];try{pend=W.pending()}catch(_){}try{trf=trfPend()}catch(_){}
+  return {T,wed,owe,soon,pend,trf}}
+ function words(d){const h=new Date().getHours(),hi=h<12?'صباح الخير':h<18?'أهلاً بيك':'مساء الخير',p=[hi+'.'];
+  p.push(d.wed.length?'النهارده عندك '+n2(d.wed.length,'فرح واحد','فرحين','أفراح')+'.':'النهارده مفيش أفراح.');
+  if(d.owe.length)p.push('فيه '+n2(d.owe.length,'حجز واحد','حجزين','حجوزات')+' عليهم فلوس'+(d.soon?'، منهم '+n2(d.soon,'واحد','اتنين','')+' فرحه الأسبوع ده':'')+'.');else p.push('مفيش فلوس متأخرة.');
+  const w=d.pend.length+(d.trf.length?1:0);
+  if(d.pend.length||d.trf.length)p.push((d.pend.length?'ومستنيك '+n2(d.pend.length,'قرار واحد','قرارين','قرارات'):'')+(d.pend.length&&d.trf.length?'، و':d.trf.length?'و':'')+(d.trf.length?n2(d.trf.length,'تحويل واحد','تحويلين','تحويلات')+' تأكد إنه وصل':'')+'.');
+  return p.join(' ')}
+ function row(b,right,act){return `<button type="button" class="jvh-r" ${act||('data-open="'+esc(b.id)+'"')}><span>${b.hall=='l'?'LM':'MC'} · ${couple(b)}<small>${esc(wdOf(b.date))} ${esc(b.date)} · ${esc(perN(b.per))}</small></span><b class="tnum">${right}</b></button>`}
+ function html(d){const big=(n,l)=>`<div class="jvh-n tnum">${n}</div><div class="jvh-l">${l}</div>`;
+  const blk=(id,ic,ti,n,l,go,body)=>`<section class="jvh-b" data-k="${id}"><header><span>${ic} ${ti}</span><a href="#${go}" data-jvh-go>فتح</a></header>${big(n,l)}<div class="jvh-list">${body||'<p class="jvh-e">مفيش حاجة هنا النهارده.</p>'}</div></section>`;
+  const W=d.wed.slice(0,4).map(b=>row(b,esc(perN(b.per)))).join('');
+  const O=d.owe.slice(0,4).map(b=>row(b,money(remOf(b)))).join('');
+  const P=d.pend.slice(0,3).map(x=>row(x.b,esc(String(x.t).slice(0,28)))).join('')+(d.trf.length?`<button type="button" class="jvh-r" data-jvh-to="treasury"><span>📲 تحويلات مستنية تتأكد<small>في «خزنة المكتب»</small></span><b class="tnum">${d.trf.length}</b></button>`:'');
+  return `<div class="jvh-card" role="dialog" aria-modal="false" aria-labelledby="jvhT"><div class="jvh-top"><div><h2 id="jvhT">${esc(words(d).split('.')[0])}</h2><p>${esc(new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}))} · ملخص النهارده</p></div>
+   <div class="jvh-ctl"><button type="button" class="jvh-say" data-jvh="say">🔊 اسمع</button><button type="button" data-jvh="x" aria-label="قفل">✕</button></div></div>
+   <div class="jvh-grid">${blk('w','💍','أفراح النهارده',d.wed.length,d.wed.length==1?'فرح':'فرح',  'calendar',W)}${blk('o','💰','عليهم فلوس',d.owe.length,d.soon?d.soon+' فرحه الأسبوع ده':'حجز','payments',O)}${blk('p','⏳','مستني قرارك',d.pend.length+d.trf.length,'قرار / تحويل','tasks',P)}</div>
+   <label class="jvh-mute"><input type="checkbox" data-jvh="mute"${(()=>{try{return localStorage.getItem(MUTE)=='1'?' checked':''}catch(_){return ''}})()}> ما تتكلمش تاني لما أفتح</label></div>`}
+ function close(){const e=document.getElementById('jvhello');if(e)e.remove();try{const W=window.__brain;W&&W.V&&(W.V.stopSay=true);speechSynthesis.cancel()}catch(_){}}
+ async function say(d){try{const W=window.__brain;if(W&&W.say){await W.say(words(d))}}catch(_){}}
+ function show(force){if(!ok()||document.getElementById('jvhello'))return false;const d=data(),e=document.createElement('div');e.id='jvhello';e.innerHTML=html(d);document.body.appendChild(e);
+  e.addEventListener('click',ev=>{const t=ev.target.closest('[data-jvh],[data-jvh-go],[data-jvh-to],[data-open]');if(!t)return;const k=t.dataset.jvh;
+   if(k=='x'){close();return}if(k=='say'){say(data());return}if(k=='mute')return;
+   if(t.dataset.jvhTo){close();location.hash=t.dataset.jvhTo;return}if(t.hasAttribute('data-jvh-go')){close();return}if(t.dataset.open)close()});
+  e.addEventListener('change',ev=>{const t=ev.target.closest('[data-jvh=mute]');if(!t)return;try{t.checked?localStorage.setItem(MUTE,'1'):localStorage.removeItem(MUTE)}catch(_){}if(t.checked)try{speechSynthesis.cancel()}catch(_){}});
+  try{localStorage.setItem(KEY,d.T)}catch(_){}
+  let mute=false;try{mute=localStorage.getItem(MUTE)=='1'}catch(_){}
+  /* the desktop app may speak at once if the page already had a press; iPhones need his tap on «اسمع» */
+  if(!mute&&!force&&navigator.userActivation&&navigator.userActivation.hasBeenActive)say(d);
+  const lk=setInterval(()=>{if(!document.getElementById('jvhello')){clearInterval(lk);return}if(!ok())close()},1000);return true}
+ function due(){try{return localStorage.getItem(KEY)!==today()}catch(_){return false}}
+ /* waits for: owner signed in, the home screen drawn, and data that came from the server (not only the saved copy). Tries for ~3 minutes, then gives up for this open. */
+ function tick(){if(tries++>90)return;if(!due())return;const home=S&&S.route=='dashboard'&&document.querySelector('#view .jv,#view .kpis');const srv=!!window.__mcSrv||window.__jvHelloTest;
+  if(ok()&&home&&srv&&window.__brain&&!document.getElementById('modal')?.classList.contains('on')){setTimeout(()=>{if(due())show()},1200);return}setTimeout(tick,2000)}
+ setTimeout(tick,2500);
+ window.__jvHello={data,words,show,close,due,KEY,MUTE}})();
+/*JVHELLO-END*/
+
 /*CALM the moving hall pictures (SVG with built-in movement) were redrawing the screen nonstop, even with nobody at the PC (owner's PC 23/12: half a processor core all the time).
   Small pictures in lists stay still (the movement there was too small to see); the big ones move only while someone uses the screen, and everything stops when the window is hidden or minimised.
   Every user, every screen; nothing is saved and nothing changes place. */
