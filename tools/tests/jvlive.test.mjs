@@ -19,7 +19,7 @@ test('live call: owner only, and every way out closes the mic', () => {
 });
 test('live call: tools answer nothing when it is not the owner', async () => { const { br } = load(false); assert.equal(await br.lv.tool('hall_data', { section: 'numbers' }), 'غير مسموح') });
 test('live call: figures come from the system, with first names only', async () => {
-  const { br } = load(); const all = await br.lv.tool('find_bookings', { from: '2026-12-01', to: '2026-12-31' }); assert.match(all, /عدد الحجوزات: 2 \| مجموع قيمتها: 47,000 ج \| المدفوع: 27,000 ج \| الباقي: 20,000 ج/); assert.doesNotMatch(all, /الششتاوي|0101234|MC-0001/);
+  const { br } = load(); const all = await br.lv.tool('find_bookings', { from: '2026-12-01', to: '2026-12-31' }); assert.match(all, /عدد الحجوزات: 2\nمجموع الباقي عليهم: 20,000 ج\nمجموع المدفوع: 27,000 ج\nمجموع قيمة الحجوزات كلها: 47,000 ج\nأكبر باقي على حجز واحد: 20,000 ج، على: أحمد ومنى \(MC-0018\)/); assert.doesNotMatch(all, /الششتاوي|0101234|MC-0001/);
   assert.match(await br.lv.tool('find_bookings', { name: 'أحمد الششتاوي', hall: 'marassi' }), /عدد الحجوزات: 2/); assert.match(await br.lv.tool('find_bookings', { number: 'MC-18' }), /عدد الحجوزات: 1[\s\S]*MC-0018/); assert.match(await br.lv.tool('hall_data', { section: 'numbers' }), /جدول الأرقام/); assert.match(await br.lv.tool('money_period', { from: '2026-12-24' }), /دخل: 500 ج/);
 });
 test('live call: everything sent to Google passes the privacy scrub', () => {
@@ -35,4 +35,9 @@ test('live call: free line only, gold only when asked, no film voice', () => {
 test('live call: language and voice choice is remembered', async () => { const { br, store } = load(); assert.deepEqual([br.lv.pref().v, br.lv.pref().l], ['Sadaltager', 'auto']); await br.lv.tool('set_language', { language: 'en' }); assert.equal(br.lv.pref().l, 'en'); assert.match(store.mc2jv, /"l":"en"/); assert.match(br.lv.sys(), /Speak only in English/) });
 test('live call: spoken Egyptian numbers are matched to the system figures', () => {
   const { br } = load(), n = br.lv.nums; assert.ok(n('أربعمية وتلاتة وعشرين ألف وخمسمية جنيه').includes(423500)); assert.ok(n('عليه عشرين ألف جنيه').includes(20000)); assert.ok(n('اتناشر ألف وربعمية وخمسين').includes(12450)); assert.ok(n('مليون ومتين ألف').includes(1200000)); assert.ok(n('You have 312,400 pounds').includes(312400)); assert.ok(n('ألفين وتلتمية').includes(2300));
+});
+test('live call: every amount is given with its Egyptian wording, and the wording reads back as the same amount', () => {
+  const { br } = load(), { word, nums, num } = br.lv; assert.equal(word(423500), 'ربعمية وتلاتة وعشرين ألف وخمسمية'); assert.equal(word(17350), 'سبعتاشر ألف وتلتمية وخمسين'); assert.equal(word(3000), 'تلات آلاف'); assert.equal(word(2100), 'ألفين ومية');
+  for (let i = 0; i < 4000; i++) { const n = i < 1500 ? i + 1 : Math.floor(Math.random() * 3e6) + 1; assert.ok(nums(word(n)).includes(n), n + ' ' + word(n) + ' ' + nums(word(n))) }
+  assert.equal(num('الخزنة 423,500 ج يوم 2026-12-24 حجز MC-0018 سنة 2026'), 'الخزنة 423,500 (ربعمية وتلاتة وعشرين ألف وخمسمية) ج يوم 2026-12-24 حجز MC-0018 سنة 2026'); assert.match(L, /function lcheck/);
 });
