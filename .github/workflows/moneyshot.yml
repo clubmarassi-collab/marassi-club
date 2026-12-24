@@ -5,7 +5,7 @@ on:
     branches-ignore: [main]
     paths: ['tools/moneyrev/**', '.github/workflows/moneyshot.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: moneyshot-${{ github.ref }}
   cancel-in-progress: true
@@ -22,6 +22,9 @@ jobs:
           npm install --no-audit --no-fund >/dev/null
           timeout 300 npx playwright install --with-deps chromium webkit >/dev/null
           node shot.mjs
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: money-shots, path: tools/moneyrev/out, retention-days: 3 }
+      - name: Pictures to branch money-shots-out (sample data only)
+        if: always()
+        run: |
+          cd tools/moneyrev/out && git init -q -b money-shots-out && git add . \
+            && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "sample pictures ${GITHUB_SHA::7}" \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" money-shots-out
