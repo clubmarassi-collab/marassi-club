@@ -132,9 +132,11 @@ if (existsSync(join(ROOT, 'index-main.html'))) for (const file of ['index-main.h
   await p.evaluate(() => { window.__jvIdleMs = 1500 }); await p.waitForTimeout(4000);
   const fps = await p.evaluate(() => new Promise(ok => { let n = 0; const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else ok(Math.round(n / 3)) }; const t0 = performance.now(); requestAnimationFrame(f) }));
   const st = await p.evaluate(() => ({ sleep: !!(window.__jvSleep && window.__jvSleep()), calm: !!(window.__jvCalm && window.__jvCalm()), board: !!document.querySelector('#view .jvd') }));
-  const idle = []; for (let k = 0; k < 4; k++) idle.push(await busy(30000));
+  const idle = []; for (let k = 0; k < 2; k++) idle.push(await busy(30000));
+  const ab = []; if (file == 'index.html') { const off = async (k, css, js) => { await p.evaluate(([css, js]) => { const st = document.createElement('style'); st.id = 'abx'; st.textContent = css; document.head.appendChild(st); if (js) (0, eval)(js) }, [css, js || '']); await p.waitForTimeout(800); ab.push(k + ' ' + await busy(8000)); await p.evaluate(() => { const st = document.getElementById('abx'); st && st.remove(); document.querySelectorAll('svg').forEach(s => s.unpauseAnimations && s.unpauseAnimations()) }) };
+    await off('no canvases', '#jvbg,.jvgl,.jvcv,canvas{display:none!important}'); await off('no sky', '#jvbg{display:none!important}'); await off('svg paused', '', "document.querySelectorAll('svg').forEach(s=>s.pauseAnimations&&s.pauseAnimations())"); await off('no CSS animations', '*,*::before,*::after{animation:none!important}'); await off('no board', '#view .jvd{display:none!important}') }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 }); const slow = await busy(15000); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  console.log('CONT', file, 'awake', awake, '| nobody at the screen, 4 x 30 s', idle.join('/'), '| same at 6x slower CPU', slow, '| state', JSON.stringify(st), '| rAF per s', fps);
+  console.log('CONT', file, 'awake', awake, '| nobody at the screen, 2 x 30 s', idle.join('/'), '| same at 6x slower CPU', slow, '| state', JSON.stringify(st), '| rAF per s', fps, '| one part off:', ab.join(' / '));
   if (file == 'index.html') await p.screenshot({ path: O('pc-dash-board') });
   await ctx.close();
 }
