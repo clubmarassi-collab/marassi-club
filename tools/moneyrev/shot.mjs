@@ -16,12 +16,12 @@ const run = async (dev, eng, opt) => {
   await p.goto(U + '#moneyrev'); await p.waitForTimeout(4000);
   const T1 = c => p.evaluate(c => window.__T(c), c), shot = (n, o = {}) => p.screenshot({ path: O(dev + '-' + n), type: 'jpeg', quality: 80, ...o });
   await T1(`PCNM.TEST='الحجوزات';S.logs=${JSON.stringify(logs)};MR.aud=Object.fromEntries(${JSON.stringify(audit)}.map((e,i)=>[i,e]));renderView()`); await p.waitForTimeout(800);
-  await shot('1-top'); await shot('2-full', { fullPage: true });
-  const wide = await p.evaluate(() => { const w = document.documentElement.clientWidth, x = [...document.querySelectorAll('#view *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 2 || r.left < -2) && !e.closest('.mrt') }); return x.slice(0, 5).map(e => e.className + ':' + e.textContent.slice(0, 30)) });
+  await shot('1-top');
+  const over = () => p.evaluate(() => { const w = document.documentElement.clientWidth, x = [...document.querySelectorAll('#view *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 2 || r.left < -2) && !e.closest('.mrt') }); return x.slice(0, 5).map(e => e.className + ':' + e.textContent.slice(0, 30)) }); const wide = await over();
   const small = await p.evaluate(() => [...document.querySelectorAll('#view .mrb .btn')].filter(e => e.getBoundingClientRect().height < 30).length);
-  for (const [g, n] of [['gift', '3-gifts'], ['disc', '4-discounts'], ['rc', '5-receipts'], ['due', '6-open']]) { await T1(`S.mrg='${g}';renderView();scrollTo(0,0);0`); await p.waitForTimeout(400); await shot(n) }
+  for (const [g, n] of [['gift', '3-gifts'], ['disc', '4-discounts'], ['rc', '5-receipts'], ['due', '6-open'], ['oth', '2-other']]) { await T1(`S.mrg='${g}';renderView();scrollTo(0,0);0`); await p.waitForTimeout(400); await shot(n); wide.push(...await over()) }
   const n0 = await T1('mrOpen().length'); await p.locator('#view [data-act=mrok]').first().click(); await p.waitForTimeout(500); const n1 = await T1('mrOpen().length');
-  await T1(`S.mrg='';renderView();0`); await p.locator('#view [data-open]').first().click(); await p.waitForTimeout(1200); const opened = await p.evaluate(() => !!document.querySelector('#drawer.on')); await shot('7-record');
+  await T1(`S.mrg='gift';renderView();0`); await p.locator('#view [data-open]').first().click(); await p.waitForTimeout(1200); const opened = await p.evaluate(() => !!document.querySelector('#drawer.on')); await shot('7-record');
   await T1(`(()=>{const b=B.find(x=>x.id=='b1');b.giftReq='سيشن هدية';openBooking('b1')})();0`); await p.waitForTimeout(700); await shot('8-gift-approval');
   await T1(`(()=>{const b=B.find(x=>x.id=='b1');delete b.giftReq;const c=B.find(x=>x.id=='b3');c.discReq=c.disc;openBooking('b3')})();0`); await p.waitForTimeout(700); await shot('9-discount-approval');
   const staff = await T1(`(()=>{const o=S.owner;S.owner=false;const h=vMoneyRev();S.owner=o;return h.includes('للمالك فقط')})()`);
