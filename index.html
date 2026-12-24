@@ -3525,7 +3525,7 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
   let best=null;for(let y=low;y>=8;y-=st)for(const x of [-Math.round(S*.58),innerWidth-Math.round(S*.42)]){const n=cnt(x,y)+Math.abs(y-hy)/innerHeight;if(!best||n<best[2])best=[x,y,n]}
   if(best){b.style.transition='left .35s,top .35s';b.style.left=best[0]+'px';b.style.top=Math.round(best[1])+'px';b.style.bottom='auto';mine=1;setTimeout(()=>{b.style.transition=''},400)}}
  const soon=d=>{clearTimeout(tm);tm=setTimeout(place,d||220)};
- addEventListener('scroll',()=>soon(260),{passive:true,capture:true});addEventListener('resize',()=>{mine=0;home=null;soon(400)});
+ addEventListener('scroll',()=>soon(260),{passive:true,capture:true});addEventListener('hashchange',()=>{soon(300);setTimeout(place,1300)});addEventListener('resize',()=>{mine=0;home=null;soon(400)});
  /* after the owner drags it, the new place is his */
  addEventListener('pointerup',e=>{if(e.target&&e.target.closest&&e.target.closest('#brainbtn')){setTimeout(()=>{const b=document.getElementById('brainbtn');if(b&&!b.classList.contains('drag')){const r=b.getBoundingClientRect();home={x:r.left,y:r.top};mine=0;soon(120)}},60)}},true);
  const mo=new MutationObserver(()=>soon());const hook=()=>{for(const id of ['view','drawer','modal']){const e=document.getElementById(id);if(e&&!e._bf){e._bf=1;mo.observe(e,id=='view'?{childList:true}:{attributes:true,attributeFilter:['class'],childList:true})}}};
