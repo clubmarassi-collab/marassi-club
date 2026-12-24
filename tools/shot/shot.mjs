@@ -13,12 +13,13 @@ const br = await chromium.launch(); const ctx = await br.newContext({ viewport: 
 await ctx.route('**/*', (rt) => (rt.request().url().startsWith(base) ? rt.continue() : rt.abort()));
 await ctx.addInitScript((d) => { try { localStorage.setItem('mc2', d) } catch (_) {} Object.defineProperty(window, 'claude', { get() { return undefined }, set(_) {}, configurable: false }); window.print = () => {}; window.open = () => null }, JSON.stringify(mc2));
 const pg = await ctx.newPage(); const ERR = []; pg.on('pageerror', (e) => ERR.push(String(e).slice(0, 200)));
-await pg.goto(base + '/index.html'); await pg.waitForTimeout(6000);
+await pg.goto(base + '/index.html'); await pg.waitForFunction(() => typeof S != 'undefined' && S.ready && document.querySelector('#view'), null, { timeout: 45000 }).catch(() => {}); await pg.waitForTimeout(3000);
+console.log('state', JSON.stringify(await pg.evaluate(() => ({ mode: S.mode, owner: S.owner, ready: S.ready, hash: location.hash }))));
 await pg.evaluate(() => expModal(null)); await pg.waitForTimeout(500);
-await pg.click('#expf [data-it="plate"]'); await pg.fill('#expf [name=sq]', '1000'); await pg.dispatchEvent('#expf [name=sq]', 'input'); await pg.waitForTimeout(300);
+const st0 = await pg.evaluate(() => { const b = document.querySelector('#expf [data-it="plate"]'); if (!b) return 'no plates button: ' + [...document.querySelectorAll('#expf [data-qx]')].map((x) => x.textContent).join(','); b.click(); const q = document.querySelector('#expf [name=sq]'); q.value = '1000'; q.dispatchEvent(new Event('input', { bubbles: true })); return 'ok' }); console.log('form', st0); await pg.waitForTimeout(300);
 await pg.screenshot({ path: '1-expense-form.png' });
 const before = await pg.evaluate(() => ({ stock: stock('plate').bal, bought: bought('plate'), cash: Math.round(chBal('cash')) }));
-await pg.click('#expf [type=submit]'); await pg.waitForTimeout(1500);
+await pg.evaluate(() => document.querySelector('#expf').requestSubmit()); await pg.waitForTimeout(1500);
 const after = await pg.evaluate(() => ({ stock: stock('plate').bal, bought: bought('plate'), cash: Math.round(chBal('cash')), last: EXG[EXG.length - 1], gx: gexM(today().slice(0, 7)), sup: SUP.map((x) => sbT(x)) }));
 await pg.evaluate(() => { location.hash = '#inventory' }); await pg.waitForTimeout(1500); await pg.screenshot({ path: '2-stock.png', fullPage: true });
 await pg.evaluate(() => { location.hash = '#expenses' }); await pg.waitForTimeout(1500); await pg.screenshot({ path: '3-expenses.png', fullPage: true });
