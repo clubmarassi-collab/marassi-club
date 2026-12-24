@@ -233,6 +233,11 @@ jobs:
         run: |
           # 23/12: runs in Playwright's own image (browsers + libraries already inside); the runner install is only the fallback. See run.sh.
           ./run.sh "$GITHUB_WORKSPACE/built" --max-ms 20000
+      - name: Accounts check of the page that will go live (every screen and paper against figures worked out separately)
+        working-directory: tools/coldopen
+        run: |
+          # MONEYGATE1 24/12: made-up sample accounts; two places showing different figures, or a wrong one, stop the update here.
+          CHECK=moneygate.mjs ./run.sh "$GITHUB_WORKSPACE/built"
   web:
     needs: [site, gate]
     if: github.ref == 'refs/heads/main'

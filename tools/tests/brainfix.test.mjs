@@ -38,7 +38,7 @@ test('home safe: its own balance, apart from the halls\' safes and from home exp
   const c = br.ctx(); assert.match(c, /homesafe \| خزنة البيت[^\n]*400000/); assert.match(c, /cash \| الفلوس في خزن القاعة \| 50000/); assert.doesNotMatch(c, /كل الخزن/);
 });
 test('staff by first name, and the salary hidden from the accountant is shown to the owner', () => {
-  assert.match(say('نسمة ليها كام اخر الشهر'), /موظفة الحجوزات \(نسمة\): مرتبها 9000 ج، اتصرف لها 1000 ج، والباقي لآخر الشهر 8000 ج/);
+  assert.match(say('نسمة ليها كام اخر الشهر'), /موظفة الحجوزات \(نسمة\): المرتب 9000 ج، اتصرف 1000 ج، والباقي لآخر الشهر 8000 ج/);
   assert.match(say('غادة ليها كام'), /المحاسبة \(غادة\).*7000/);
   assert.equal(br.staffAll().length, 2);
 });
