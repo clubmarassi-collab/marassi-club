@@ -74,3 +74,11 @@ test('all records: one booking in full, and questions about when and by whom it 
   assert.match(await br.lv.tool('booking_details', { number: 'MC-0555' }), /مش لاقي حجز/); assert.match(await br.lv.tool('find_bookings', { status: 'cancelled' }), /MC-0001/);
 });
 test('all records: the look-ups only read', () => { const k = BR.slice(BR.indexOf('/*JVKNOW1'), BR.indexOf('const KDAYS')); assert.ok(k.length > 5000); assert.doesNotMatch(k, /\bsv\(|\b(B|EMP|SUP|EXG|OTH|TRF|HOME|CUS|ELC|LOC|FIX|CLS|ATT|ADJ|ADS)\.(push|splice|unshift)\(|\.(set|update|delete)\(|\blg\(/) });
+/* the staff discount limit is the season's own inside a season; the real SEAS/seasOf/discMx are taken from the page */
+test('all records: the discount limit is given for each season with its dates', async () => {
+  const src = ['const SEAS=', 'const seasOf=', 'const discMx='].map(k => { const i = HTML.indexOf(k); assert.ok(i > 0, k); return HTML.slice(i, HTML.indexOf('\n', i)) }).join('\n'), fns = CFG => new Function('CFG', src + ';return {SEAS,discMx}')(CFG);
+  const ask = async CFG => { const { br } = load(true, { ...KN, CFG, ...fns(CFG) }); const r = [await br.lv.tool('records', { kind: 'prices' }), await br.lv.tool('records', { kind: 'discounts' }), await br.lv.tool('hall_data', { section: 'numbers' }), br.ctx()]; return r };
+  for (const r of await ask({ discMax: 3000, seas: [{ f: '2027-03-09', t: '2028-01-27', dm: 5000 }] })) assert.match(r, /أقصى خصم للموظفين من غير موافقتك: 3000 ج للأفراح اللي بره المواسم، و5000 ج للأفراح اللي تاريخها من 0?9\/0?3\/2027 لـ 27\/0?1\/2028/);
+  for (const r of await ask({ discMax: 3000, seas: [{ f: '2027-03-09', t: '2028-01-27', dm: '' }, { f: '2028-06-01', t: '2028-08-31', dm: 0 }] })) assert.match(r, /3000 ج للأفراح اللي بره المواسم، و3000 ج للأفراح اللي تاريخها من [^،]*2027[^،]*2028، و0 ج للأفراح اللي تاريخها من [^\n]*2028/);
+  for (const CFG of [{ discMax: 3000 }, { discMax: 3000, seas: [] }]) for (const r of await ask(CFG)) assert.match(r, /من غير موافقتك: 3000 ج لكل الأفراح/);
+});
