@@ -29,3 +29,4 @@ const run = async (dev, eng, opt) => {
 };
 await Promise.all([run('pc', chromium, { viewport: { width: 1440, height: 900 } }), run('iphone', webkit, devices['iPhone 13'])]);
 srv.close(); process.exit(bad);
+// layout: tiles first, each opens its own list
