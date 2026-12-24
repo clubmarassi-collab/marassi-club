@@ -1890,7 +1890,8 @@ html.jvx #view details.bfilt>summary{display:flex!important;align-items:center;w
 #view .jvd-n{font:800 38px/1.1 'IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--k);text-shadow:0 0 14px color-mix(in srgb,var(--k) 55%,transparent)}
 #view .jvd-g4 .jvd-n{font-size:30px}
 #view .jvd-v small{color:#8FBFD0;font-size:14px}
-#view .jvd-s{color:#8FBFD0;font-size:12.5px;margin-top:2px;min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view .jvd-s{color:#8FBFD0;font-size:12.5px;margin-top:2px;min-height:18px;line-height:1.45;text-align:start!important}
+#view .jvd .jvd-h,#view .jvd .jvd-v,#view .jvd .jvd-l,#view .jvd .jvd-r{text-align:start!important}
 #view .jvd-bar{display:block;height:4px;margin-top:8px;background:rgba(91,231,255,.12)}#view .jvd-bar>i{display:block;height:100%;background:var(--k)}
 #view .jvd-l{display:flex;flex-direction:column;gap:5px;margin-top:9px}
 #view .jvd-r{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:38px;padding:6px 9px;text-align:start;border:1px solid rgba(91,231,255,.16);background:rgba(0,0,0,.25);color:#E8F6FF;font:600 13px system-ui,sans-serif;cursor:pointer}
@@ -3594,7 +3595,7 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
 /*BALLFREE the Brain ball never rests on a button or a figure (owner 23/12: it covered the profit on the iPhone home and the delete button in the booking window on the PC).
   When it stops on something, it slides to the nearest free spot; the place the owner dragged it to stays saved and it goes back there when that spot is free again.
   Checks only when something changes (screen, window, scroll end, size); nothing runs while the screen is still. Looks only. */
-(()=>{const SEL='button,a,input,select,textarea,label,summary,[role=button],[data-act],[data-open],[tabindex]:not([tabindex="-1"]),.jvr,.jvin,.tnum';let home=null,tm=0,mine=0;
+(()=>{const SEL='button,a,input,select,textarea,label,summary,[role=button],[data-act],[data-open],[tabindex]:not([tabindex="-1"]),.jvr,.jvin,.tnum,img,#top';let home=null,tm=0,mine=0;
  const ball=()=>{const b=document.getElementById('brainbtn');return b&&b.style.display!='none'&&b.getClientRects().length&&getComputedStyle(b).visibility!='hidden'&&!b.classList.contains('drag')?b:null};
  const layer=()=>[...document.querySelectorAll('#drawer.on,#modal.on')].pop()||null;
  const txtAt=(e,x,y)=>{for(const n of e.childNodes){if(n.nodeType!=3||!n.data.trim())continue;const r=document.createRange();r.selectNodeContents(n);for(const q of r.getClientRects())if(x>=q.left-3&&x<=q.right+3&&y>=q.top-3&&y<=q.bottom+3)return true}return false};
@@ -3607,7 +3608,8 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
   let low=innerHeight-S-8;try{const t=document.getElementById('tabbar'),r=t&&t.getBoundingClientRect();if(r&&r.height&&r.top>innerHeight/2)low=Math.min(low,r.top-S-16)}catch(_){}low=Math.max(8,low);const hx=Math.min(Math.max(4,home.x),innerWidth-S-4),hy=Math.min(Math.max(4,home.y),low);
   if(!busy(b,hx,hy,S)){if(mine){b.style.left=hx+'px';b.style.top=hy+'px';b.style.bottom='auto';mine=0}return}
   /* free spots: a grid over the screen, nearest to the owner's own place first */
-  const C=[],st=Math.max(36,S*.75);for(let y=low;y>=8;y-=st)for(let x=4;x<=innerWidth-S-4;x+=st)C.push([x,y]);C.push([4,low],[innerWidth-S-4,low],[4,8],[innerWidth-S-4,8]);
+  let tb=8;try{const t=document.getElementById('top'),r=t&&t.getBoundingClientRect();if(r&&r.height&&r.bottom<innerHeight/3)tb=Math.max(8,r.bottom+6)}catch(_){}
+  const C=[],st=Math.max(36,S*.75);for(let y=low;y>=tb;y-=st)for(let x=4;x<=innerWidth-S-4;x+=st)C.push([x,y]);C.push([4,low],[innerWidth-S-4,low],[4,tb],[innerWidth-S-4,tb]);
   const ly=layer(),lr=ly&&ly.getBoundingClientRect(),inL=([x,y])=>lr&&x+S>lr.left&&x<lr.right&&y+S>lr.top&&y<lr.bottom?1:0;
   /* with a window open, a free spot beside the window comes before a gap inside it */
   C.sort((a,c)=>(inL(a)-inL(c))||(Math.hypot(a[0]-hx,a[1]-hy)-Math.hypot(c[0]-hx,c[1]-hy)));let k=0;for(const [x,y] of C){if(++k>900)break;if(!busy(b,x,y,S)){b.style.transition='left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1)';b.style.left=Math.round(x)+'px';b.style.top=Math.round(y)+'px';b.style.bottom='auto';mine=1;setTimeout(()=>{b.style.transition=''},400);return}}
@@ -3688,7 +3690,7 @@ function jvDash(){try{const W=window.__brain,H=window.__jvHello;if(!W||!H)return
  const four=tile('cash','c','🏦','الفلوس في الخزن دلوقتي',cash,'ج',safes.filter(x=>x.v).map(x=>esc(x.n)+' '+f(x.v)).join(' · ')||'مفيش رصيد','treasury','',null)
   +tile('net',cur&&cur.net<0?'r':'g','📈','صافي الشهر ده',cur?cur.net:0,'ج',cur?(chg==null?(prv?'الشهر اللي فات '+f(prv.net)+' ج':'بعد مصاريف البيت'):(chg>=0?'▲ ':'▼ ')+Math.abs(chg)+'% عن الشهر اللي فات ('+f(prv.net)+')'):'لسه مفيش أرقام','reports','',null)
   +tile('week','c','🗓️','أفراح الأسبوع ده',wk.length,'',wk.length?wk.slice(0,3).map(b=>esc(wdOf(b.date))).join(' · '):'مفيش أفراح الأسبوع ده','calendar','',Math.min(100,wk.length/14*100))
-  +tile('free','a','🌙','ليالي خميس وجمعة فاضية',fr.length,'','في الـ 30 يوم الجايين · '+['m','l'].map(h=>HALLS[h].n+' '+fr.filter(x=>x.h==h).length).join(' · '),'calendar','',null);
+  +tile('free','a','🌙','ليالي خميس وجمعة فاضية',fr.length,'',['m','l'].map(h=>HALLS[h].n+' '+fr.filter(x=>x.h==h).length).join(' · ')+' · في 30 يوم','calendar','',null);
  setTimeout(jvdAnim,30);
  return `<section class="jvd${Object.keys(JVDP).length?'':' jvd-in'}" aria-label="ملخص النهارده"><div class="jvd-g3">${today3}</div><div class="jvd-g4">${four}</div></section>`}catch(e){try{console.warn('jvDash',e)}catch(_){}return ''}}
 function jvdAnim(){const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;document.querySelectorAll('#view .jvd [data-jvn]').forEach(el=>{const t=el.closest('[data-jvk]'),k=t&&t.dataset.jvk,to=+el.dataset.jvn,from=k in JVDP?JVDP[k]:0,f=n=>Math.round(n).toLocaleString('en-US');
