@@ -101,6 +101,7 @@ test('name listening: nothing leaves the device before the name', () => {
 test('name listening: loads after the first screen, and a noisy room cannot spend the free limit', () => {
   assert.match(E, /setInterval\(earTick,2000\);earTick\(\)\},8000\)/); assert.match(E, /EAR\.n\.length>=30/); assert.match(E, /EAR\.empty>=5\?1800e3/); assert.match(L, /LV\.auto&&\(Date\.now\(\)-LV\.last>/); assert.match(L, />25000\)\)return lvEnd\(''\)/);
 });
+test('name listening: his call comes before the waiting welcome, and Jarvis never answers in a third language', () => { assert.match(E, /H\.waiting\(\)\)H\.cancel\(\)/); assert.match(HTML, /waiting:\(\)=>!!PEND,cancel:/); assert.match(L, /لو سمعت لغة تانية يبقى السمع غلط/) });
 test('voice talk is not written: his words and the answer stay off the screen and out of the list', () => {
   assert.match(L, /lv:true,qh:true\};LV\.it=it;/); assert.doesNotMatch(L.slice(L.indexOf('function litem'), L.indexOf('function lheard')), /BR\.log\.push/); assert.match(BR, /if\(voice&&!hrd&&it\.a\)\{lshow\(it\)/); assert.match(L, /vDiag\('lv-fix','n'\+bad\.length\)/); assert.doesNotMatch(BR, /vDiag\([^;]{0,60}(it\.q|it\.ai|bad\.join|un\.join)/);
 });
