@@ -1900,6 +1900,7 @@ html.jvx #view details.bfilt>summary{display:flex!important;align-items:center;w
 #jvhello .jvh-r small{display:block;color:#8FBFD0;font-weight:500;font-size:12px;margin-top:2px}
 #jvhello .jvh-r b{flex:none;color:#FFD38A}
 #jvhello .jvh-e{margin:4px 0;color:#7FA7B5;font-size:13px}
+body:has(#jvhello) #brainbtn{visibility:hidden!important}
 #jvhello .jvh-mute{display:flex;align-items:center;gap:8px;margin-top:12px;color:#8FBFD0;font-size:13px}
 @media (max-width:760px){#jvhello{padding:max(56px,env(safe-area-inset-top)) 10px 96px}#jvhello .jvh-grid{grid-template-columns:1fr}#jvhello h2{font-size:22px}#jvhello .jvh-n{font-size:36px}}
 @media (prefers-reduced-motion:no-preference){#jvhello .jvh-card{animation:jvhIn .45s cubic-bezier(.16,.9,.24,1) both}#jvhello .jvh-b{animation:jvhIn .5s cubic-bezier(.16,.9,.24,1) both}#jvhello .jvh-b:nth-child(2){animation-delay:.08s}#jvhello .jvh-b:nth-child(3){animation-delay:.16s}}
@@ -3600,7 +3601,7 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
   const W=d.wed.slice(0,4).map(b=>row(b,esc(perN(b.per)))).join('');
   const O=d.owe.slice(0,4).map(b=>row(b,money(remOf(b)))).join('');
   const P=d.pend.slice(0,3).map(x=>row(x.b,esc(String(x.t).slice(0,28)))).join('')+(d.trf.length?`<button type="button" class="jvh-r" data-jvh-to="treasury"><span>📲 تحويلات مستنية تتأكد<small>في «خزنة المكتب»</small></span><b class="tnum">${d.trf.length}</b></button>`:'');
-  return `<div class="jvh-card" role="dialog" aria-modal="false" aria-labelledby="jvhT"><div class="jvh-top"><div><h2 id="jvhT">${esc(words(d).split('.')[0])}</h2><p>${esc(new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}))} · ملخص النهارده</p></div>
+  return `<div class="jvh-card" role="dialog" aria-modal="false" aria-labelledby="jvhT"><div class="jvh-top"><div><h2 id="jvhT">${esc(words(d).split('.')[0])}</h2><p>${esc(new Date(d.T+'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}))} · ملخص النهارده</p></div>
    <div class="jvh-ctl"><button type="button" class="jvh-say" data-jvh="say">🔊 اسمع</button><button type="button" data-jvh="x" aria-label="قفل">✕</button></div></div>
    <div class="jvh-grid">${blk('w','💍','أفراح النهارده',d.wed.length,d.wed.length==1?'فرح':'فرح',  'calendar',W)}${blk('o','💰','عليهم فلوس',d.owe.length,d.soon?d.soon+' فرحه الأسبوع ده':'حجز','payments',O)}${blk('p','⏳','مستني قرارك',d.pend.length+d.trf.length,'قرار / تحويل','tasks',P)}</div>
    <label class="jvh-mute"><input type="checkbox" data-jvh="mute"${(()=>{try{return localStorage.getItem(MUTE)=='1'?' checked':''}catch(_){return ''}})()}> ما تتكلمش تاني لما أفتح</label></div>`}
