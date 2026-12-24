@@ -138,8 +138,30 @@ const keep = (owner, k, old, v) => { const t = [], src = pick(/^const obxK=.*$/m
 test('a staff save from any path cannot drop one of them; edits and additions in the same save pass', () => {
   const old = [{ id: 'a', n: '1' }, { id: 'b', n: '2' }, { id: 'c', n: '3' }];
   const r = keep(false, 'sup', old, [{ id: 'a', n: 'جديد' }, { id: 'c', n: '3' }, { id: 'd', n: '4' }]); assert.equal(r.n, 1); assert.deepEqual(r.v.map(x => x.id), ['a', 'b', 'c', 'd']); assert.equal(r.v[0].n, 'جديد'); assert.equal(r.t.length, 1);
-  assert.equal(keep(false, 'emp', old, []).v.length, 3); assert.equal(keep(false, 'adj', [{ d: '1', q: 5 }], []).v.length, 1);
+  assert.equal(keep(false, 'emp', old, []).v.length, 3); assert.equal(keep(false, 'adj', [{ id: 'z', d: '1', q: 5 }], []).v.length, 1);
   assert.equal(keep(true, 'sup', old, []).v.length, 0, 'owner deletes'); assert.equal(keep(false, 'sup', old, JSON.parse(JSON.stringify(old))).n, 0); assert.equal(keep(false, 'sup', null, []).n, 0); assert.equal(keep(false, 'exg', old, []).v.length, 0, 'other lists untouched');
   assert.match(HTML, /async function sv\(k,v\)\{ownKeep\(k,v\);/);
 });
 test('the approval settings have no button on the screen', () => assert.doesNotMatch(rig().view(), /mrsw|شغلها/));
+test('an old item without an id is never doubled when staff edit it; an owner delete that arrived is not undone', () => {
+  const old = [{ n: 'إيجار', a: 1000, l: [] }, { id: 'k', n: 'نت', a: 200, l: [] }];
+  const r = keep(false, 'fix', old, [{ n: 'إيجار', a: 1000, l: [{ d: '2026-12-01', a: 1000 }] }, old[1]]); assert.equal(r.n, 0); assert.equal(r.v.length, 2); assert.equal(r.v.reduce((x, y) => x + y.a, 0), 1200); assert.equal(r.t.length, 0);
+  assert.equal(keep(false, 'fix', old, [old[0]]).v.length, 2, 'dropped one with an id returns');
+  const after = [{ id: 'a' }]; /* the staff device already has the server copy without «b» */ assert.deepEqual(keep(false, 'sup', after, [{ id: 'a', n: 'x' }]).v.map(x => x.id), ['a']);
+});
+test('the staff device takes the new server copy and its list in the same step, so the guard never holds an older one', () => assert.match(HTML, /RAWC\[x\.id\]=raw;AUDRAW\[x\.id\]=raw;[\s\S]{0,1400}setList\(x\.id,j\)/));
+const audRig = () => { const calls = [], st = { S: { owner: true, route: 'moneyrev' }, MR: { d: 30, aud: {} }, now: Date.parse('2026-12-24T10:00:00Z'), fail: 0, cache: false };
+  const q = c => ({ where: (f, o, v) => q([...c, [o, v]]), get: async () => { calls.push(c); if (st.fail) throw 1; return { docs: [{ id: 'e' + calls.length, data: () => ({ t: 'x' }) }], metadata: { fromCache: st.cache } } } });
+  class D extends Date { static now() { return st.now } } const src = pick(/^const mrAudD=.*$/m) + '\n' + HTML.slice(HTML.indexOf('async function mrAud(){'), HTML.indexOf('function mrRow(r)'));
+  const run = new Function('S', 'MR', 'db', 'refresh', 'Date', src + ';return mrAud')(st.S, st.MR, { collection: () => q([]) }, () => {}, D); const days = v => Math.round((st.now - Date.parse(v)) / 864e5 * 100) / 100; return { st, calls, run, days } };
+test('change history: one week on the first open, nothing again on redraw, older part only on his tap, then only the new', async () => {
+  const { st, calls, run, days } = audRig(); await run(); await run(); assert.equal(calls.length, 1); assert.equal(days(calls[0][0][1]), 7);
+  st.MR.pick = 1; await run(); assert.equal(calls.length, 2); assert.equal(days(calls[1][0][1]), 30); assert.equal(calls[1][1][0], '<'); assert.equal(days(calls[1][1][1]), 7); await run(); assert.equal(calls.length, 2);
+  st.MR.d = 7; await run(); st.MR.d = 30; await run(); assert.equal(calls.length, 2, 'no second read for a period already held');
+  st.now += 11 * 60e3; await run(); assert.equal(calls.length, 3); assert.ok(days(calls[2][0][1]) * 1440 <= 45); await run(); assert.equal(calls.length, 3);
+});
+test('change history: never on another screen or for staff; a failure waits a minute and is said', async () => {
+  const a = audRig(); a.st.S.route = 'dashboard'; await a.run(); a.st.S.route = 'moneyrev'; a.st.S.owner = false; await a.run(); assert.equal(a.calls.length, 0);
+  a.st.S.owner = true; a.st.fail = 1; await a.run(); await a.run(); assert.equal(a.calls.length, 1); assert.equal(a.st.MR.audE, 1); a.st.fail = 0; a.st.now += 61e3; await a.run(); assert.equal(a.calls.length, 2); assert.equal(a.st.MR.audE, 0);
+  assert.equal(HTML.match(/mrAud\b/g).length, 2 + (HTML.match(/setTimeout\(mrAud,0\)/g).length - 1), 'called from the screen only');
+});
