@@ -9219,7 +9219,7 @@ document.addEventListener('visibilitychange',()=>{clearTimeout(LV.hid);if(docume
   The name is recognised by a small model that runs INSIDE this device (ear/ in this repo: our own tiny engine + weights trained by us on Google's open speech_embedding, Apache-2.0).
   Until the name is heard, sound stays in this page's memory (the last 2 seconds, overwritten all the time): nothing is sent, saved or written down.
   Owner only, and by itself only on his own trusted devices; a switch under the question box turns it off. A phone listens only while the system is on its screen. */
-const EARV='0000000000000000000000000000000000000000',EARH=['d64307e7979390ab66072ef5cb6ab4800e93cc48828d555eb9d56d845be49245','a65f0f66a8414b0f185f999fed327dd2990db2b7d781e22928d7fefa918dcbc9'],EAR={on:false,st:null,c:null,node:null,src:null,w:null,err:0,why:'',hold:[],n:[],empty:0,thr:.9,until:0};
+const EARV='fe487dda98375b9f958cdfa8c8db13d026ba534e',EARH=['d64307e7979390ab66072ef5cb6ab4800e93cc48828d555eb9d56d845be49245','a65f0f66a8414b0f185f999fed327dd2990db2b7d781e22928d7fefa918dcbc9'],EAR={on:false,st:null,c:null,node:null,src:null,w:null,err:0,why:'',hold:[],n:[],empty:0,thr:.9,until:0};
 const earPref=()=>{try{const v=localStorage.getItem('mcEar');return v?v=='1':localStorage.getItem('mc2trust')=='1'}catch(_){return false}};
 const earPhone=()=>IOS||/Android/.test(navigator.userAgent),earBusy=()=>LV.on||!!LV.say||BR.call||BR.speaking||!!V.ctx;
 const earWant=()=>own()&&earPref()&&!!AI.k&&typeof WebAssembly=='object'&&!!(window.AudioContext||window.webkitAudioContext)&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!(earPhone()&&document.hidden);
