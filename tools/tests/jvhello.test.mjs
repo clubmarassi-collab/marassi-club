@@ -50,7 +50,9 @@ test('JVGREET: the first open of the day lights the figures and speaks counts; n
   assert.match(blk, /\n setTimeout\(tick,2500\);/, 'on in this update');
   const g = blk.slice(blk.indexOf('function greet()'), blk.indexOf(' setTimeout(tick,2500)'));
   assert.match(g, /if\(!ok\(\)\)return false;const v=document\.querySelector\('#view \.jv'\);if\(!v\)return false;const d=data\(\);mark\(d\.T\);/);
-  assert.match(g, /b\.setAttribute\('aria-label','اسمع ملخص النهارده'\);b\.innerHTML='<svg/, 'speaker sign has no words on screen');
-  assert.match(g, /if\(!ok\(\)\)\{b\.remove\(\)/, 'goes away when the owner locks');
+  assert.ok(!/jvspk|createElement/.test(g), 'nothing shown on screen');
+  assert.match(g, /ev=\['click','keydown'\]/); assert.match(g, /addEventListener\(k,go,\{capture:true,passive:true\}\)/, 'his touch still does its own job');
+  assert.match(g, /Date\.now\(\)-t0>90000\|\|!ok\(\)\|\|brainTap\(e&&e\.target\)\|\|document\.getElementById\('brain'\)/, 'skips after 90 s, on lock, or when the brain/voice opens first');
+  assert.ok(!/jvspk/.test(HTML), 'no speaker sign anywhere');
   const { H, store } = load({ owner: false }); assert.equal(H.greet(), false); assert.ok(!('mcHello' in store));
 });
