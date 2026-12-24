@@ -1,7 +1,7 @@
 // Owner brain (20/12): cost of any day, profit & loss / feasibility with advice, and the renovation budget until mid-January.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML } from './lib.mjs';
+import { HTML, PXNOW } from './lib.mjs';
 const i = HTML.indexOf('/*BRAIN1'), j = HTML.indexOf('/*BRAIN1-END*/', i), code = HTML.slice(i, j);
 const T = '2026-12-20';
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
@@ -14,7 +14,7 @@ function load() {
   const env = { S: { owner: true }, B, CFG: {}, EMP: [], SUP: [{ n: 'مورد', v: 5000 }], EXG: [{ d: '2026-12-10', a: 700, cat: 'أخرى' }], ATT: [], HALLS: { m: { n: 'Marassi Club', p: 30000 }, l: { n: 'Lamour', p: 20000 } },
     total: b => +b.t || 0, paid: b => (b.pays || []).reduce((a, p) => a + (+p.a || 0), 0), today: () => T, addD, wdOf: () => 'خميس', money: a => a + ' ج', esc: s => String(s), pendOwn: () => false,
     auditSummary, dc: b => 7000, trzTotal: () => 80000, sbT: s => s.v, toast() {}, navigator: { onLine: true }, document, window, setInterval() {}, setTimeout() {} };
-  const k = Object.keys(env); new Function(...k, code)(...k.map(x => env[x]));
+  const k = Object.keys(env); new Function(...k, PXNOW + code)(...k.map(x => env[x]));
   return window.__brain;
 }
 const br = load();

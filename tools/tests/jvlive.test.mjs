@@ -1,7 +1,7 @@
 // JVLIVE1 (24/12/2026): the owner's live voice call with the brain. Owner only, reads only, nothing private leaves, the mic always closes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML } from './lib.mjs';
+import { HTML, PXNOW } from './lib.mjs';
 const a = HTML.indexOf('/*JVLIVE1'), b = HTML.indexOf('/* ---------- asking: the real AI first', a), L = HTML.slice(a, b), BR = HTML.slice(HTML.indexOf('/*BRAIN1'), HTML.indexOf('/*BRAIN1-END*/'));
 const bk = o => ({ id: 'b' + o.no, gn: 'أحمد سعيد الششتاوي', bn: 'منى علي', gp: '01012345678', hall: 'm', per: 'e', st: 'مؤكد', t: 30000, pays: [{ d: '2026-12-01', a: 10000 }], ...o });
 function load(owner = true, over = {}) {
@@ -11,7 +11,7 @@ function load(owner = true, over = {}) {
   const env = { S: { owner, logs: [] }, B, CFG: {}, EMP: [], SUP: [], EXG: [{ d: '2026-12-05', a: 7000, cat: 'صيانة' }], ATT: [], HALLS: { m: { n: 'Marassi Club', p: 25000 }, l: { n: 'Lamour', p: 15000 } }, total: b => b.t, paid: b => b.pays.reduce((x, p) => x + p.a, 0), today: () => '2026-12-24', addD: (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }, wdOf: () => 'الخميس', money: x => x + ' ج', ntM: x => (+x || 0).toLocaleString('en-US'), esc: String, pendOwn: () => false, toast() {}, go: r => calls.push('go ' + r), openBooking() {}, sv: async (...x) => calls.push('SAVE ' + x[0]), lg() {}, expModal: () => calls.push('expModal'), othModal() {}, payModal: id => calls.push('payModal ' + id), startWiz() {},
     auditSummary: ym => ({ mb: B.filter(b => b.date.startsWith(ym)), rv: 1000, dd: 0, sal: 0, gx: 0, el: 0, fx: 0, smf: 0, ck: 0, oi: 0, net: 0, byCat: {}, tIn: 0, tOut: 0 }), dc: () => 0, trzTotal: () => 80000, chBal: () => 50000, CH: ['cash'], PAYM: { cash: 'نقدي' }, sbT: () => 0, dueOf: () => '2026-12-04', insAll: () => [{ d: '2026-12-24', a: 500, who: 'أحمد سعيد الششتاوي', mt: 'cash' }], outsAll: () => [], auditIssues: () => [], perN: () => '', tHM: () => '', revRows: () => [], ADS: [], loanBal: () => 0, NAVALL: [['bookings', 'book', 'الحجوزات', 't'], ['sep']], DT: String,
     navigator: { onLine: true, userAgent: 'x' }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v) } }, document, window, setInterval() {}, setTimeout() {}, ...over };
-  const k = Object.keys(env); new Function(...k, BR)(...k.map(x => env[x])); return { br: window.__brain, calls, store };
+  const k = Object.keys(env); new Function(...k, PXNOW + 'const empOff=(e,d)=>(e.off||[]).some(o=>o.d==d);' + BR)(...k.map(x => env[x])); return { br: window.__brain, calls, store };
 }
 test('live call: owner only, and every way out closes the mic', () => {
   assert.ok(a > 0 && b > a); assert.match(L, /if\(!LV\.on\|\|!own\(\)\)\{if\(LV\.on\)lvEnd\(''\);return\}/); assert.match(L, /if\(!own\(\)\)return lvEnd\(''\)/); assert.match(L, /pagehide/); assert.match(L, /visibilitychange/); assert.match(L, /600e3\)lvEnd/);
@@ -83,7 +83,7 @@ test('all records: the discount limit is given for each season with its dates', 
   for (const CFG of [{ discMax: 3000 }, { discMax: 3000, seas: [] }]) for (const r of await ask(CFG)) assert.match(r, /من غير موافقتك: 3000 ج لكل الأفراح/);
 });
 test('all records: a hall price inside a season is the season\'s own, else the normal one', async () => {
-  const src = ['const SEAS=', 'const seasOf=', 'const seasNew=', 'const hallP='].map(k => { const i = HTML.indexOf(k); return HTML.slice(i, HTML.indexOf('\n', i)) }).join('\n'), HALLS = { m: { n: 'Marassi Club', p: 25000 }, l: { n: 'Lamour', p: 15000 } }, f = CFG => new Function('CFG', 'HALLS', 'B', src + ';return {SEAS,hallP}')(CFG, HALLS, []);
+  const src = ['const SEAS=', 'const seasOf=', 'const seasNew=', 'const hallP='].map(k => { const i = HTML.indexOf(k); return HTML.slice(i, HTML.indexOf('\n', i)) }).join('\n'), HALLS = { m: { n: 'Marassi Club', p: 25000 }, l: { n: 'Lamour', p: 15000 } }, f = CFG => new Function('CFG', 'HALLS', 'B', PXNOW + 'const pxB=(k,b,c)=>c;' + src + ';return {SEAS,hallP}')(CFG, HALLS, []);
   const ask = async CFG => { const { br } = load(true, { ...KN, CFG, SEAS: f(CFG).SEAS, discMx: () => 0 }); return [await br.lv.tool('records', { kind: 'prices' }), await br.lv.tool('hall_data', { section: 'numbers' })] }, C = { discMax: 0, seas: [{ f: '2027-03-09', t: '2028-01-27', m: 30000, l: '', at: '2026-01-01' }] };
   const h = f(C).hallP, b = x => ({ hall: x, date: '2027-05-01', cts: '2026-12-24' }); assert.deepEqual([h(b('m')), h(b('l'))], [30000, 15000]);
   for (const r of await ask(C)) assert.match(r, /أسعار المواسم[^\n]*2027 لـ [^\n]*2028: Marassi Club 30000 ج، Lamour 15000 ج/); for (const r of await ask({ discMax: 0 })) assert.doesNotMatch(r, /أسعار المواسم/);

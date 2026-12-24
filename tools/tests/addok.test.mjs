@@ -2,7 +2,7 @@
 // A failed try shows the reason and nothing is printed; a retry of the same form never adds twice, even when the first try did reach the server.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML } from './lib.mjs';
+import { HTML, PXNOW } from './lib.mjs';
 const seg = (a, b) => { const i = HTML.indexOf(a); assert.ok(i >= 0, a); return HTML.slice(i, HTML.indexOf(b, i)); };
 const blk = seg("if(f.id==='addf'){", "\n if(f.id===");
 const body = blk.slice("if(f.id==='addf'){".length).replace(/return\}\s*$/, '');
@@ -21,7 +21,7 @@ function rig({ commit = ['ok'], srv = [] } = {}) {
     printA: (b, i) => st.prints.push([b.no, i]), setTimeout: (fn) => fn(),
   };
   const addDone = new Function(...Object.keys(env), seg('/*ADDOK1*/function addDone(', '\nasync function bkCommit') + ';return addDone')(...Object.values(env));
-  const h = new Function(...Object.keys(env), 'addDone', 'return async function(f){' + body + '}')(...Object.values(env), addDone);
+  const h = new Function(...Object.keys(env), 'addDone', PXNOW + 'return async function(f){' + body + '}')(...Object.values(env), addDone);
   const f = { dataset: { id: 'b1' }, _v: { q_0: '6', amount: '0', method: 'cash' }, querySelector: () => ({ disabled: false }) };
   return { st, env, h, f };
 }

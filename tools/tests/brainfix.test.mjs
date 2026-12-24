@@ -1,7 +1,7 @@
 // Owner brain, faults found on live use (22/12/2026): home safe, names, late payers, month names, one spending item, readable staff edits.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML } from './lib.mjs';
+import { HTML, PXNOW } from './lib.mjs';
 const i = HTML.indexOf('/*BRAIN1'), j = HTML.indexOf('/*BRAIN1-END*/', i), code = HTML.slice(i, j);
 const T = '2026-12-20';
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
@@ -28,7 +28,7 @@ function load() {
     total: b => +b.t || 0, paid: b => (b.pays || []).reduce((a, p) => a + (+p.a || 0), 0), today: () => T, addD, wdOf: () => 'خميس', money: a => a + ' ج', ntM: a => String(a), esc: s => String(s), pendOwn: () => false,
     dueOf: b => b.id == 'd' ? '2027-05-01' : '2026-12-15', auditSummary, dc: () => 7000, trzTotal: () => 50000, homeBal: () => 400000, outsAll: outs, insAll: () => [{ d: '2026-11-01', a: 20000, mt: 'cash', who: 'أحمد', cat: 'دفعة حجز' }], CH: ['cash'], PAYM: { cash: 'نقدي' }, chBal: () => 50000, tHM: () => '',
     db: { collection: () => q }, toast() {}, lg() {}, navigator: { onLine: true, userAgent: 'x' }, document, window, setInterval() {}, setTimeout() {} };
-  const k = Object.keys(env); new Function(...k, code)(...k.map(x => env[x])); return window.__brain;
+  const k = Object.keys(env); new Function(...k, PXNOW + code)(...k.map(x => env[x])); return window.__brain;
 }
 const br = load(), say = t => br.answer(t).say;
 test('home safe: its own balance, apart from the halls\' safes and from home expenses', () => {

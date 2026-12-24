@@ -1,7 +1,7 @@
 // Owner brain: richer numbers, and analysis & strategy with money effects (the local AI of 20/12 was removed on 21/12: slow, weak, made the PC hang).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML } from './lib.mjs';
+import { HTML, PXNOW } from './lib.mjs';
 const i = HTML.indexOf('/*BRAIN1'), j = HTML.indexOf('/*BRAIN1-END*/', i), code = HTML.slice(i, j);
 const T = '2026-12-20';
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
@@ -16,7 +16,7 @@ function load(extra = {}) {
     total: b => +b.t || 0, paid: b => (b.pays || []).reduce((a, p) => a + (+p.a || 0), 0), today: () => T, addD, wdOf: () => 'خميس', money: a => a + ' ج', ntM: a => String(a), esc: s => String(s), pendOwn: () => false,
     dueOf: b => addD(b.date, -20), auditSummary, dc: () => 7000, trzTotal: () => 50000, CH: ['cash', 'bank'], PAYM: { cash: 'نقدي', bank: 'تحويل بنكي' }, chBal: (c, d) => c == 'cash' ? (d < T ? 9000 : 12000) : 40000,
     toast() {}, lg() {}, navigator: { onLine: true, userAgent: 'x' }, document, window, setInterval() {}, setTimeout() {}, ...extra };
-  const k = Object.keys(env); new Function(...k, code)(...k.map(x => env[x])); return window.__brain;
+  const k = Object.keys(env); new Function(...k, PXNOW + code)(...k.map(x => env[x])); return window.__brain;
 }
 const br = load();
 test('per-hall months, occupancy forecast, safes over time, one wedding\'s economics', () => {

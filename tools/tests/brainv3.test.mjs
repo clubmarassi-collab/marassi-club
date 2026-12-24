@@ -2,7 +2,7 @@
 // Gemini only with the owner's key, no phone numbers or IDs sent, never saves by itself, no local model / PowerShell.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML } from './lib.mjs';
+import { HTML, PXNOW } from './lib.mjs';
 const i = HTML.indexOf('/*BRAIN1'), j = HTML.indexOf('/*BRAIN1-END*/', i);
 const code = process.env.BRAIN_SRC ? (await import('node:fs')).readFileSync(process.env.BRAIN_SRC, 'utf8') : HTML.slice(i, j);
 const T = '2026-12-21';
@@ -19,7 +19,7 @@ function load({ B = [], EXG = [], owner = true, cfg = {} } = {}) {
     auditSummary, dc: b => b.c, trzTotal: () => 80000, chBal: c => ({ cash: 50000, insta: 30000 })[c] || 0, CH: ['cash', 'insta'], PAYM: { cash: 'نقدي', insta: 'إنستاباي' }, sbT: s => s.v, dueOf: b => addD(b.date, -20), P: b => b.pays,
     insAll: () => [], outsAll: () => [], auditIssues: () => [], perN: () => 'مسائي', tHM: () => '', revRows: () => [], ADS: [], loanBal: () => 0,
     navigator: { onLine: true, hardwareConcurrency: 4 }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v) } }, document, window, setInterval() {}, setTimeout() {} };
-  const k = Object.keys(env); new Function(...k, code)(...k.map(x => env[x])); return window.__brain;
+  const k = Object.keys(env); new Function(...k, PXNOW + code)(...k.map(x => env[x])); return window.__brain;
 }
 const D = () => {
   const B = [bk({ no: 'MC-0018', date: '2026-12-24', t: 30000, c: 9000, pays: [{ d: '2026-11-02', a: 10000 }] }), bk({ no: 'LM-0007', hall: 'l', date: '2026-12-25', t: 17000, c: 4000, disc: 1500, pays: [{ d: '2026-12-02', a: 17000 }] }),
