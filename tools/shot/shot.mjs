@@ -17,6 +17,7 @@ await ctx.route('**/*', (rt) => (rt.request().url().startsWith(base) ? rt.contin
 await ctx.addInitScript((d) => { try { localStorage.setItem('mc2', d) } catch (_) {} Object.defineProperty(window, 'claude', { get() { return undefined }, set(_) {}, configurable: false }); window.print = () => {}; window.open = () => null }, JSON.stringify(mc2));
 const pg = await ctx.newPage(); const ERR = []; pg.on('pageerror', (e) => ERR.push(String(e).slice(0, 200)));
 await pg.goto(base + '/index.html'); await pg.waitForFunction(() => typeof window.__mcT == 'function' && window.__mcT('S.ready') && document.querySelector('#view'), null, { timeout: 45000 }).catch(() => {}); await pg.waitForTimeout(3000);
+await pg.addStyleTag({ content: '#mcweak{display:none!important}' });
 console.log('state', JSON.stringify(await E(pg, '({ mode: S.mode, owner: S.owner, ready: S.ready, hash: location.hash })')));
 await E(pg, 'expModal(null)'); await pg.waitForTimeout(500);
 const st0 = await pg.evaluate(() => { const b = document.querySelector('#expf [data-it="plate"]'); if (!b) return 'no plates button: ' + [...document.querySelectorAll('#expf [data-qx]')].map((x) => x.textContent).join(','); b.click(); const q = document.querySelector('#expf [name=sq]'); q.value = '1000'; q.dispatchEvent(new Event('input', { bubbles: true })); return 'ok' }); console.log('form', st0); await pg.waitForTimeout(300);
