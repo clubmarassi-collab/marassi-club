@@ -39,7 +39,7 @@ test('live call: spoken Egyptian numbers are matched to the system figures', () 
 test('live call: every amount is given with its Egyptian wording, and the wording reads back as the same amount', () => {
   const { br } = load(), { word, nums, num } = br.lv; assert.equal(word(423500), 'ربعمية وتلاتة وعشرين ألف وخمسمية'); assert.equal(word(17350), 'سبعتاشر ألف وتلتمية وخمسين'); assert.equal(word(3000), 'تلات آلاف'); assert.equal(word(2100), 'ألفين ومية');
   for (let i = 0; i < 4000; i++) { const n = i < 1500 ? i + 1 : Math.floor(Math.random() * 3e6) + 1; assert.ok(nums(word(n)).includes(n), n + ' ' + word(n) + ' ' + nums(word(n))) }
-  assert.equal(num('الخزنة 423,500 ج يوم 2026-12-24 حجز MC-0018 سنة 2026'), 'الخزنة 423,500 (ربعمية وتلاتة وعشرين ألف وخمسمية) ج يوم 2026-12-24 حجز MC-0018 سنة 2026'); assert.match(L, /function lcheck/);
+  assert.equal(num('الخزنة 423,500 ج يوم 2026-12-24 حجز MC-0018 سنة 2026'), 'الخزنة 423,500 (ربعمية وتلاتة وعشرين ألف وخمسمية) ج يوم 2026-12-24 حجز MC-0018 سنة 2026'); assert.match(L, /function lcheck/); assert.equal(num('مفتوح 15، خلص 640 ج يوم 23/12/2026 الساعة 10:05'), 'مفتوح 15 (خمستاشر)، خلص 640 (ستمية وأربعين) ج يوم 23/12/2026 الساعة 10:05');
 });
 /* 24/12: a monthly employee's advances were inside «اتصرف» and never named. Made-up names and amounts */
 const EMPS = [{ id: 'e1', n: 'سامية', t: 'm', r: 7000, l: [{ d: '2026-12-03', a: 500, k: 'adv', m: '2026-12' }, { d: '2026-12-15', a: 700, k: 'adv', m: '2026-12' }, { d: '2026-12-10', a: 1000, k: 'sal', m: '2026-12' }, { d: '2026-12-20', a: 300, k: 'bon', m: '2026-12' }, { d: '2026-11-18', a: 400, k: 'adv', m: '2026-11' }] },
