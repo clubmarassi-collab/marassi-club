@@ -44,3 +44,13 @@ test('reads only, no gold/dollar, waits for server data and the home screen, clo
   assert.match(blk, /if\(!ok\(\)\)close\(\)/);
   assert.match(HTML, /ask:qa,say:lvSay/, 'speaks with the brain voice'); assert.match(blk, /await W\.say\(words\(d\)\)/);
 });
+
+test('JVGREET: the first open of the day lights the figures and speaks counts; no panel, no written text; once a day; never staff', () => {
+  assert.match(blk, /if\(due\(\)\)\(window\.__jvHelloPanel\?show\(\):greet\(\)\)/, 'greet, not the panel');
+  assert.match(blk, /\n setTimeout\(tick,2500\);/, 'on in this update');
+  const g = blk.slice(blk.indexOf('function greet()'), blk.indexOf(' setTimeout(tick,2500)'));
+  assert.match(g, /if\(!ok\(\)\)return false;const v=document\.querySelector\('#view \.jv'\);if\(!v\)return false;const d=data\(\);mark\(d\.T\);/);
+  assert.match(g, /b\.setAttribute\('aria-label','اسمع ملخص النهارده'\);b\.innerHTML='<svg/, 'speaker sign has no words on screen');
+  assert.match(g, /if\(!ok\(\)\)\{b\.remove\(\)/, 'goes away when the owner locks');
+  const { H, store } = load({ owner: false }); assert.equal(H.greet(), false); assert.ok(!('mcHello' in store));
+});

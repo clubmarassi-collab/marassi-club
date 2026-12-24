@@ -1942,6 +1942,14 @@ html.jvx #view .jvo:focus-visible>span{outline:2px solid var(--k)}
  html.jvx #view .jvl-new{animation:jvlNew 2.2s ease-out}
 }
 @keyframes jvlNew{0%{background-color:rgba(91,231,255,.28)}100%{background-color:transparent}}
+/* JVGREET: first open of the day, figures light one after another; a word-free speaker sign where speech needs a tap */
+@media (prefers-reduced-motion:no-preference){html.jvx #view .jvg .jvlit{animation:jvLit 1.6s ease-out var(--gd,0s) both}}
+@keyframes jvLit{0%{filter:none}30%{filter:brightness(1.9) drop-shadow(0 0 14px rgba(91,231,255,.9))}100%{filter:none}}
+html.jvx #view .jvspk{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:1px solid rgba(91,231,255,.7);background:radial-gradient(circle,rgba(2,14,26,.85),rgba(2,14,26,.55));display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 22px rgba(91,231,255,.45)}
+html.jvx #view .jvspk svg{width:30px;height:30px;fill:none;stroke:#BFF6FF;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html.jvx #view .jvspk svg path:first-child{fill:#BFF6FF}
+@media (prefers-reduced-motion:no-preference){html.jvx:not(.mlite) #view .jvspk{animation:jvSpk 1.8s ease-in-out infinite}}
+@keyframes jvSpk{50%{box-shadow:0 0 34px rgba(91,231,255,.8)}}
 @keyframes jvdSw{to{transform:translateX(-360%)}}
 @keyframes jvdHit{0%{filter:none}25%{filter:brightness(1.75) saturate(1.3)}100%{filter:none}}
 @keyframes jvdIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -3702,10 +3710,18 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
  function due(){const T=today();let a=null,b=null;try{a=localStorage.getItem(KEY)}catch(_){}try{b=sessionStorage.getItem(KEY)}catch(_){}return a!==T&&b!==T}
  /* waits for: owner signed in, the home screen drawn, and data that came from the server (not only the saved copy). Tries for ~3 minutes, then gives up for this open. */
  function tick(){if(tries++>90)return;if(!due())return;const home=S&&S.route=='dashboard'&&document.querySelector('#view .jv,#view .kpis');const srv=!!window.__mcSrv||window.__jvHelloTest;
-  if(ok()&&home&&srv&&window.__brain&&!document.getElementById('modal')?.classList.contains('on')){setTimeout(()=>{if(due())show()},1200);return}setTimeout(tick,2000)}
- /* the welcome panel stays off in this update: its spoken, number-only version comes as its own update (24/12). Its data() feeds the home ring. */
- if(window.__jvHelloOn)setTimeout(tick,2500);
- window.__jvHello={data,words,show,close,due,KEY,MUTE}})();
+  if(ok()&&home&&srv&&window.__brain&&!document.getElementById('modal')?.classList.contains('on')){setTimeout(()=>{if(due())(window.__jvHelloPanel?show():greet())},1200);return}setTimeout(tick,2000)}
+ /* JVGREET (24/12, no written text): the first open of the day lights the home's figures one after another and the voice says the counts (words(): counts only).
+   Where speech needs a tap first (iPhone), a speaker sign with no words waits on the core; one tap speaks, and it goes away by itself. The old panel stays off. */
+ function greet(){if(!ok())return false;const v=document.querySelector('#view .jv');if(!v)return false;const d=data();mark(d.T);
+  const L=[...v.querySelectorAll('.jvg .jvr,.jvg .jvin')];L.forEach((e,i)=>{e.style.setProperty('--gd',(i*.45)+'s');e.classList.remove('jvlit');void e.offsetWidth;e.classList.add('jvlit')});setTimeout(()=>L.forEach(e=>e.classList.remove('jvlit')),L.length*450+2600);
+  let mute=false;try{mute=localStorage.getItem(MUTE)=='1'}catch(_){}if(mute)return true;
+  if(navigator.userActivation&&navigator.userActivation.hasBeenActive){say(d);return true}
+  const g=v.querySelector('.jvg');if(!g||v.querySelector('.jvspk'))return true;const b=document.createElement('button');b.type='button';b.className='jvspk';b.setAttribute('aria-label','اسمع ملخص النهارده');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  b.addEventListener('click',ev=>{ev.stopPropagation();b.remove();say(data())});g.appendChild(b);setTimeout(()=>{try{b.remove()}catch(_){}},90000);
+  const lk=setInterval(()=>{if(!b.isConnected){clearInterval(lk);return}if(!ok()){b.remove();clearInterval(lk)}},1000);return true}
+ setTimeout(tick,2500);
+ window.__jvHello={data,words,show,greet,close,due,KEY,MUTE}})();
 /*JVHELLO-END*/
 /*JVDASH owner home, command board (24/12 «حسن مظهر الداشبورد… بياناته جامده و كل شي ديناميكي متحرك»). Same design as the welcome panel.
   Every figure comes from a function the system already has: today/owes/waits = the welcome panel's data (brain upcoming/dueSoon/overdue/pending + trfPend);
