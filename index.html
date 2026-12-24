@@ -1875,6 +1875,39 @@ html.jvx #view .toolbar.tsearch{margin-inline-end:128px!important;margin-bottom:
 html.jvx #view details.bfilt>summary{display:flex!important;align-items:center;width:118px!important;height:var(--ux1h,46px);margin-block:calc(-10px - var(--ux1h,46px)) 10px!important;margin-inline:auto 0!important;padding:0 6px!important;font-size:13px!important;white-space:nowrap}
 }
 </style>
+<style id="jvdash">/* JVDASH owner home command board (screen only; only drawn on the owner home) */
+@media screen{
+#view .jvd{margin:16px 0 18px;display:flex;flex-direction:column;gap:12px}
+#view .jvd-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#view .jvd-g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#view .jvd-t{position:relative;overflow:hidden;cursor:pointer;min-width:0;padding:14px 14px 12px;color:#E8F6FF;background:linear-gradient(160deg,rgba(8,30,48,.92),rgba(3,12,22,.92));border:1px solid rgba(91,231,255,.3);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);--k:#5BE7FF}
+#view .jvd-t.a{--k:#FFB547}#view .jvd-t.g{--k:#7CF0B0}#view .jvd-t.r{--k:#FF6B6B}
+#view .jvd-t:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(91,231,255,.04) 0 1px,transparent 1px 4px);border-top:2px solid var(--k);opacity:.9}
+#view .jvd-t:focus-visible{outline:2px solid var(--k);outline-offset:2px}
+#view .jvd-h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;color:#BFEFFF}
+#view .jvd-go{color:var(--k);font-size:15px;opacity:.8}
+#view .jvd-v{display:flex;align-items:baseline;gap:6px;margin-top:6px}
+#view .jvd-n{font:800 38px/1.1 'IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--k);text-shadow:0 0 14px color-mix(in srgb,var(--k) 55%,transparent)}
+#view .jvd-g4 .jvd-n{font-size:30px}
+#view .jvd-v small{color:#8FBFD0;font-size:14px}
+#view .jvd-s{color:#8FBFD0;font-size:12.5px;margin-top:2px;min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view .jvd-bar{display:block;height:4px;margin-top:8px;background:rgba(91,231,255,.12)}#view .jvd-bar>i{display:block;height:100%;background:var(--k)}
+#view .jvd-l{display:flex;flex-direction:column;gap:5px;margin-top:9px}
+#view .jvd-r{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:38px;padding:6px 9px;text-align:start;border:1px solid rgba(91,231,255,.16);background:rgba(0,0,0,.25);color:#E8F6FF;font:600 13px system-ui,sans-serif;cursor:pointer}
+#view .jvd-r span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#view .jvd-r b{flex:none;color:#FFD38A}
+@media (max-width:900px){#view .jvd-g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){#view .jvd-g3{grid-template-columns:1fr}#view .jvd-n{font-size:32px}#view .jvd-g4 .jvd-n{font-size:24px}#view .jvd-t{padding:12px}}
+@media (prefers-reduced-motion:no-preference){
+ html.jvx:not(.mlite) #view .jvd-t:after{content:"";position:absolute;top:0;bottom:0;width:38%;inset-inline-start:-40%;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--k) 14%,transparent),transparent);animation:jvdSw 7s linear infinite;will-change:transform}
+ html.jvx:not(.mlite) #view .jvd-t:nth-child(2):after{animation-delay:-2.3s}html.jvx:not(.mlite) #view .jvd-t:nth-child(3):after{animation-delay:-4.6s}html.jvx:not(.mlite) #view .jvd-t:nth-child(4):after{animation-delay:-1.2s}
+ #view .jvd-t.jvd-hit{animation:jvdHit 1.4s ease-out}
+ #view .jvd.jvd-in .jvd-t{animation:jvdIn .5s cubic-bezier(.16,.9,.24,1) both}#view .jvd.jvd-in .jvd-t:nth-child(2){animation-delay:.06s}#view .jvd.jvd-in .jvd-t:nth-child(3){animation-delay:.12s}#view .jvd.jvd-in .jvd-t:nth-child(4){animation-delay:.18s}
+}
+@keyframes jvdSw{to{transform:translateX(-360%)}}
+@keyframes jvdHit{0%{filter:none}25%{filter:brightness(1.75) saturate(1.3)}100%{filter:none}}
+@keyframes jvdIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
+</style>
 <style id="jvhellocss">/* JVHELLO owner welcome panel (screen only; the panel itself is never built for staff) */
 @media screen{
 #jvhello{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:max(64px,env(safe-area-inset-top)) 14px 90px;background:rgba(2,8,16,.55);overflow:auto;-webkit-overflow-scrolling:touch}
@@ -3499,8 +3532,8 @@ const GLC=(()=>{let cv,g,P,PL,UL,Pb,bt,bp,bl,nt,np,nl,fb=[],bad=0,U,Ub,Uc,qd,los
  const vis=c=>{const r=c.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.width>0};
  let iv=16,pt=0,bigW=0,lk=0;
  /* nobody touching the screen for 60 s (or the window hidden): the drawing stops completely until the next touch, key or scroll; the clock keeps ticking once a second. Never while the Brain listens, thinks or speaks. */
- let act=performance.now(),slp=0;const IDLE=60000,talking=()=>{const c=document.getElementById('nxcore');return !!(c&&/listen|think|talk/.test(c.className))},wake=()=>{act=performance.now();if(slp){slp=0;document.documentElement.classList.remove('jvidle');requestAnimationFrame(frame)}};['pointerdown','pointermove','keydown','wheel','touchstart','scroll'].forEach(k=>addEventListener(k,wake,{passive:true,capture:true}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});setInterval(()=>{if(!slp)return;const k=document.getElementById('jvclk');if(k)k.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo'})+'.00'},1000);window.__jvSleep=()=>slp;
- function frame(t){if(document.hidden||(performance.now()-act>(window.__jvIdleMs||IDLE)&&!talking())){pt=0;if(!slp){slp=1;document.documentElement.classList.add('jvidle')}return}requestAnimationFrame(frame);if(bigW&&pt&&t-pt<250)iv+=(t-pt-iv)*.04;pt=t;if(t-last<(bigW&&q>.8?13:q>.5?31:48))return;try{
+ let act=performance.now(),slp=0,CALMJ=false;const IDLE=60000,talking=()=>{const c=document.getElementById('nxcore');return !!(c&&/listen|think|talk/.test(c.className))},wake=()=>{act=performance.now();if(slp){slp=0;document.documentElement.classList.remove('jvidle');requestAnimationFrame(frame)}};['pointerdown','pointermove','keydown','wheel','touchstart','scroll'].forEach(k=>addEventListener(k,wake,{passive:true,capture:true}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});setInterval(()=>{if(!slp)return;const k=document.getElementById('jvclk');if(k)k.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo'})+'.00'},1000);window.__jvSleep=()=>slp;window.__jvCalm=()=>CALMJ;
+ function frame(t){/* JVNONSTOP (owner 24/12 «لا متقفش خالص»): motion never stops while the window is visible; after a minute without use it only slows to ~12 frames a second (light on his PC). It stops only when the window is hidden or minimised. */if(document.hidden){pt=0;if(!slp){slp=1;document.documentElement.classList.add('jvidle')}return}const calm=performance.now()-act>(window.__jvIdleMs||IDLE)&&!talking();if(calm!==CALMJ){CALMJ=calm;document.documentElement.classList.toggle('jvcalm',calm)}requestAnimationFrame(frame);if(bigW&&pt&&t-pt<250)iv+=(t-pt-iv)*.04;pt=t;if(t-last<(calm?83:bigW&&q>.8?13:q>.5?31:48))return;try{
   const hc=document.querySelector('.jvcv');if(hc){const d=new Date(),s=d.toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo'})+'.'+String(d.getMilliseconds()/10|0).padStart(2,'0');const k=document.getElementById('jvclk');if(k&&n%2==0)k.textContent=s;if(!ran){ran=1;up(hc.closest('.jvh'))}}else ran=0;
   if(window.__jvEnter)window.__jvEnter();if(n>6&&window.__lowFx&&window.__lowFx()&&!(hc&&!hc._d)){bigW=0;return}last=t;const t1=performance.now(),br=document.getElementById('brain'),gl=GLC.ok();let big=0;
   const flat=(host,o)=>draw(own2(host,o.cls),t,o);
@@ -3625,13 +3658,42 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
  setTimeout(tick,2500);
  window.__jvHello={data,words,show,close,due,KEY,MUTE}})();
 /*JVHELLO-END*/
+/*JVDASH owner home, command board (24/12 «حسن مظهر الداشبورد… بياناته جامده و كل شي ديناميكي متحرك»). Same design as the welcome panel.
+  Every figure comes from a function the system already has: today/owes/waits = the welcome panel's data (brain upcoming/dueSoon/overdue/pending + trfPend);
+  cash = the brain's «الفلوس في الخزن دلوقتي» (chBal of each safe); month net = the brain's months() (after home costs); week = upcoming(7); free nights = freeDays(30).
+  Each tile opens its own screen. Numbers count to their new value when the data changes and the tile that changed lights up. Reads only. Owner home only (called from the owner branch of vDashboard). */
+const JVDP={};
+function jvDash(){try{const W=window.__brain,H=window.__jvHello;if(!W||!H)return '';const d=H.data(),f=n=>Math.round(+n||0).toLocaleString('en-US');
+ let safes=[];try{safes=CH.map(c=>({c,n:PAYM[c]||c,v:Math.round(chBal(c))}))}catch(_){}const cash=safes.reduce((a,x)=>a+x.v,0);
+ let M=[];try{M=W.months()||[]}catch(_){}const cur=M[M.length-1],prv=M[M.length-2];
+ let wk=[],fr=[];try{wk=W.upcoming(7)}catch(_){}try{fr=W.freeDays(30)}catch(_){}
+ const oweSum=d.owe.reduce((a,b)=>a+remOf(b),0),wait=d.pend.length+d.trf.length;
+ const row=(b,r)=>`<button type="button" class="jvd-r" data-open="${esc(b.id)}"><span>${b.hall=='l'?'LM':'MC'} · ${couple(b)}</span><b class="tnum">${r}</b></button>`;
+ const tile=(k,c,ic,t,n,unit,sub,go,extra,p)=>`<div class="jvd-t ${c}" data-jvk="${k}" data-jvd-go="${go}" role="link" tabindex="0"><div class="jvd-h"><span>${ic} ${t}</span><span class="jvd-go">↗</span></div><div class="jvd-v"><b class="jvd-n tnum" data-jvn="${Math.round(+n||0)}">${f(n)}</b>${unit?`<small>${unit}</small>`:''}</div><div class="jvd-s">${sub}</div>${p!=null?`<i class="jvd-bar"><i style="width:${Math.max(0,Math.min(100,p)).toFixed(1)}%"></i></i>`:''}${extra||''}</div>`;
+ const chg=cur&&prv&&prv.net?Math.round((cur.net-prv.net)*100/Math.abs(prv.net)):null;
+ const today3=tile('wed','c','💍','أفراح النهارده',d.wed.length,'',d.wed.length?d.wed.map(b=>esc(perN(b.per))).join(' · '):'مفيش أفراح النهارده','calendar',`<div class="jvd-l">${d.wed.slice(0,3).map(b=>row(b,esc(HALLS[b.hall||'m'].n))).join('')}</div>`)
+  +tile('owe','a','💰','عليهم فلوس',d.owe.length,'',`${f(oweSum)} ج${d.soon?' · '+d.soon+' فرحه الأسبوع ده':''}`,'payments',`<div class="jvd-l">${d.owe.slice(0,3).map(b=>row(b,f(remOf(b))+' ج')).join('')}</div>`)
+  +tile('wait','g','⏳','مستني قرارك',wait,'',wait?[d.pend.length?d.pend.length+' قرار':'',d.trf.length?d.trf.length+' تحويل يتأكد':''].filter(Boolean).join(' · '):'مفيش حاجة مستنياك','tasks',`<div class="jvd-l">${d.pend.slice(0,2).map(x=>row(x.b,esc(String(x.t).slice(0,22)))).join('')}${d.trf.length?`<button type="button" class="jvd-r" data-jvd-to="treasury"><span>📲 تحويلات مستنية تتأكد</span><b class="tnum">${d.trf.length}</b></button>`:''}</div>`);
+ const four=tile('cash','c','🏦','الفلوس في الخزن دلوقتي',cash,'ج',safes.filter(x=>x.v).map(x=>esc(x.n)+' '+f(x.v)).join(' · ')||'مفيش رصيد','treasury','',null)
+  +tile('net',cur&&cur.net<0?'r':'g','📈','صافي الشهر ده',cur?cur.net:0,'ج',cur?(chg==null?'بعد مصاريف البيت':(chg>=0?'▲ ':'▼ ')+Math.abs(chg)+'% عن الشهر اللي فات ('+f(prv.net)+')'):'لسه مفيش أرقام','reports','',null)
+  +tile('week','c','🗓️','أفراح الأسبوع ده',wk.length,'',wk.length?wk.slice(0,3).map(b=>esc(wdOf(b.date))).join(' · '):'مفيش أفراح الأسبوع ده','calendar','',Math.min(100,wk.length/14*100))
+  +tile('free','a','🌙','ليالي خميس وجمعة فاضية',fr.length,'','في الـ 30 يوم الجايين · '+['m','l'].map(h=>HALLS[h].n+' '+fr.filter(x=>x.h==h).length).join(' · '),'calendar','',null);
+ setTimeout(jvdAnim,30);
+ return `<section class="jvd${Object.keys(JVDP).length?'':' jvd-in'}" aria-label="ملخص النهارده"><div class="jvd-g3">${today3}</div><div class="jvd-g4">${four}</div></section>`}catch(e){try{console.warn('jvDash',e)}catch(_){}return ''}}
+function jvdAnim(){const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;document.querySelectorAll('#view .jvd [data-jvn]').forEach(el=>{const t=el.closest('[data-jvk]'),k=t&&t.dataset.jvk,to=+el.dataset.jvn,from=k in JVDP?JVDP[k]:0,f=n=>Math.round(n).toLocaleString('en-US');
+  if(k in JVDP&&JVDP[k]!==to&&t){t.classList.remove('jvd-hit');void t.offsetWidth;t.classList.add('jvd-hit')}JVDP[k]=to;if(RM||from===to){el.textContent=f(to);return}
+  const t0=performance.now(),D=900;el.textContent=f(from);const st=n=>{const x=Math.min(1,(n-t0)/D),e=1-Math.pow(1-x,3);el.textContent=f(from+(to-from)*e);if(x<1&&el.isConnected)requestAnimationFrame(st)};requestAnimationFrame(st)})}
+document.addEventListener('click',e=>{const to=e.target.closest&&e.target.closest('#view .jvd [data-jvd-to]');if(to){location.hash=to.dataset.jvdTo;return}if(e.target.closest&&e.target.closest('#view .jvd [data-open]'))return;const t=e.target.closest&&e.target.closest('#view .jvd-t[data-jvd-go]');if(t)location.hash=t.dataset.jvdGo});
+document.addEventListener('keydown',e=>{if(e.key!='Enter'&&e.key!=' ')return;const t=e.target.closest&&e.target.closest('#view .jvd-t[data-jvd-go]');if(t&&e.target===t){e.preventDefault();location.hash=t.dataset.jvdGo}});
+/*JVDASH-END*/
+
 
 /*CALM the moving hall pictures (SVG with built-in movement) were redrawing the screen nonstop, even with nobody at the PC (owner's PC 23/12: half a processor core all the time).
   Small pictures in lists stay still (the movement there was too small to see); the big ones move only while someone uses the screen, and everything stops when the window is hidden or minimised.
   Every user, every screen; nothing is saved and nothing changes place. */
 (()=>{const IDLE=60000;let act=Date.now(),calm=false;const anim=s=>{if(s._cm==null)s._cm=!!s.querySelector('animate,animateTransform,animateMotion');return s._cm};
  const small=s=>{const r=s.getBoundingClientRect();return r.width>0&&r.width<130&&r.height<130};
- function sweep(){const still=calm||document.hidden;for(const s of document.querySelectorAll('svg')){if(!anim(s)||typeof s.pauseAnimations!='function')continue;const st=still||small(s);if(st&&!s.animationsPaused())s.pauseAnimations();else if(!st&&s.animationsPaused())s.unpauseAnimations()}}
+ function sweep(){const own=document.documentElement.classList.contains('jvx'),still=(calm&&!own)||document.hidden;for(const s of document.querySelectorAll('svg')){if(!anim(s)||typeof s.pauseAnimations!='function')continue;const st=still||small(s);if(st&&!s.animationsPaused())s.pauseAnimations();else if(!st&&s.animationsPaused())s.unpauseAnimations()}}
  const wake=()=>{act=Date.now();if(calm){calm=false;sweep()}};['pointerdown','pointermove','keydown','wheel','touchstart','scroll'].forEach(k=>addEventListener(k,wake,{passive:true,capture:true}));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)act=Date.now();calm=document.hidden?calm:false;sweep()});
  setInterval(()=>{if(!calm&&Date.now()-act>(window.__jvIdleMs||IDLE))calm=true;sweep()},1500);window.__calm={sweep,still:()=>calm}})();
@@ -3660,7 +3722,7 @@ function vDashboard(){const L=byH(B,S.dv),A=L.filter(act),td=today();
  const side=`<div class="card"><div class="sech"><h2 class="sec">تنبيهات</h2>${I('bell')}</div>${alerts||'<p class="muted small" style="margin:0">لا توجد تنبيهات حالياً.</p>'}<div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line2)"><div class="sech" style="margin-bottom:12px"><h2 class="sec" style="font-size:19px">حالة الحجوزات</h2></div><div class="bars">${Object.keys(cnt).map(s=>`<div class="bar"><div class="t"><span>${s}</span><b class="tnum">${cnt[s]}</b></div><div class="tr"><i style="width:${(cnt[s]/mx*100).toFixed(1)}%;background:${sc[s]}"></i></div></div>`).join('')}</div></div></div>`;
  const upc=`<div class="card"><div class="sech"><h2 class="sec">الأفراح القادمة</h2><a href="#bookings">عرض الكل</a></div>${ups.length?ups.map(evRow).join(''):empty('cal','لا توجد أفراح قادمة','لا يوجد شيء مجدول لهذا الاختيار.')}</div>`;
  const calc=`<div class="card"><div class="sech"><h2 class="sec">${esc(new Date().toLocaleDateString('ar-EG-u-nu-latn',{month:'long',year:'numeric'}))}</h2><a href="#calendar">فتح التقويم</a></div>${miniCal()}<div class="legend" style="margin-top:14px"><span><i style="background:var(--v-marassi);transform:rotate(45deg)"></i>Marassi Club</span><span><i style="background:var(--v-lamour);transform:rotate(45deg)"></i>Lamour</span></div></div>`;
- if(S.owner&&B.length)return `<div class="jv">${soNote()}${OFF()?head('مركز القيادة',''):''}${jvHero({T,Pd,out,pct,K,in30,mth:mth.length,pend:pend.length,next:ups[0]})}<div class="jvacts">${newBtn()}<button class="btn btn-s" data-act="rpday2">${I('print')}تقرير النهاردة</button><button type="button" class="btn btn-s" onclick="location.hash='scans'">${I('scan')}السكانر</button></div>${pcPill()}${liveFeed()}<div class="grid g-main" style="margin-bottom:20px">${chart}${side}</div>${A.length?luxMore():''}<div class="grid g-main">${upc}${calc}</div></div>`;
+ if(S.owner&&B.length)return `<div class="jv">${soNote()}${OFF()?head('مركز القيادة',''):''}${jvHero({T,Pd,out,pct,K,in30,mth:mth.length,pend:pend.length,next:ups[0]})}${typeof jvDash=='function'?jvDash():''}<div class="jvacts">${newBtn()}<button class="btn btn-s" data-act="rpday2">${I('print')}تقرير النهاردة</button><button type="button" class="btn btn-s" onclick="location.hash='scans'">${I('scan')}السكانر</button></div>${pcPill()}${liveFeed()}<div class="grid g-main" style="margin-bottom:20px">${chart}${side}</div>${A.length?luxMore():''}<div class="grid g-main">${upc}${calc}</div></div>`;
  return (S.owner?pcPill()+soNote():'')+head('نظرة عامة على القاعات','كل حجوزات Marassi Club و Lamour مباشرة من سجلاتك.',(S.owner?`<button class="btn btn-s" data-act="rpday2">${I('print')}تقرير النهاردة</button><button type="button" class="btn btn-s" onclick="location.hash='scans'">${I('scan')}السكانر</button>`:'')+newBtn())+(S.owner?liveFeed():'')+`<div class="cosmos"><canvas class="cosmos-cv" aria-hidden="true"></canvas><div class="cosmos-h"><span>✦</span> Marassi Club &amp; Lamour <span>✦</span></div><div class="plates">${plates(S.dv,'dv')}</div></div>`+(B.length?kp+`<div class="grid g-main" style="margin-bottom:20px">${chart}${side}</div>${S.owner&&A.length?luxMore():''}<div class="grid g-main">${upc}${calc}</div>`:`<div class="card">${empty('book','لا توجد حجوزات بعد','أنشئ أول حجز وستمتلئ هذه الصفحة بأرقام حقيقية.',newBtn())}</div>`)}
 function evRow(b){const d=new Date(b.date+'T12:00:00');return `<div class="ev" data-open="${esc(b.id)}" role="button" tabindex="0"><div class="dt"><b>${d.getDate()}</b><span>${MN[d.getMonth()]}</span></div><div class="th">${pic(b.hall||'m')}</div><div><div class="nm">${couple(b)}</div><div class="mt"><span>${perS(b)=='d'?I('sun'):I('moon')} ${perN(b.per)} · ${esc(times(b.date,b.per)[0])}${kkOn(b)?' · كتب كتاب':''}${b.pair?' · القاعتين':''}${isParty(b)?' · '+esc(b.evn||'حفلة'):''}${b.free?' · '+(+b.freeAmt?'رمزي':'مجاني'):''}</span><span class="tnum">${+b.guests||0} مدعو</span><span>${vD(b.hall)}</span></div></div>${pB(b)}</div>`}
 function monthCells(y,m){const f=new Date(y,m,1),off=(f.getDay()+1)%7,cells=[],n=Math.ceil((off+new Date(y,m+1,0).getDate())/7)*7;for(let i=0;i<n;i++){const d=new Date(y,m,1-off+i);cells.push({s:ds(d.getFullYear(),d.getMonth(),d.getDate()),d:d.getDate(),o:d.getMonth()!==m})}return cells}

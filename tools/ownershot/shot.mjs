@@ -118,6 +118,26 @@ for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, hei
   console.log(dev, 'HELLO', JSON.stringify(st), 'after reload shown again:', again, 'errors:', errs.length, errs.slice(0, 2).join(' | '));
   await ctx.close();
 }
+
+// CONT: processor on the owner home with the motion running, live version (index-main.html) vs this branch. Unthrottled busy ms per second (1000 = one full core).
+if (existsSync(join(ROOT, 'index-main.html'))) for (const file of ['index-main.html', 'index.html']) {
+  const HD = JSON.parse(JSON.stringify(DATA)); HD.B[0].date = T; HD.B[1].date = T;
+  const ctx = await br.chromium.newContext({ viewport: { width: 1366, height: 768 }, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
+  await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
+  await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9'); localStorage.setItem('mcHello', new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10)) } catch (_) {} try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(HD));
+  const p = await ctx.newPage(), cdp = await ctx.newCDPSession(p); await cdp.send('Performance.enable');
+  const busy = async ms => { const m0 = (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name == 'TaskDuration').value; await p.waitForTimeout(ms); const m1 = (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name == 'TaskDuration').value; return Math.round((m1 - m0) * 1000 / (ms / 1000)) };
+  await p.goto(URL0 + file + '#dashboard'); await p.waitForTimeout(6000);
+  const mv = setInterval(() => p.mouse.move(300 + Math.random() * 400, 300 + Math.random() * 200).catch(() => {}), 700); const awake = await busy(10000); clearInterval(mv);
+  await p.evaluate(() => { window.__jvIdleMs = 1500 }); await p.waitForTimeout(4000);
+  const fps = await p.evaluate(() => new Promise(ok => { let n = 0; const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else ok(Math.round(n / 3)) }; const t0 = performance.now(); requestAnimationFrame(f) }));
+  const st = await p.evaluate(() => ({ sleep: !!(window.__jvSleep && window.__jvSleep()), calm: !!(window.__jvCalm && window.__jvCalm()), board: !!document.querySelector('#view .jvd') }));
+  const idle = []; for (let k = 0; k < 4; k++) idle.push(await busy(30000));
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 }); const slow = await busy(15000); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  console.log('CONT', file, 'awake', awake, '| nobody at the screen, 4 x 30 s', idle.join('/'), '| same at 6x slower CPU', slow, '| state', JSON.stringify(st), '| rAF per s', fps);
+  if (file == 'index.html') await p.screenshot({ path: O('pc-dash-board') });
+  await ctx.close();
+}
 // STAFFCMP: the staff device on the live version (main's index.html) and on this branch must lay out the same: every visible element's place, size, font and colours.
 if (existsSync(join(ROOT, 'index-main.html'))) {
   const SIG = () => [...document.querySelectorAll('body *')].filter(e => e.id != 'jvbg' && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return e.tagName + (e.id ? '#' + e.id : '') + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + ' ' + c.fontSize + ' ' + c.color + ' ' + c.backgroundColor + ' ' + c.display }).join('\n');
