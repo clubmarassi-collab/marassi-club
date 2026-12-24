@@ -2,7 +2,10 @@
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
-const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+const html0 = readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), MK = '/*BOOTT1-END*/';
+if (html0.indexOf(MK) < 0) throw new Error('marker missing');
+const html = html0.replace(MK, 'window.__mcT=c=>eval(c);' + MK);
+const E = (pg, c) => pg.evaluate((x) => window.__mcT(x), c);
 const T = new Date().toISOString().slice(0, 10);
 const mc2 = { B: [{ id: 'b1', no: 'MC-9001', gn: 'عميل تجريبي', date: T, hall: 'm', st: 'مؤكد', mq: { m3: 600 }, pays: [] }],
   CFG: { platesOwned: 400, plateP: 75, forkPack: 850, forkQty: 3000 }, C: {}, TSK: {}, NTF: {},
@@ -13,14 +16,14 @@ const br = await chromium.launch(); const ctx = await br.newContext({ viewport: 
 await ctx.route('**/*', (rt) => (rt.request().url().startsWith(base) ? rt.continue() : rt.abort()));
 await ctx.addInitScript((d) => { try { localStorage.setItem('mc2', d) } catch (_) {} Object.defineProperty(window, 'claude', { get() { return undefined }, set(_) {}, configurable: false }); window.print = () => {}; window.open = () => null }, JSON.stringify(mc2));
 const pg = await ctx.newPage(); const ERR = []; pg.on('pageerror', (e) => ERR.push(String(e).slice(0, 200)));
-await pg.goto(base + '/index.html'); await pg.waitForFunction(() => typeof S != 'undefined' && S.ready && document.querySelector('#view'), null, { timeout: 45000 }).catch(() => {}); await pg.waitForTimeout(3000);
-console.log('state', JSON.stringify(await pg.evaluate(() => ({ mode: S.mode, owner: S.owner, ready: S.ready, hash: location.hash }))));
-await pg.evaluate(() => expModal(null)); await pg.waitForTimeout(500);
+await pg.goto(base + '/index.html'); await pg.waitForFunction(() => typeof window.__mcT == 'function' && window.__mcT('S.ready') && document.querySelector('#view'), null, { timeout: 45000 }).catch(() => {}); await pg.waitForTimeout(3000);
+console.log('state', JSON.stringify(await E(pg, '({ mode: S.mode, owner: S.owner, ready: S.ready, hash: location.hash })')));
+await E(pg, 'expModal(null)'); await pg.waitForTimeout(500);
 const st0 = await pg.evaluate(() => { const b = document.querySelector('#expf [data-it="plate"]'); if (!b) return 'no plates button: ' + [...document.querySelectorAll('#expf [data-qx]')].map((x) => x.textContent).join(','); b.click(); const q = document.querySelector('#expf [name=sq]'); q.value = '1000'; q.dispatchEvent(new Event('input', { bubbles: true })); return 'ok' }); console.log('form', st0); await pg.waitForTimeout(300);
 await pg.screenshot({ path: '1-expense-form.png' });
-const before = await pg.evaluate(() => ({ stock: stock('plate').bal, bought: bought('plate'), cash: Math.round(chBal('cash')) }));
+const before = await E(pg, "({ stock: stock('plate').bal, bought: bought('plate'), cash: Math.round(chBal('cash')) })");
 await pg.evaluate(() => document.querySelector('#expf').requestSubmit()); await pg.waitForTimeout(1500);
-const after = await pg.evaluate(() => ({ stock: stock('plate').bal, bought: bought('plate'), cash: Math.round(chBal('cash')), last: EXG[EXG.length - 1], gx: gexM(today().slice(0, 7)), sup: SUP.map((x) => sbT(x)) }));
+const after = await E(pg, "({ stock: stock('plate').bal, bought: bought('plate'), cash: Math.round(chBal('cash')), last: EXG[EXG.length - 1], gx: gexM(today().slice(0, 7)), sup: SUP.map((x) => sbT(x)) })");
 await pg.evaluate(() => { location.hash = '#inventory' }); await pg.waitForTimeout(1500); await pg.screenshot({ path: '2-stock.png', fullPage: true });
 await pg.evaluate(() => { location.hash = '#expenses' }); await pg.waitForTimeout(1500); await pg.screenshot({ path: '3-expenses.png', fullPage: true });
 writeFileSync('result.json', JSON.stringify({ before, after, ERR }, null, 1)); console.log(JSON.stringify({ before, after, ERR }));
