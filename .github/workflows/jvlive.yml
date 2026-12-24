@@ -7,20 +7,15 @@ on:
 permissions:
   contents: read
 jobs:
-  wake:
+  live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
-    strategy: { fail-fast: false, max-parallel: 3, matrix: { v: [Puck, Fenrir, Algenib] } }
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - working-directory: tools/jvlive
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          (sudo apt-get update && sudo apt-get install -y ffmpeg) >/dev/null 2>&1
-          timeout 240 npx playwright install --with-deps chromium >/dev/null
-          timeout 220 node wake.mjs ${{ matrix.v }}
+          timeout 240 npx playwright install --with-deps chromium webkit >/dev/null
+          timeout 100 node livecheck.mjs
