@@ -3674,8 +3674,10 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
    <div class="jvh-ctl"><button type="button" class="jvh-say" data-jvh="say">🔊 اسمع</button><button type="button" data-jvh="x" aria-label="قفل">✕</button></div></div>
    <div class="jvh-grid">${blk('w','💍','أفراح النهارده',d.wed.length,d.wed.length==1?'فرح':'فرح',  'calendar',W)}${blk('o','💰','عليهم فلوس',d.owe.length,d.soon?(d.soon==1?'واحد فرحه الأسبوع ده':d.soon+' فرحهم الأسبوع ده'):'حجز','payments',O)}${blk('p','⏳','مستني قرارك',d.pend.length+d.trf.length,'قرار / تحويل','tasks',P)}</div>
    <label class="jvh-mute"><input type="checkbox" data-jvh="mute"${(()=>{try{return localStorage.getItem(MUTE)=='1'?' checked':''}catch(_){return ''}})()}> ما تتكلمش تاني لما أفتح</label></div>`}
- function close(){const e=document.getElementById('jvhello');if(e)e.remove();try{const W=window.__brain;W&&W.V&&(W.V.stopSay=true);speechSynthesis.cancel()}catch(_){}}
- async function say(d){try{const W=window.__brain;if(W&&W.say){await W.say(words(d))}}catch(_){}}
+ let talking=false;
+ function close(){const e=document.getElementById('jvhello');if(e)e.remove();if(talking){try{const W=window.__brain;W&&W.lv&&W.lv.end&&W.lv.end()}catch(_){}try{speechSynthesis.cancel()}catch(_){}talking=false}}
+ /* one way to speak: the brain's voice (window.__brain.say: true when heard to the end); nothing else speaks here */
+ async function say(d){try{const W=window.__brain;if(W&&W.say&&!talking){talking=true;await W.say(words(d))}}catch(_){}talking=false}
  function show(force){if(!ok()||document.getElementById('jvhello'))return false;const d=data();mark(d.T);const e=document.createElement('div');e.id='jvhello';e.innerHTML=html(d);document.body.appendChild(e);
   e.addEventListener('click',ev=>{const t=ev.target.closest('[data-jvh],[data-jvh-go],[data-jvh-to],[data-open]');if(!t)return;const k=t.dataset.jvh;
    if(k=='x'){close();return}if(k=='say'){say(data());return}if(k=='mute')return;

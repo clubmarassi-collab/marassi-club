@@ -42,5 +42,5 @@ test('reads only, no gold/dollar, waits for server data and the home screen, clo
   assert.ok(!/mkt|الدهب|الدولار|ownHello/.test(blk), 'nothing about gold or the dollar');
   assert.match(blk, /const srv=!!window\.__mcSrv\|\|window\.__jvHelloTest/); assert.match(blk, /S\.route=='dashboard'/);
   assert.match(blk, /if\(!ok\(\)\)close\(\)/);
-  assert.match(HTML, /ask:qa,say:s=>\{V\.stopSay=false;try\{unlock\(\)\}catch\(_\)\{\}return speak\(s\)\}\};/);
+  assert.match(HTML, /ask:qa,say:lvSay/, 'speaks with the brain voice'); assert.match(blk, /await W\.say\(words\(d\)\)/);
 });
