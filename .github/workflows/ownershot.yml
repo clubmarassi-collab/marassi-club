@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Live version's page for the staff comparison
+        run: git show origin/main:index.html > index-main.html
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Shots

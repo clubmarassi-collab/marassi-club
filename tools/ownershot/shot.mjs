@@ -102,4 +102,28 @@ for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, hei
   console.log(dev, 'STAFF DEVICE:', await p.evaluate(() => { const q = s => document.querySelector(s), cs = (e, k) => e ? getComputedStyle(e)[k] : '-', c = q('#view .card'), th = q('#view table.tb th');
     return JSON.stringify({ ownerLock: !!document.querySelector('[data-act=olock]'), staffName: (document.querySelector('.trybd,.own') || {}).textContent || (document.body.innerText.includes('موظفة الحجوزات') ? 'موظفة الحجوزات' : ''), jvx: document.documentElement.classList.contains('jvx'), sheet: !!(q('#jvsheet') && q('#jvsheet').media == 'all'), jvParts: document.querySelectorAll('.jvga,.jvh,.jvgs,#jvbg,.jvgl').length, brainBall: !!(q('#brainbtn') && q('#brainbtn').offsetParent), body: cs(document.body, 'backgroundColor'), card: [cs(c, 'backgroundImage').slice(0, 60), cs(c, 'borderTopColor')], th: [cs(th, 'color'), cs(th, 'fontFamily').slice(0, 30)] }) }).catch(e => 'eval ' + e.message.slice(0, 60)), 'errors:', errs.length, errs.slice(0, 3).join(' | '));
 }
+
+// STAFFCMP: the staff device on the live version (main's index.html) and on this branch must lay out the same: every visible element's place, size, font and colours.
+if (existsSync(join(ROOT, 'index-main.html'))) {
+  const SIG = () => [...document.querySelectorAll('body *')].filter(e => e.id != 'jvbg' && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return e.tagName + (e.id ? '#' + e.id : '') + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + ' ' + c.fontSize + ' ' + c.color + ' ' + c.backgroundColor + ' ' + c.display }).join('\n');
+  for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) {
+    const got = {};
+    for (const file of ['index-main.html', 'index.html']) {
+      const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
+      await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
+      await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9') } catch (_) {} try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} const D = JSON.parse(d); window.__SNAP = { b: D.B, x: D.EXG, e: D.EMP, s: D.SUP, c: {} }; window.__SNAPT = 'sample';
+        sessionStorage.setItem('mc2me', JSON.stringify({ n: 'موظفة الحجوزات', role: 'book' })); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(DATA));
+      const p = await ctx.newPage();
+      for (const h of ['#calendar', '#bookings', '#bookings+open']) {
+        await p.goto(URL0 + file + h.replace('+open', '')); await p.waitForTimeout(2500);
+        if (h.endsWith('+open')) { const o = await p.$('#view details.bfilt>summary'); if (o) { await o.click({ force: true }).catch(() => {}); await p.waitForTimeout(800) } }
+        got[file + h] = await p.evaluate(SIG).catch(e => 'eval ' + e.message);
+        if (file == 'index.html') await p.screenshot({ path: O(dev + '-staffcmp-' + h.replace(/[#+]/g, '')) });
+      }
+      await ctx.close();
+    }
+    for (const h of ['#calendar', '#bookings', '#bookings+open']) { const a = got['index-main.html' + h].split('\n'), b = got['index.html' + h].split('\n'); const d = a.filter((x, i) => x !== b[i]);
+      console.log(dev, 'STAFFCMP', h, a.length == b.length && !d.length ? 'SAME (' + a.length + ' parts)' : 'DIFF ' + a.length + '/' + b.length + ' ' + d.slice(0, 4).join(' || ')) }
+  }
+}
 await br.chromium.close(); await br.webkit.close(); srv.close();
