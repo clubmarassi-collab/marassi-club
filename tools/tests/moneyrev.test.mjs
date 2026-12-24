@@ -121,3 +121,25 @@ test('gift switch on: staff cannot add a gift to a saved booking, the owner stil
   const L = pick(/^const giftNo=.*$/m), f = (owner, giftAll, x, d) => new Function('CFG', 'S', L + 'return giftNo')({ giftAll }, { owner })(x, d), g = { cond: 'hosp' };
   assert.equal(f(false, 1, g, { cts: 'x' }), true); assert.equal(f(false, 1, g, {}), false); assert.equal(f(true, 1, g, { cts: 'x' }), false); assert.equal(f(false, 0, g, { cts: 'x' }), false); assert.equal(f(false, 1, {}, { cts: 'x' }), false);
 });
+// ---- owner-only deletes (his rule of 2026-12-24) ----
+const del = (kase, owner, extra = {}) => { const src = HTML.split('\n').find(l => l.trimStart().startsWith("case '" + kase + "'")).trim(), st = { sv: [], toast: [], lg: [], asked: 0 };
+  const L = { SUP: [{ id: 'a', n: 'م1', l: [] }, { id: 'b', n: 'م2', l: [] }], EMP: [{ id: 'a', n: 'ع1', l: [] }], FIX: [{ n: 'ب', l: [] }], ADJ: [{ d: 'x', q: 1 }] };
+  return new Function('S', 'SUP', 'EMP', 'FIX', 'ADJ', 'id', 'i', 'a', 'toast', 'ask', 'sv', 'lg', 'closeModal', 'st', `return (async()=>{switch('${kase}'){${src}}})()`)({ owner }, L.SUP, L.EMP, L.FIX, L.ADJ, 'a', 0, { dataset: { i: '0' } }, m => st.toast.push(m), async () => { st.asked++; return true }, async k => st.sv.push(k), m => st.lg.push(m), () => {}, st).then(() => ({ ...st, L })) };
+test('staff cannot delete a supplier, employee, monthly item or stock settlement, even by calling the action itself; the owner can', async () => {
+  for (const [k, n, was] of [['supdel', 'SUP', 2], ['empdel', 'EMP', 1], ['fixdel', 'FIX', 1], ['adjrm', 'ADJ', 1]]) {
+    const s = await del(k, false); assert.equal(s.L[n].length, was, k); assert.equal(s.sv.length + s.asked, 0, k); assert.match(s.toast[0], /للمالك بس/);
+    const o = await del(k, true); assert.equal(o.L[n].length, was - 1, k); assert.equal(o.sv.length, 1, k) }
+});
+test('the delete buttons are drawn for the owner only', () => {
+  for (const k of ['supdel', 'empdel']) assert.match(HTML, new RegExp('\\$\\{id&&S\\.owner\\?`<button type="button" class="btn btn-g" data-act="' + k));
+  const B = HTML.match(/.{16}<button class="ib" data-act="adjrm"/g); assert.equal(B.length, 2); assert.ok(B.every(x => x.includes('S.owner?`')));
+});
+const keep = (owner, k, old, v) => { const t = [], src = pick(/^const obxK=.*$/m) + pick(/^const OWNDEL=.*$/m) + pick(/^function ownKeep\(.*$/m); const n = new Function('S', 'AUDRAW', 'toast', src + ';return ownKeep')({ owner }, old ? { [k]: 'j' + JSON.stringify(old) } : {}, m => t.push(m))(k, v); return { n, v, t } };
+test('a staff save from any path cannot drop one of them; edits and additions in the same save pass', () => {
+  const old = [{ id: 'a', n: '1' }, { id: 'b', n: '2' }, { id: 'c', n: '3' }];
+  const r = keep(false, 'sup', old, [{ id: 'a', n: 'جديد' }, { id: 'c', n: '3' }, { id: 'd', n: '4' }]); assert.equal(r.n, 1); assert.deepEqual(r.v.map(x => x.id), ['a', 'b', 'c', 'd']); assert.equal(r.v[0].n, 'جديد'); assert.equal(r.t.length, 1);
+  assert.equal(keep(false, 'emp', old, []).v.length, 3); assert.equal(keep(false, 'adj', [{ d: '1', q: 5 }], []).v.length, 1);
+  assert.equal(keep(true, 'sup', old, []).v.length, 0, 'owner deletes'); assert.equal(keep(false, 'sup', old, JSON.parse(JSON.stringify(old))).n, 0); assert.equal(keep(false, 'sup', null, []).n, 0); assert.equal(keep(false, 'exg', old, []).v.length, 0, 'other lists untouched');
+  assert.match(HTML, /async function sv\(k,v\)\{ownKeep\(k,v\);/);
+});
+test('the approval settings have no button on the screen', () => assert.doesNotMatch(rig().view(), /mrsw|شغلها/));
