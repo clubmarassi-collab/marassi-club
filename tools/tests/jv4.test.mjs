@@ -27,11 +27,11 @@ test('owner only, screen only, paper fenced off, motion stops with Reduce Motion
   assert.ok(!/animation:/.test(css.slice(0, css.indexOf('prefers-reduced-motion:no-preference'))), 'no motion outside the guarded block');
 });
 
-test('owner look never stops while the window is visible (24/12 «لا متقفش خالص»): after 60 s without use it slows to ~8 fps; it stops only when hidden; clock keeps ticking', () => {
+test('owner look never stops while the window is visible (24/12 «لا متقفش خالص»): after 60 s without use it slows to ~5 fps; it stops only when hidden; clock keeps ticking', () => {
   const c = HTML.slice(HTML.indexOf('/*JV1 '), HTML.indexOf('/*JV1-END*/'));
   assert.ok(c.includes('IDLE=60000'));
   assert.match(c, /function frame\(t\)\{\/\*[^*]*\*\/if\(document\.hidden\)\{pt=0;if\(!slp\)\{slp=1;document\.documentElement\.classList\.add\('jvidle'\)\}return\}const calm=performance\.now\(\)-act>\(window\.__jvIdleMs\|\|IDLE\)&&!talking\(\);/, 'stops only when hidden');
-  assert.match(c, /requestAnimationFrame\(frame\);if\(bigW&&pt&&t-pt<250\)iv\+=\(t-pt-iv\)\*\.04;pt=t;if\(t-last<\(calm\?125:/, 'idle: keeps drawing, about 8 frames a second');
+  assert.match(c, /requestAnimationFrame\(frame\);if\(bigW&&pt&&t-pt<250\)iv\+=\(t-pt-iv\)\*\.04;pt=t;if\(t-last<\(calm\?125:/, 'idle: keeps drawing, about 5 frames a second');
   for (const k of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']) assert.ok(c.includes(`'${k}'`), 'back to full speed on ' + k);
   assert.ok(/listen\|think\|talk/.test(c.slice(c.indexOf('talking='))));
   assert.ok(/setInterval\(\(\)=>\{if\(!slp\)return;const k=document\.getElementById\('jvclk'\)/.test(c), 'clock still ticks');
