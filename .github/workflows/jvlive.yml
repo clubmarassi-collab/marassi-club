@@ -1,34 +1,22 @@
 name: Jarvis voice test (sample data only, never prints the key)
-# Reads ONE document (the owner's own Gemini key) into the runner's memory, masks it, and talks to Gemini with made-up sample data.
 on:
   workflow_dispatch:
   push:
     branches: [claude/jarvis-live-test]
     paths: ['tools/jvlive/**', 'index.html', '.github/workflows/jvlive.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  names:
+  ear:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - working-directory: tools/jvlive
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          timeout 720 node names.mjs || true
-          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install numpy scipy soundfile
-          cd out; /tmp/v/bin/python -c "
-          import glob,numpy as np,soundfile as sf
-          from scipy.signal import resample_poly
-          for f in glob.glob('*.raw'):
-              a=np.fromfile(f,'<i2').astype(float)
-              if len(a): sf.write(f[:-4]+'.ogg',np.clip(resample_poly(a,2,3),-32768,32767)/32768,16000,format='OGG',subtype='VORBIS')
-          "; tar cf ../names2.tar *.ogg; ls -la ../names2.tar
-      - run: |
-          rm -f gha-creds-*.json; git config user.name ci; git config user.email ci@users.noreply.github.com; git rm -q --cached tools/jvlive/names.tar || true; git add -f tools/jvlive/names2.tar; git status --short | head; git commit -m "stock voice samples [skip ci]"; git push origin HEAD:claude/jarvis-live-test
+          (sudo apt-get update && sudo apt-get install -y ffmpeg) >/dev/null 2>&1
+          timeout 240 npx playwright install --with-deps chromium webkit >/dev/null
+          timeout 150 node wk.mjs
