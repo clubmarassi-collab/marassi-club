@@ -1875,22 +1875,26 @@ html.jvx #view .toolbar.tsearch{margin-inline-end:128px!important;margin-bottom:
 html.jvx #view details.bfilt>summary{display:flex!important;align-items:center;width:118px!important;height:var(--ux1h,46px);margin-block:calc(-10px - var(--ux1h,46px)) 10px!important;margin-inline:auto 0!important;padding:0 6px!important;font-size:13px!important;white-space:nowrap}
 }
 </style>
-<style id="jvbig">/* JVBIG owner home: the big core first, no words (screen only, owner home only) */
+<style id="jvbig">/* JVBIG owner home (24/12 «انا عايز الكور تبقي كبير» + «مش كان في ٤ خطوط و كل خط عليه بيانات»): the live home with the core as big as the screen allows,
+   its four lines with their figures and the percentage around it as today, the clock and the hall tabs in one slim row above, nothing stacked above the core.
+   On the PC the bare numbers may also orbit on its ring (mcHome='nums'); never on the phone. Screen only, owner home only. */
 @media screen{
-html.jvx #view .jv.jvbig .jvh>:not(.jvg){display:none!important}
-html.jvx #view .jv.jvbig .jvg>:is(.jvr,.jvin){display:none!important}
-html.jvx #view .jv.jvbig .jvh{margin:0 0 18px!important;padding:0!important}
-html.jvx #view .jv.jvbig .jvg{display:flex!important;align-items:center;justify-content:center;position:relative;min-height:calc(100svh - 110px);margin:0!important;--cs:min(96%,calc(100svh - 120px))}
-html.jvx #view .jv.jvbig .jvcore{width:var(--cs)!important;max-width:none!important;margin:0!important;flex:none}
-html.jvx #view .jv.jvbig .jvring{position:absolute;inset:0;margin:auto;width:var(--cs);height:auto;aspect-ratio:1;container-type:size;pointer-events:none;z-index:3}
+html.jvx #view .jv.jvbig .jvh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:-4px 0 18px!important}
+html.jvx #view .jv.jvbig .jvtop{flex:1 1 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0!important;padding:0!important;min-height:0}
+html.jvx #view .jv.jvbig .jvbr b{font-size:14px!important;letter-spacing:4px}html.jvx #view .jv.jvbig .jvck b{font-size:17px!important}
+html.jvx #view .jv.jvbig .jvhs{flex:0 1 auto;margin:0!important}
+html.jvx #view .jv.jvbig :is(.jvg,.jvask,.jvps,.jvtl){flex:1 1 100%}
+html.jvx #view .jv.jvbig .jvg{--cs:min(calc(100% - 330px),calc(100svh - 190px));grid-template-columns:minmax(0,1fr) var(--cs) minmax(0,1fr)!important;margin:0!important}
+html.jvx #view .jv.jvbig .jvcore{width:100%!important;max-width:none!important;margin:0 auto!important}
+html.jvx #view .jv.jvbig .jvring{grid-area:o;position:absolute;inset:0;margin:auto;width:100%;height:auto;aspect-ratio:1;container-type:size;pointer-events:none;z-index:3}
 html.jvx #view .jv.jvm-core .jvring{display:none!important}
-html.jvx #view .jvo{position:absolute;left:50%;top:50%;width:0;height:0;padding:0;border:0;background:none;pointer-events:none;transform:rotate(var(--a)) translateY(-45cqw) rotate(calc(-1*var(--a)))}
-html.jvx #view .jvo>span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;min-height:64px;justify-content:center;padding:6px 10px;color:var(--k);--k:#5BE7FF;background:radial-gradient(closest-side,rgba(2,10,20,.75),rgba(2,10,20,0));border-radius:50%}
+html.jvx #view .jvo{position:absolute;left:50%;top:50%;width:0;height:0;padding:0;border:0;background:none;pointer-events:none;transform:rotate(var(--a)) translateY(-46cqw) rotate(calc(-1*var(--a)))}
+html.jvx #view .jvo>span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;min-height:60px;justify-content:center;padding:6px 10px;color:var(--k);--k:#5BE7FF;background:radial-gradient(closest-side,rgba(2,10,20,.75),rgba(2,10,20,0));border-radius:50%}
 html.jvx #view .jvo.a>span{--k:#FFB547}html.jvx #view .jvo.g>span{--k:#7CF0B0}html.jvx #view .jvo.r>span{--k:#FF6B6B}
-html.jvx #view .jvo svg.i{width:26px;height:26px;stroke:var(--k);filter:drop-shadow(0 0 6px var(--k))}
-html.jvx #view .jvo b{font:700 34px/1 'IBM Plex Sans Arabic',system-ui,sans-serif!important;color:var(--k)!important;-webkit-text-fill-color:var(--k)!important;text-shadow:0 0 12px var(--k),0 0 2px #000!important}
+html.jvx #view .jvo svg.i{width:22px;height:22px;stroke:var(--k);filter:drop-shadow(0 0 6px var(--k))}
+html.jvx #view .jvo b{font:700 26px/1 'IBM Plex Sans Arabic',system-ui,sans-serif!important;color:var(--k)!important;-webkit-text-fill-color:var(--k)!important;text-shadow:0 0 12px var(--k),0 0 2px #000!important}
 html.jvx #view .jvo:focus-visible>span{outline:2px solid var(--k)}
-@media (max-width:760px){html.jvx #view .jv.jvbig .jvg{min-height:calc(100svh - 128px);--cs:min(100%,calc(100svh - 200px))}html.jvx #view .jv.jvbig .jvh{margin-bottom:28px!important}html.jvx #view .jvo b{font-size:20px!important}html.jvx #view .jvo svg.i{width:18px;height:18px}html.jvx #view .jvo>span{min-width:52px;min-height:52px;padding:4px 6px}html.jvx #view .jvo{transform:rotate(var(--a)) translateY(-42cqw) rotate(calc(-1*var(--a)))}}
+@media (max-width:760px){html.jvx #view .jv.jvbig .jvring{display:none!important}html.jvx #view .jv.jvbig .jvg{grid-template-columns:1fr 1fr 1fr!important}html.jvx #view .jv.jvbig .jvcore{width:100%!important;margin:-14px auto -8px!important}html.jvx #view .jv.jvbig .jvtop{flex-basis:100%}html.jvx #view .jv.jvbig .jvhs{flex-basis:100%}}
 @media (prefers-reduced-motion:no-preference){
  html.jvx:not(.mlite) #view .jv.jvbig .jvring{animation:jvRot 140s linear infinite}
  html.jvx:not(.mlite) #view .jv.jvbig .jvo>span{animation:jvRotB 140s linear infinite}
@@ -3625,7 +3629,9 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
  /* is there something to read or press under a 60px ball placed at (L,T)? the ball itself and big plain backgrounds don't count; under an open window only that window counts */
  function busy(b,L,T,S){const top=layer(),pad=4;for(let i=0;i<5;i++)for(let j=0;j<5;j++){const x=L+pad+(S-2*pad)*i/4,y=T+pad+(S-2*pad)*j/4;if(x<0||y<0||x>=innerWidth||y>=innerHeight)return true;
    for(const e of document.elementsFromPoint(x,y)){if(e===b||b.contains(e)||e===document.body||e===document.documentElement)continue;if(top&&!top.contains(e))break;if(e.closest('#tabbar,.tabbar')&&!e.closest(SEL))continue;
-    if(e.matches(SEL)||txtAt(e,x,y))return true;if(e.tagName=='CANVAS'||e.tagName=='svg')continue}}return false}
+    if(e.matches(SEL)||txtAt(e,x,y))return true;if(e.tagName=='CANVAS'||e.tagName=='svg')continue}}
+   /* the home's figures (the four lines and the percentage) may let clicks pass through, so check them by their place too */
+   if(!top)for(const f of document.querySelectorAll('#view .jvr,#view .jvin')){const q=f.getBoundingClientRect();if(q.width&&L<q.right&&L+S>q.left&&T<q.bottom&&T+S>q.top)return true}return false}
  function place(){tm=0;const b=ball();if(!b)return;const S=b.offsetWidth||60;
   if(!mine||!home){const r=b.getBoundingClientRect();home={x:r.left,y:r.top}}
   let low=innerHeight-S-8;try{const t=document.getElementById('tabbar'),r=t&&t.getBoundingClientRect();if(r&&r.height&&r.top>innerHeight/2)low=Math.min(low,r.top-S-16)}catch(_){}low=Math.max(8,low);const hx=Math.min(Math.max(4,home.x),innerWidth-S-4),hy=Math.min(Math.max(4,home.y),low);
