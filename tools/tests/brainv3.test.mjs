@@ -24,7 +24,7 @@ function load({ B = [], EXG = [], owner = true, cfg = {} } = {}) {
 const D = () => {
   const B = [bk({ no: 'MC-0018', date: '2026-12-24', t: 30000, c: 9000, pays: [{ d: '2026-11-02', a: 10000 }] }), bk({ no: 'LM-0007', hall: 'l', date: '2026-12-25', t: 17000, c: 4000, disc: 1500, pays: [{ d: '2026-12-02', a: 17000 }] }),
     bk({ no: 'MC-0030', date: '2027-01-07', t: 28000, c: 8000 }), bk({ no: 'MC-0031', date: '2027-01-21', t: 28000, c: 8000 }), bk({ no: 'MC-0040', date: '2027-03-25', t: 30000, c: 8000 })];
-  const EXG = [{ d: '2026-12-05', a: 7000, cat: 'صيانة كهرباء' }, { d: '2026-12-10', a: 1800, cat: 'البيت' }];
+  const EXG = [{ d: '2026-12-05', a: 7000, cat: 'صيانة كهرباء' }, { d: '2026-12-10', a: 800, cat: 'البيت' }]; // HOMEPROF1: home now counts in the net, 800 keeps the sample margin off a coincidental 0%
   return { B, EXG };
 };
 test('P&L starts when the books start: no empty months before the system, no fake margin 0', () => {
@@ -32,7 +32,7 @@ test('P&L starts when the books start: no empty months before the system, no fak
   assert.equal(br.bookStart(), '2026-12');
   assert.deepEqual(f.A.map(r => r.ym), ['2026-12']);
   assert.equal(f.nW, 2); assert.ok(f.rev > 0); assert.equal(f.margin, Math.round(f.net * 100 / f.rev)); assert.ok(f.over < 64000, 'no months without books');
-  const dec = f.A[0]; assert.equal(dec.kind, 'cur'); assert.equal(dec.home, 1800); assert.equal(dec.est, true);
+  const dec = f.A[0]; assert.equal(dec.kind, 'cur'); assert.equal(dec.home, 800); assert.equal(dec.est, true);
   assert.ok(f.F.some(r => r.ym == '2027-02' && r.n == 0), 'Feb forecast is empty');
 });
 test('cost of one day: its share of the month\'s fixed costs plus that day\'s weddings', () => {
