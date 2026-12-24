@@ -19,5 +19,5 @@ export function scripts() {
   return out;
 }
 
-// PXLOCK1: tests that run one fragment of the app get the price helpers with «no price history» (today's list), which is what the app does when no price ever changed.
-export const PXNOW = "const cP=(b,k)=>CFG[k],cC=(b,k)=>CFG[k],adP=(x)=>x?x.p:0,eR=(e)=>+e.r||0,eC=(e)=>+e.c||1,eDue=(e)=>eR(e)*eC(e),eSal=(e)=>+e.r||0,gexOf=(x)=>!x.bid;";
+// PXLOCK1: tests that run one fragment of the app get the price helpers with «no price history» (today's list), which is what the app does when no price ever changed. The one worker account (empSum) comes from the app itself.
+export const PXNOW = "const cP=(b,k)=>CFG[k],cC=(b,k)=>CFG[k],adP=(x)=>x?x.p:0,eR=(e)=>+e.r||0,eC=(e)=>+e.c||1,eDue=(e)=>eR(e)*eC(e),eSal=(e)=>+e.r||0,gexOf=(x)=>!x.bid;\n" + between('function empSum(e,ym){', 'nEnd:days(true).length}}').replaceAll('forM(x)', "(x.m||String(x.d||'').slice(0,7))").replaceAll('!empOff(e,b.date)', "!(e.off||[]).some(y=>y&&y.d==b.date)") + "\n";
