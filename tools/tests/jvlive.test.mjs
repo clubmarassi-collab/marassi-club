@@ -32,7 +32,7 @@ test('live call: opens windows filled in, never saves', async () => {
 test('live call: free line only, gold only when asked, no film voice', () => {
   const { br } = load(); const s = br.lv.sys(), t = JSON.stringify(br.lv.tools()); assert.doesNotMatch(t, /googleSearch/); assert.match(s, /ما تفتحش كلام في الدهب والدولار/); assert.match(s, /تقلد صوت ممثل/); assert.match(L, /const LMOD='gemini-3\.8-live'/);
 });
-test('live call: language and voice choice is remembered', async () => { const { br, store } = load(); assert.deepEqual([br.lv.pref().v, br.lv.pref().l], ['Charon', 'auto']); await br.lv.tool('set_language', { language: 'en' }); assert.equal(br.lv.pref().l, 'en'); assert.match(store.mc2jv, /"l":"en"/); assert.match(br.lv.sys(), /Speak only in English/) });
+test('live call: language and voice choice is remembered', async () => { const { br, store } = load(); assert.deepEqual([br.lv.pref().v, br.lv.pref().l], ['Sadaltager', 'auto']); await br.lv.tool('set_language', { language: 'en' }); assert.equal(br.lv.pref().l, 'en'); assert.match(store.mc2jv, /"l":"en"/); assert.match(br.lv.sys(), /Speak only in English/) });
 test('live call: spoken Egyptian numbers are matched to the system figures', () => {
   const { br } = load(), n = br.lv.nums; assert.ok(n('أربعمية وتلاتة وعشرين ألف وخمسمية جنيه').includes(423500)); assert.ok(n('عليه عشرين ألف جنيه').includes(20000)); assert.ok(n('اتناشر ألف وربعمية وخمسين').includes(12450)); assert.ok(n('مليون ومتين ألف').includes(1200000)); assert.ok(n('You have 312,400 pounds').includes(312400)); assert.ok(n('ألفين وتلتمية').includes(2300));
 });
