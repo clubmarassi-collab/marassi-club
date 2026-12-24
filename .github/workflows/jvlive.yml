@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   voices:
-    if: contains(github.event.head_commit.message, '[voices]')
+    if: contains(github.event.head_commit.message, '[judge]')
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -20,7 +20,7 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - working-directory: tools/jvlive
-        run: npm install --omit=dev --no-audit --no-fund --ignore-scripts >/dev/null && node voices.mjs
+        run: npm install --omit=dev --no-audit --no-fund --ignore-scripts >/dev/null && node judge.mjs
   talk:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
