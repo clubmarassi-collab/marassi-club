@@ -23,7 +23,7 @@ ${pick(/^function trfPend\(\).*$/m)}
 const lockView=t=>'LOCK',head=(a,b,c)=>a+b+(c||''),empty=()=>'',refresh=()=>{},renderView=()=>{},go=()=>{},scrollTo=()=>{},toast=()=>{},ask=async()=>true;clicks.length=0;const ask0=0,sv=async(k,v)=>{sent.push([k,JSON.stringify(v)])},lg=a=>sent.push(['lg',a]),paintShell=()=>{};
 ` + blk + `
 Object.assign(CFG,D.CFG);B=D.B;ADS=D.ADS;NTF=D.NTF;SUP=D.SUP;EMP=D.EMP;EXG=D.EXG;CLS=D.CLS;CUS=D.CUS;SEQ=D.SEQ;MR.ok={};MR.aud=Object.fromEntries(D.audit.map((e,i)=>[i,e]));
-return {rows:d=>mrRows(d==null?30:d),MR,CFG,view:()=>vMoneyRev(),mrOpen,mrOk,mrGifts,discMx,pendOwn,giftW,total,paid,insAll,outsAll,chBal,sent,S,B:()=>B,hook:window.__mcMoneyRev};`;
+return {rows:d=>mrRows(d==null?30:d),MR,CFG,view:()=>{if(!S.owner)return vMoneyRev();S.mrg='';let h=vMoneyRev();MRG.forEach(([g])=>{S.mrg=g;h+=vMoneyRev()});S.mrg='';return h},mrOpen,mrOk,mrGifts,discMx,pendOwn,giftW,total,paid,insAll,outsAll,chBal,sent,S,B:()=>B,hook:window.__mcMoneyRev};`;
   const api = new Function('D', 'sent', 'setTimeout', 'setInterval', 'document', 'window', 'addEventListener', 'clicks', src)(D, [], () => 0, () => 0, { hidden: false, head: { insertAdjacentHTML() {} }, addEventListener: (k, f) => clicks.push(f) }, {}, () => {}, clicks);
   return { ...api, D, click: (act, data = {}) => Promise.all(clicks.map(f => f({ target: { closest: () => ({ dataset: { act, ...data } }) }, preventDefault() {} }))) };
 }
@@ -48,7 +48,7 @@ test('discounts: only the ones that passed without the owner need a look; reason
   assert.match(X[0].why, /قريب عميل قديم/);
 });
 test('a receipt changed after it reached the client: old and new amount; a staff PC makes it need a look', () => {
-  const r = of(rig().rows(), 'rc').find(x => /R-00105 اتعدّل بعد ما اتبعت/.test(x.ti));
+  const r = of(rig().rows(), 'rc').find(x => /R-00105 اتعدل بعد ما اتبعت/.test(x.ti));
   assert.ok(r); assert.match(r.why, /20,000.ج وبقى 19,000.ج/); assert.equal(r.f, 1);
   const D = sample(); D.logs = []; const own = of(rig({ logs: [] }).rows(), 'rc').find(x => /R-00105/.test(x.ti)); assert.equal(own.f, 0, 'his own edit is only folded');
 });
@@ -63,7 +63,7 @@ test('receipts that did not reach the client, payment after the wedding said pla
 });
 test('open money: the same total and paid the booking shows', () => {
   const { rows, total, paid } = rig(), X = of(rows(), 'due'); assert.deepEqual(X.map(r => r.b.id).sort(), ['b5', 'b6']);
-  X.forEach(r => assert.equal(r.a, total(r.b) - paid(r.b))); assert.match(X.find(r => r.b.id == 'b6').why, /عدّى من يومين/); assert.match(X.find(r => r.b.id == 'b5').why, /بعد 3 أيام/);
+  X.forEach(r => assert.equal(r.a, total(r.b) - paid(r.b))); assert.match(X.find(r => r.b.id == 'b6').why, /عدى من يومين/); assert.match(X.find(r => r.b.id == 'b5').why, /بعد 3 أيام/);
 });
 test('safe: a counted difference, a handover counted lower, a cash day without closing', () => {
   const X = of(rig().rows(), 'box'); assert.ok(X.some(r => r.a === -500 && /ناقص 500/.test(r.ti))); assert.ok(X.some(r => r.a === -200)); assert.ok(!X.some(r => /فرق.*0/.test(r.ti)));
@@ -84,6 +84,10 @@ test('period: a week shows less than everything', () => { const { rows } = rig()
 test('«تمام» hides a line, and the line comes back when its amount changes', async () => {
   const a = rig(), k = 'disc|b3|3000'; const n = a.mrOpen().length; await a.click('mrok', { k }); assert.ok(a.mrOk(k)); assert.equal(a.mrOpen().length, n - 1);
   a.B().find(b => b.id == 'b3').disc = 4000; assert.equal(a.mrOpen().length, n);
+});
+test('a closing whose computed number changed later, and the owner account used on an office PC', () => {
+  const D = sample(); D.CLS[0].h = [{ ts: D.CLS[1].ts, by: D.S1, why: 'المحسوب اتغيّر بعد الحفظ' }]; const R = rig({ CLS: D.CLS }).rows();
+  assert.ok(of(R, 'box').some(r => /اتغير بعد ما اتقفل/.test(r.ti))); assert.ok(of(R, 'oth').some(r => /بحسابك من جهاز المكتب/.test(r.ti)));
 });
 test('staff: the screen is locked, no clicks work, the camera hook gives nothing', async () => {
   const a = rig({ owner: false }); assert.equal(a.view(), 'LOCK'); await a.click('mrsw', { k: 'discAll' }); assert.equal(a.sent.length, 0); assert.deepEqual(a.hook.rows(), []);
