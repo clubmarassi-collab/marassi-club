@@ -35,6 +35,19 @@ for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, hei
   console.log(dev, 'HOME', mode, await p.evaluate(() => { const c = document.querySelector('#view .jvcore'), r = c && c.getBoundingClientRect(); return JSON.stringify({ core: r ? [Math.round(r.width), Math.round(r.top), Math.round(r.bottom)] : null, view: [innerWidth, innerHeight], ring: document.querySelectorAll('#view .jvo').length, nums: [...document.querySelectorAll('#view .jvo b')].map(b => b.textContent) }) }).catch(e => e.message));
   await ctx.close();
 }
+
+// LIVEDEMO: a sample payment arrives while the owner is on «المدفوعات»; the figure cards that change count up and light (sample data, this device only).
+for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) {
+  const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
+  await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
+  await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9'); localStorage.setItem('mcHello', new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10)) } catch (_) {} try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} if (!localStorage.getItem('mc2')) localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(DATA));
+  const p = await ctx.newPage(); await p.goto(URL0 + '#payments'); await p.waitForTimeout(4000);
+  const before = await p.evaluate(() => [...document.querySelectorAll('#view .kpi .v')].map(e => e.textContent.trim()).join(' | ')).catch(e => e.message);
+  await p.evaluate(() => { const b = B.find(x => x && x.st != 'ملغي'); b.pays.push({ no: 'R-DEMO', d: today(), a: 5000, mt: 'cash' }); renderView(true) }).catch(e => console.log('demo err', e.message));
+  await p.waitForTimeout(450); await p.screenshot({ path: O(dev + '-live-demo') });
+  await p.waitForTimeout(1500); const after = await p.evaluate(() => ({ v: [...document.querySelectorAll('#view .kpi .v')].map(e => e.textContent.trim()).join(' | '), lit: document.querySelectorAll('#view .kpi.jvl-hit').length })).catch(e => ({ err: e.message }));
+  console.log(dev, 'LIVEDEMO before', before, '| after', JSON.stringify(after)); await ctx.close();
+}
 if (process.env.QUICK) { await br.chromium.close(); await br.webkit.close(); srv.close(); process.exit(0) }
 for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) {
   const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
