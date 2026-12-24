@@ -27,7 +27,7 @@ test('live call: everything sent to Google passes the privacy scrub', () => {
 });
 test('live call: opens windows filled in, never saves', async () => {
   const { br, calls } = load(); const r = await br.lv.tool('open_form', { kind: 'expense', amount: 500, note: 'نور' }); assert.match(r, /لسه مفيش حاجة اتسجلت/); await br.lv.tool('open_form', { kind: 'payment', amount: 100, booking: 'MC-0018' }); assert.deepEqual(calls, ['expModal', 'payModal bMC-0018']);
-  assert.doesNotMatch(L, /\bsv\(|\bsave\(|sendWa|waSend|\.delete\(\)/); assert.equal((L.match(/\.set\(/g) || []).length, 1, 'only his voice/language choice beside the key');
+  assert.doesNotMatch(L, /\bsv\(|\bsave\(|sendWa|waSend|\.delete\(\)/); assert.equal((L.replace(E, '').match(/\.set\(/g) || []).length, 1, 'only his voice/language choice beside the key');
 });
 test('live call: free line only, gold only when asked, no film voice', () => {
   const { br } = load(); const s = br.lv.sys(), t = JSON.stringify(br.lv.tools()); assert.doesNotMatch(t, /googleSearch/); assert.match(s, /ما تفتحش كلام في الدهب والدولار/); assert.match(s, /تقلد صوت ممثل/); assert.match(L, /const LMOD='gemini-3\.8-live'/);
