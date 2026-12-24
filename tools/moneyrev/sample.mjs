@@ -1,7 +1,7 @@
 // Made-up bookings and money for the pictures and tests of the owner's «مراجعة الفلوس» screen. No real name, number or amount.
 export function sample(now = Date.now()) {
-  const iso = (days, h = 13, m = 0) => { const x = new Date(now + days * 864e5); x.setUTCHours(h - 2, m, 0, 0); return x.toISOString() };
-  const T = new Date(now).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), add = n => { const x = new Date(T + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
+  // the times start from the same Cairo day as the dates (from the UTC day, the tests failed every night between 00:00 and 02:00 in Cairo)
+  const T = new Date(now).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), iso = (days, h = 13, m = 0) => { const x = new Date(T + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + days); x.setUTCHours(h - 2, m, 0, 0); return x.toISOString() }, add = n => { const x = new Date(T + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
   const S1 = 'موظفة الحجوزات', S2 = 'المحاسبة', mo = +add(40).slice(5, 7), other = mo % 12 + 1;
   const ph = i => '0100000' + String(1000 + i), bk = (i, o) => ({ id: 'b' + i, no: (o.hall == 'l' ? 'LM-' : 'MC-') + String(9000 + i), cno: 'C-' + (900 + i), hall: 'm', per: 'e', st: 'مؤكد', guests: 200, cu: S1, cts: iso(-10, 14), gp: ph(i), bp: ph(i + 50), pays: [], disc: 0, ...o });
   const pay = (n, d, a, o = {}) => ({ no: 'R-' + String(n).padStart(5, '0'), d: add(d), a, mt: 'cash', ts: iso(d, 15, n % 60), u: S1, ...o });
