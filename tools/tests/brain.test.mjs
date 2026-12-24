@@ -1,7 +1,7 @@
 // Owner brain v1: owner-only, answers from the app's own data in Egyptian Arabic, read-only on bookings and money.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML } from './lib.mjs';
+import { HTML, PXNOW } from './lib.mjs';
 const i = HTML.indexOf('/*BRAIN1'), j = HTML.indexOf('/*BRAIN1-END*/', i);
 const code = HTML.slice(i, j);
 const T = '2026-12-20';
@@ -14,7 +14,7 @@ function load({ owner = true, B = [], cfg = {} } = {}) {
     money: a => a + ' ج', esc: s => String(s), pendOwn: b => !!b.discReq, toast() {}, go() {}, openBooking() {}, sv: async () => {}, obxFlush() {},
     navigator: { onLine: true }, document, window, setInterval() {}, setTimeout() {} };
   const k = Object.keys(env);
-  new Function(...k, code)(...k.map(x => env[x]));
+  new Function(...k, PXNOW + code)(...k.map(x => env[x]));
   return window.__brain;
 }
 const bk = o => ({ id: Math.random().toString(36).slice(2), no: 'MC-0001', gn: 'أحمد', hall: 'm', per: 'e', st: 'مبدئي', t: 30000, pays: [{ d: '2026-12-05', a: 10000 }], ...o });
@@ -61,7 +61,7 @@ test('home expenses «البيت»: day / week / month / year with details', () 
   const window = {}, document = { addEventListener() {}, getElementById: () => null, createElement: () => ({ style: {}, setAttribute() {}, remove() {} }), body: { appendChild() {} } };
   const EXG = [{ d: '2026-12-20', cat: 'البيت', i: 'صيدلية', a: 500, fs: 1, u: 'المالك', no: 'V-1' }, { d: '2026-12-15', cat: 'البيت', i: 'أكسجين', a: 1000, mt: 'cash', u: 'غادة' }, { d: '2026-11-02', cat: 'البيت', i: 'علاج', a: 300 }, { d: '2026-12-20', cat: 'أخرى', a: 99 }];
   const env = { S: { owner: true }, B: [], CFG: {}, HALLS: { m: { n: 'M', p: 1 }, l: { n: 'L', p: 1 } }, total: () => 0, paid: () => 0, today: () => '2026-12-20', addD, wdOf: () => '', money: a => a + ' ج', esc: s => String(s), pendOwn: () => false, toast() {}, go() {}, openBooking() {}, sv: async () => {}, obxFlush() {}, navigator: { onLine: true }, document, window, setInterval() {}, setTimeout() {}, EXG, PAYM: { cash: 'نقدي' } };
-  const k = Object.keys(env); new Function(...k, c2)(...k.map(x => env[x]));
+  const k = Object.keys(env); new Function(...k, PXNOW + c2)(...k.map(x => env[x]));
   const r = window.__brain.homeRep();
   assert.deepEqual([r.day, r.week, r.month, r.year], [500, 500, 1500, 1800]);   // week starts Saturday 19/12
   assert.match(r.rows[0], /20\/12\/2026 · صيدلية · 500 ج · خزنة المكتب · المالك · V-1/);
@@ -78,7 +78,7 @@ test('understands many Egyptian-Arabic phrasings (staff money is not mistaken fo
   const B = [bk({ no: 'MC-0100', gn: 'محمود علي', date: '2026-12-24' }), bk({ no: 'LM-0007', gn: 'كريم', hall: 'l', date: '2027-01-08', discReq: 6000 })];
   const EMP = [{ id: 'e1', n: 'نسمة', t: 'm', r: 6000, l: [{ d: '2026-12-05', a: 2000, k: 'pay' }] }, { id: 'e2', n: 'الأستاذة غادة', t: 'm', r: 7000, l: [] }];
   const env = { S: { owner: true }, B, CFG: {}, HALLS: { m: { n: 'Marassi Club', p: 30000 }, l: { n: 'Lamour', p: 20000 } }, total: b => +b.t || 0, paid: b => (b.pays || []).reduce((a, p) => a + (+p.a || 0), 0), today: () => '2026-12-20', addD, wdOf: () => 'خميس', money: a => a + ' ج', ntM: a => String(a), esc: s => String(s), pendOwn: b => !!b.discReq, toast() {}, go() {}, openBooking() {}, sv: async () => {}, obxFlush() {}, navigator: { onLine: true }, document, window, setInterval() {}, setTimeout() {}, EMP, EXG: [], SUP: [{ n: 'المصور', x: 1 }], ATT: [{ d: '2026-12-20', e: 'e1', in: '12:05', inBy: 'تلقائي' }], loanBal: () => 0, sbT: s => s.x ? 4500 : 0, PAYM: {} };
-  const k = Object.keys(env); new Function(...k, c3)(...k.map(x => env[x]));
+  const k = Object.keys(env); new Function(...k, PXNOW + c3)(...k.map(x => env[x]));
   const R = q => window.__brain.route(q).k;
   for (const q of ['نسمه ليها كام فلوس اخر الشهر', 'نسمة هتقبض كام', 'باقي لنسمة كام', 'مرتبات الموظفين', 'غادة ليها كام']) assert.equal(R(q), 'staff', q);
   for (const q of ['نسمة جت امتى النهارده', 'مواعيد الحضور', 'مين حضر النهارده']) assert.equal(R(q), 'att', q);

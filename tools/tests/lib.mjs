@@ -18,3 +18,6 @@ export function scripts() {
   while ((m = re.exec(HTML))) if (m[1].trim()) out.push(m[1]);
   return out;
 }
+
+// PXLOCK1: tests that run one fragment of the app get the price helpers with «no price history» (today's list), which is what the app does when no price ever changed.
+export const PXNOW = "const cP=(b,k)=>CFG[k],cC=(b,k)=>CFG[k],adP=(x)=>x?x.p:0,eR=(e)=>+e.r||0,eC=(e)=>+e.c||1,eDue=(e)=>eR(e)*eC(e),eSal=(e)=>+e.r||0,gexOf=(x)=>!x.bid;";

@@ -1,12 +1,12 @@
 // «سعر خاص» = 0 / «هدية» → the line is a gift (0) for every kind of line.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { between } from './lib.mjs';
+import { between, PXNOW } from './lib.mjs';
 
 const code = between('const PO=', 'const isParty=').slice(0, -'const isParty='.length);
 const ADS = [{ id: 'cam', n: 'كاميرا', p: 1000 }];
 const { revRows, total, prIn } = new Function('MQ', 'HALLS', 'perN', 'base', 'DRONE', 'CFG', 'sesN', 'SH', 'ADS',
-  code + '\nreturn {revRows,total,prIn};')(b => ({ m1: +b.m1 || 0 }), { m: { n: 'مراسي' } }, () => '', () => 30000, 0, { p1: 25 }, {}, () => [], ADS);
+  PXNOW + code + '\nreturn {revRows,total,prIn};')(b => ({ m1: +b.m1 || 0 }), { m: { n: 'مراسي' } }, () => '', () => 30000, 0, { p1: 25 }, {}, () => [], ADS);
 const bk = o => ({ hall: 'm', per: 'e', disc: 0, ...o });
 
 test('0 and the word «هدية» both mean gift; empty means list price', () => {

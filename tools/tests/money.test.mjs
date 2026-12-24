@@ -138,12 +138,13 @@ test('owner edits cash handed to the accountant, a home-safe move and a transfer
   A.env.HOME.push({ id: 'h1', d: '2026-12-23', k: 'in', a: 20000, mt: 'cash', ts: 't' }); await A.sv('home', A.env.HOME);
   A.env.TRF.push({ id: 't1', d: '2026-12-23', from: 'cash', to: 'insta', a: 3000, ts: 't' }); await A.sv('trf', A.env.TRF); await settle(A);
   for (const k of ['cus', 'home', 'trf']) await A.pull(k);
-  assert.equal(A.cusBal(), 5000); assert.equal(A.homeBal(), 20000); assert.equal(A.chTrf('insta'), 3000);
+  // NETFIX1 (owner approved 24/12/2026): cash moved to another channel leaves the accountant's cash too: 5,000 − 3,000
+  assert.equal(A.cusBal(), 5000 - 3000); assert.equal(A.homeBal(), 20000); assert.equal(A.chTrf('insta'), 3000);
   assert.equal(await A.oedSave(fform({ a: '4000', d: '2026-12-23', i: '' }, 'cus', 'c1')), true);
   assert.equal(await A.oedSave(fform({ a: '25000', d: '2026-12-22', mt: 'cash', i: '' }, 'home', 'h1')), true);
   assert.equal(await A.oedSave(fform({ a: '3500', d: '2026-12-23', from: 'cash', to: 'wallet', i: '' }, 'trf', 't1')), true); await settle(A);
   for (const k of ['cus', 'home', 'trf']) await A.pull(k);
-  assert.equal(A.cusBal(), 4000); assert.equal(A.homeBal(), 25000); assert.equal(A.chTrf('insta'), 0); assert.equal(A.chTrf('wallet'), 3500); assert.equal(A.chTrf('cash'), -3500);
+  assert.equal(A.cusBal(), 4000 - 3500); assert.equal(A.homeBal(), 25000); assert.equal(A.chTrf('insta'), 0); assert.equal(A.chTrf('wallet'), 3500); assert.equal(A.chTrf('cash'), -3500);
   assert.equal(A.env.CUS[0].hx[0].old.a, 5000); assert.equal(A.env.TRF[0].hx[0].old.to, 'insta'); assert.ok(!('mt' in A.env.CUS[0]), 'no stray field');
   assert.equal(await A.oedSave(fform({ a: '1', d: '2026-12-23', from: 'cash', to: 'cash' }, 'trf', 't1')), false, 'same channel refused');
 });

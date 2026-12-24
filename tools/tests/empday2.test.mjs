@@ -1,9 +1,9 @@
 // EMPDAY2: a day wage paid with no wedding chosen goes first to the wedding on its own date, then oldest-first. Before/after on sample data.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML } from './lib.mjs';
-const i = HTML.indexOf('function empDayAlloc(e){'), j = HTML.indexOf('\nconst empDayLeft', i);
-const k = HTML.indexOf('const empOff='), src = HTML.slice(k, HTML.indexOf('\n', k)) + '\n' + HTML.slice(i, j);
+import { HTML, PXNOW } from './lib.mjs';
+const i = HTML.indexOf('function empDayAlloc(e,out){'), j = HTML.indexOf('\nconst empDayLeft', i);
+const k = HTML.indexOf('const empOff='), src = PXNOW + '\n' + HTML.slice(k, HTML.indexOf('\n', k)) + '\n' + HTML.slice(i, j);
 const alloc = (B, e) => new Function('B', 'today', src + ';return empDayAlloc')(B, () => '2026-12-24')(e);
 const W = [{ id: 'd10', no: 'MC-0010', date: '2026-12-10', hall: 'm' }, { id: 'd10l', no: 'LM-0003', date: '2026-12-10', hall: 'l' }, { id: 'd23', no: 'MC-0018', date: '2026-12-23', hall: 'm' }];
 const D10 = m => ('d10' in m ? m.d10 : m.d10l); // the counted Dec 10 day (one of the two halls)

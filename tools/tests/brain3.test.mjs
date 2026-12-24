@@ -1,7 +1,7 @@
 // Owner brain v3 (20/12): "what was spent today / what came in / full details of any booking" — Egyptian-Arabic phrasings.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML } from './lib.mjs';
+import { HTML, PXNOW } from './lib.mjs';
 const i = HTML.indexOf('/*BRAIN1'), j = HTML.indexOf('/*BRAIN1-END*/', i), code = HTML.slice(i, j);
 const T = '2026-12-20';
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
@@ -24,7 +24,7 @@ function load(extra = {}) {
     revRows: b => [['الباقة الأساسية', '', 1, 30000], ['دي جي', '', 1, 5000], ['شو فاير', 'عدد', 2, 300], ['كوشة هدية', '', 1, 0]],
     ADS: [{ id: 'a_dj', n: 'دي جي' }, { id: 'a_ph', n: 'تصوير' }], AQ: (b, x) => b.id == 'b1' ? { q: 1 } : null, itemSup: x => 's_' + x.id, supN: id => ({ s_a_dj: 'دي جي حمادة', s_a_ph: 'استوديو نور' })[id],
     toast() {}, go() {}, openBooking() {}, sv: async () => {}, obxFlush() {}, lg() {}, navigator: { onLine: true }, document, window, setInterval() {}, setTimeout() {}, ...extra };
-  const k = Object.keys(env); new Function(...k, code)(...k.map(x => env[x]));
+  const k = Object.keys(env); new Function(...k, PXNOW + code)(...k.map(x => env[x]));
   return window.__brain;
 }
 const br = load();
