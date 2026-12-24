@@ -3867,7 +3867,7 @@ async function dvImport(box){const o=dvIdent();if(!o)return;
  localStorage.setItem(window.__mcAKEY,txt);localStorage.setItem('mcauthbk',txt);localStorage.removeItem('mcauthrst');localStorage.setItem('mcdvok',new Date().toISOString());
  localStorage.setItem('mcdvrt',String(u.stsTokenManager.refreshToken).slice(-16));localStorage.removeItem('mcdvexp');
  try{toast('✅ المالك وافق — السيستم هيكمّل لوحده خلال ثواني')}catch(_){}
- const go=()=>window.__mcBusy()?setTimeout(go,3000):(typeof appReload=='function'?appReload():location.reload());setTimeout(go,1500)}
+ const go=()=>window.__mcBusy()?setTimeout(go,3000):location.reload();setTimeout(go,1500)}
 /* the small bar at the top while waiting (never covers the screen) */
 function dvBar(){let e=document.getElementById('dvbar');if(!window.__mcNoAuth){if(e)e.remove();return}
  if(!e){e=document.createElement('div');e.id='dvbar';e.dir='rtl';e.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9990;background:#c9a227;color:#111;padding:6px 12px;font:700 13px Cairo,system-ui,sans-serif;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';document.body.appendChild(e)}
