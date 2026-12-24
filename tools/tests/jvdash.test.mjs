@@ -21,3 +21,9 @@ test('every tile opens its own screen; numbers move to new values; reduced motio
   assert.ok(!/#pr\b|@media print/.test(css)); assert.match(css, /@media \(prefers-reduced-motion:no-preference\)\{\s*html\.jvx:not\(\.mlite\) #view \.jvd-t:after/);
   assert.ok(!/backdrop-filter|blur\(/.test(css), 'no large blurs');
 });
+test('owner screens light up what changed (JVLIVE): owner look only, reads the screen only', () => {
+  const l = HTML.slice(HTML.indexOf('/*JVLIVE '), HTML.indexOf('/*JVLIVE-END*/')), code = l.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(code, /if\(!v\|\|!own\(\)\)return/); assert.match(code, /classList\.contains\('jvx'\)/);
+  assert.ok(!/localStorage|sessionStorage|\b(put|sv|lg|fetch)\(/.test(code), 'saves nothing');
+  assert.match(code, /mo\.observe\(v,\{childList:true\}\)/, 'one observer on the screen, no loop');
+});

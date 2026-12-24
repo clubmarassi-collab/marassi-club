@@ -1903,6 +1903,11 @@ html.jvx #view details.bfilt>summary{display:flex!important;align-items:center;w
  #view .jvd-t.jvd-hit{animation:jvdHit 1.4s ease-out}
  #view .jvd.jvd-in .jvd-t{animation:jvdIn .5s cubic-bezier(.16,.9,.24,1) both}#view .jvd.jvd-in .jvd-t:nth-child(2){animation-delay:.06s}#view .jvd.jvd-in .jvd-t:nth-child(3){animation-delay:.12s}#view .jvd.jvd-in .jvd-t:nth-child(4){animation-delay:.18s}
 }
+@media (prefers-reduced-motion:no-preference){
+ html.jvx #view .kpi.jvl-hit{animation:jvdHit 1.4s ease-out}
+ html.jvx #view .jvl-new{animation:jvlNew 2.2s ease-out}
+}
+@keyframes jvlNew{0%{background-color:rgba(91,231,255,.28)}100%{background-color:transparent}}
 @keyframes jvdSw{to{transform:translateX(-360%)}}
 @keyframes jvdHit{0%{filter:none}25%{filter:brightness(1.75) saturate(1.3)}100%{filter:none}}
 @keyframes jvdIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -3686,6 +3691,19 @@ function jvdAnim(){const RM=matchMedia('(prefers-reduced-motion: reduce)').match
 document.addEventListener('click',e=>{const to=e.target.closest&&e.target.closest('#view .jvd [data-jvd-to]');if(to){location.hash=to.dataset.jvdTo;return}if(e.target.closest&&e.target.closest('#view .jvd [data-open]'))return;const t=e.target.closest&&e.target.closest('#view .jvd-t[data-jvd-go]');if(t)location.hash=t.dataset.jvdGo});
 document.addEventListener('keydown',e=>{if(e.key!='Enter'&&e.key!=' ')return;const t=e.target.closest&&e.target.closest('#view .jvd-t[data-jvd-go]');if(t&&e.target===t){e.preventDefault();location.hash=t.dataset.jvdGo}});
 /*JVDASH-END*/
+/*JVLIVE owner screens move with the data (24/12 «كل شي ديناميكي متحرك»): when a screen redraws because something changed (a payment, a booking),
+  each figure card that changed counts from its old value to the new one and lights up, and a new row that appears lights up where it lands.
+  Owner look only (html.jvx); reads the screen only; nothing saved. */
+(()=>{let R='',K=new Map(),ROWS=new Set(),busy=false;const own=()=>document.documentElement.classList.contains('jvx'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const num=el=>{const tn=[...el.childNodes].find(n=>n.nodeType===3&&/\d/.test(n.nodeValue));if(!tn)return null;const m=tn.nodeValue.match(/-?[\d,]+/);return m?{tn,v:+m[0].replace(/,/g,''),m}:null};
+ function scan(){busy=false;const v=document.getElementById('view');if(!v||!own())return;const r=(S&&S.route)||'';const same=r===R;R=r;
+  const nk=new Map();v.querySelectorAll('.kpi').forEach((c,i)=>{const lb=(c.querySelector('.lb')||{}).textContent||'',el=c.querySelector('.v');if(!el)return;const x=num(el);if(!x)return;const k=i+'|'+lb.trim();nk.set(k,x.v);
+   if(same&&K.has(k)&&K.get(k)!==x.v){c.classList.remove('jvl-hit');void c.offsetWidth;c.classList.add('jvl-hit');if(!RM){const from=K.get(k),to=x.v,raw=x.tn.nodeValue,pre=raw.slice(0,x.m.index),post=raw.slice(x.m.index+x.m[0].length),t0=performance.now();const st=n=>{if(!x.tn.isConnected)return;const p=Math.min(1,(n-t0)/900),e=1-Math.pow(1-p,3);x.tn.nodeValue=pre+Math.round(from+(to-from)*e).toLocaleString('en-US')+post;if(p<1)requestAnimationFrame(st);else x.tn.nodeValue=raw};requestAnimationFrame(st)}}});
+  K=nk;const nr=new Set();v.querySelectorAll('[data-open]').forEach(e=>{const id=e.getAttribute('data-open');nr.add(id);if(same&&ROWS.size&&!ROWS.has(id)){e.classList.add('jvl-new')}});ROWS=nr}
+ const mo=new MutationObserver(()=>{if(!busy){busy=true;setTimeout(scan,60)}});const go=()=>{const v=document.getElementById('view');if(v)mo.observe(v,{childList:true});else setTimeout(go,500)};go();
+ window.__jvLive={scan}})();
+/*JVLIVE-END*/
+
 
 
 /*CALM the moving hall pictures (SVG with built-in movement) were redrawing the screen nonstop, even with nobody at the PC (owner's PC 23/12: half a processor core all the time).
