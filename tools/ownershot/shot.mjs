@@ -120,7 +120,7 @@ for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, hei
   const HD = JSON.parse(JSON.stringify(DATA)); HD.B[0].date = T; HD.B[1].date = T; HD.B[1].per = 'd'; HD.B[2].date = add(T, 2);
   const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
   await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
-  await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9') } catch (_) {} window.__jvHelloTest = true; try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} if (!localStorage.getItem('mc2')) localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(HD));
+  await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9') } catch (_) {} window.__jvHelloTest = true; window.__jvHelloOn = true; try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} if (!localStorage.getItem('mc2')) localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(HD));
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e && e.message || e)));
   await p.goto(URL0 + '#dashboard'); await p.waitForTimeout(9000);
   const st = await p.evaluate(() => ({ shown: !!document.getElementById('jvhello'), words: window.__jvHello ? window.__jvHello.words(window.__jvHello.data()) : 'none', key: localStorage.getItem('mcHello'), skey: sessionStorage.getItem('mcHello'), ls: (() => { try { localStorage.setItem('zzt', '1'); const v = localStorage.getItem('zzt'); localStorage.removeItem('zzt'); return v + '/' + localStorage.length } catch (e) { return 'ERR ' + e.name } })() })).catch(e => ({ err: e.message }));
@@ -154,25 +154,25 @@ if (existsSync(join(ROOT, 'index-main.html'))) for (const file of ['index-main.h
 }
 // STAFFCMP: the staff device on the live version (main's index.html) and on this branch must lay out the same: every visible element's place, size, font and colours.
 if (existsSync(join(ROOT, 'index-main.html'))) {
-  const SIG = () => [...document.querySelectorAll('body *')].filter(e => e.id != 'jvbg' && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return e.tagName + (e.id ? '#' + e.id : '') + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + ' ' + c.fontSize + ' ' + c.color + ' ' + c.backgroundColor + ' ' + c.display }).join('\n');
+  const SIG = () => [...document.querySelectorAll('body *')].filter(e => e.id != 'jvbg' && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return e.tagName + (e.id ? '#' + e.id : '') + (e.className && typeof e.className == 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + ' ' + c.fontSize + ' ' + c.color + ' ' + c.backgroundColor + ' ' + c.display + (e.childElementCount ? '' : ' «' + (e.textContent || '').trim().slice(0, 18) + '»') }).join('\n');
   for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) {
     const got = {};
-    for (const file of ['index-main.html', 'index.html']) {
+    for (const file0 of ['index-main.html', 'index-main.html?again', 'index.html']) { const file = file0;
       const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
       await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
       await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9') } catch (_) {} try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} const D = JSON.parse(d); window.__SNAP = { b: D.B, x: D.EXG, e: D.EMP, s: D.SUP, c: {} }; window.__SNAPT = 'sample';
         sessionStorage.setItem('mc2me', JSON.stringify({ n: 'موظفة الحجوزات', role: 'book' })); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(DATA));
       const p = await ctx.newPage();
       for (const h of ['#calendar', '#bookings', '#bookings+open']) {
-        await p.goto(URL0 + file + h.replace('+open', '')); await p.waitForTimeout(2500);
+        await p.goto(URL0 + file.split('?')[0] + h.replace('+open', '')); await p.waitForTimeout(2500);
         if (h.endsWith('+open')) { const o = await p.$('#view details.bfilt>summary'); if (o) { await o.click({ force: true }).catch(() => {}); await p.waitForTimeout(800) } }
         let g1 = '', g2 = '-'; for (let k = 0; k < 8 && g1 !== g2; k++) { g1 = await p.evaluate(SIG).catch(e => 'eval ' + e.message); await p.waitForTimeout(600); g2 = await p.evaluate(SIG).catch(e => 'eval ' + e.message) } got[file + h] = g2; // settled: two reads 0.6 s apart agree
         if (file == 'index.html') await p.screenshot({ path: O(dev + '-staffcmp-' + h.replace(/[#+]/g, '')) });
       }
       await ctx.close();
     }
-    for (const h of ['#calendar', '#bookings', '#bookings+open']) { const a = got['index-main.html' + h].split('\n'), b = got['index.html' + h].split('\n'); const d = a.filter((x, i) => x !== b[i]);
-      console.log(dev, 'STAFFCMP', h, a.length == b.length && !d.length ? 'SAME (' + a.length + ' parts)' : 'DIFF ' + a.length + '/' + b.length + ' ' + d.slice(0, 4).join(' || ')) }
+    for (const h of ['#calendar', '#bookings', '#bookings+open']) { const cmp = (x, y) => { const a = got[x + h].split('\n'), b = got[y + h].split('\n'); const d = a.map((v, i) => v !== b[i] ? v + ' → ' + b[i] : null).filter(Boolean); return a.length == b.length && !d.length ? 'SAME (' + a.length + ' parts)' : 'DIFF ' + a.length + '/' + b.length + ' ' + d.slice(0, 3).join(' || ') };
+      console.log(dev, 'STAFFCMP', h, 'live vs this update:', cmp('index-main.html', 'index.html'), '| live vs live again (noise check):', cmp('index-main.html', 'index-main.html?again')) }
   }
 }
 await br.chromium.close(); await br.webkit.close(); srv.close();
