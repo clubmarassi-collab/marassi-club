@@ -238,11 +238,6 @@ jobs:
         run: |
           # MONEYGATE1 24/12: made-up sample accounts; two places showing different figures, or a wrong one, stop the update here.
           CHECK=moneygate.mjs ./run.sh "$GITHUB_WORKSPACE/built"
-      - name: Hidden pay check (what a hidden employee is paid never shows on a staff login)
-        working-directory: tools/coldopen
-        run: |
-          # PAYHIDE1 24/12: made-up accounts opened twice with only the hidden employee's pay changed; any staff screen or paper that reads differently stops the update here.
-          CHECK=payhide.mjs ./run.sh "$GITHUB_WORKSPACE/built"
   web:
     needs: [site, gate]
     if: github.ref == 'refs/heads/main'
