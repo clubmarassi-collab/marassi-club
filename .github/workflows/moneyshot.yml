@@ -1,9 +1,7 @@
 name: Money review screen pictures
 # Pictures of one owner screen with SAMPLE data (made-up names and money). Read-only, nothing deployed.
 on:
-  push:
-    branches-ignore: [main]
-    paths: ['tools/moneyrev/**', '.github/workflows/moneyshot.yml']
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
