@@ -1,1 +1,1 @@
-{ "name": "brainkey", "private": true, "type": "module", "dependencies": { "firebase-admin": "12.7.0" } }
+{ "name": "jvlive", "private": true, "type": "module", "dependencies": { "firebase-admin": "12.7.0", "playwright": "1.56.1" } }

@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/jarvis-live-test]
-    paths: ['tools/jvlive/**', '.github/workflows/jvlive.yml']
+    paths: ['tools/jvlive/**', 'index.html', '.github/workflows/jvlive.yml']
 permissions:
   contents: read
 jobs:
-  probe:
+  talk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
+    strategy: { fail-fast: false, matrix: { dev: [pc, iphone] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -19,7 +20,7 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - working-directory: tools/jvlive
-        run: npm install --omit=dev --no-audit --no-fund >/dev/null && node probe.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: jvlive, path: tools/jvlive/out, retention-days: 3 }
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          timeout 300 npx playwright install --with-deps ${{ matrix.dev == 'pc' && 'chromium' || 'webkit' }} >/dev/null
+          timeout 240 node e2e.mjs ${{ matrix.dev }}

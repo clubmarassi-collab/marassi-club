@@ -1,0 +1,8 @@
+const T = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10), add = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
+const N = ['أحمد', 'محمد', 'كريم', 'يوسف', 'عمر', 'مصطفى', 'حسن', 'علي', 'طارق', 'خالد', 'سامح', 'وليد', 'هاني', 'شريف'], W = ['منى', 'سارة', 'هبة', 'نور', 'ريم', 'دينا', 'مريم', 'آية', 'ياسمين', 'إسراء', 'رنا', 'شيماء', 'نهى', 'ندى'];
+const B = []; for (let i = 0; i < 28; i++) { const d = add(T, i < 22 ? Math.round(i * 2.3) - 8 : 40 + i * 6), h = i % 3 == 1 ? 'l' : 'm', st = i % 5 == 2 ? 'مبدئي' : 'مؤكد', t0 = h == 'l' ? 20000 : 30000, pd = i % 4 == 0 ? t0 : i % 4 == 1 ? t0 / 2 : i % 4 == 2 ? 5000 : t0 * .7;
+  B.push({ id: 'b' + i, no: (h == 'l' ? 'LM-' : 'MC-') + String(9000 + i).padStart(4, '0'), gn: N[i % N.length], bn: W[i % W.length], ph: '', hall: h, per: i % 6 == 3 ? 'd' : 'e', st, date: d, disc: 0, ts: add(T, -30 + i) + 'T10:00:00Z',
+    pays: [{ no: 'R-' + (9000 + i), d: add(d, -40 > -1 ? -40 : -40), a: Math.round(pd / 2), mt: 'cash' }, { no: 'R-' + (9100 + i), d: add(T, -(i % 9)), a: Math.round(pd / 2), mt: i % 2 ? 'insta' : 'cash' }] }) }
+const EXG = [{ id: 'x1', d: T, cat: 'مصروف عام', i: 'كهربا', a: 3500, mt: 'cash' }, { id: 'x2', d: add(T, -2), cat: 'دفعة لمورد', i: 'المصور', a: 4500, mt: 'cash' }, { id: 'x3', d: add(T, -5), cat: 'مرتب شهري', i: 'مرتبات', a: 16500, mt: 'cash' }];
+const EMP = [{ id: 'e1', n: 'المحاسبة', t: 'm', r: 6000 }, { id: 'e2', n: 'موظفة الحجوزات', t: 'm', r: 7000 }, { id: 'e3', n: 'عامل', t: 'd', r: 300 }];
+const DATA = { B, EXG, EMP, SUP: [{ id: 's1', n: 'المصور' }, { id: 's2', n: 'الدي جي' }], CFG: {}, SEQ: {}, C: {} };
