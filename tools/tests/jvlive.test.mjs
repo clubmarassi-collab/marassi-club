@@ -88,3 +88,19 @@ test('all records: a hall price inside a season is the season\'s own, else the n
   const h = f(C).hallP, b = x => ({ hall: x, date: '2027-05-01', cts: '2026-12-24' }); assert.deepEqual([h(b('m')), h(b('l'))], [30000, 15000]);
   for (const r of await ask(C)) assert.match(r, /أسعار المواسم[^\n]*2027 لـ [^\n]*2028: Marassi Club 30000 ج، Lamour 15000 ج/); for (const r of await ask({ discMax: 0 })) assert.doesNotMatch(r, /أسعار المواسم/);
 });
+/* JVEAR1 (24/12/2026, «خليه شغال علي طول انه يسمع من غير ما ادوس حاجه» + «و ميكتبش انا بقوله ايه» + «و لا يكتبلي») */
+const E = HTML.slice(HTML.indexOf('/*JVEAR1'), HTML.indexOf('/*JVEAR1-END*/'));
+test('name listening: owner only, on his own devices by itself, closes at once when he locks', () => {
+  const { br, store } = load(); assert.equal(br.ear.pref(), false); store.mc2trust = '1'; assert.equal(br.ear.pref(), true); store.mcEar = '0'; assert.equal(br.ear.pref(), false);
+  assert.match(E, /earWant=\(\)=>own\(\)&&earPref\(\)/); assert.match(E, /function earChunk\(pcm,rms\)\{if\(!EAR\.on\)return;if\(!own\(\)\)\{earOff\(\);return\}/); assert.match(E, /function earTick\(\)\{if\(!own\(\)\)\{if\(EAR\.on\)earOff\(\);return\}/); assert.match(E, /earPhone\(\)&&document\.hidden&&EAR\.on\)earOff/);
+});
+test('name listening: nothing leaves the device before the name', () => {
+  assert.doesNotMatch(E, /WebSocket|lsend\(|laud\(|SpeechRecognition\b(?!\|)|XMLHttpRequest|sendBeacon|db\.|localStorage\.setItem\('(?!mcEar)/); assert.equal((E.match(/fetch\(/g) || []).length, 1, 'only the model files'); assert.match(E, /cdn\.jsdelivr\.net\/gh\/clubmarassi-collab\/marassi-club@'\+EARV/); assert.match(E, /EARV='[0-9a-f]{40}',EARH=\['[0-9a-f]{64}','[0-9a-f]{64}'\]/); assert.match(E, /if\(d!=h\)throw/);
+  const W = new Function('return ' + E.match(/const EARW=("(?:[^"\\]|\\.)*")/)[1])(); new Function(W); assert.doesNotMatch(W, /fetch|WebSocket|importScripts|indexedDB/);
+});
+test('name listening: loads after the first screen, and a noisy room cannot spend the free limit', () => {
+  assert.match(E, /setInterval\(earTick,2000\);earTick\(\)\},8000\)/); assert.match(E, /EAR\.n\.length>=30/); assert.match(E, /EAR\.empty>=5\?1800e3/); assert.match(L, /LV\.auto&&\(Date\.now\(\)-LV\.last>/); assert.match(L, />25000\)\)return lvEnd\(''\)/);
+});
+test('voice talk is not written: his words and the answer stay off the screen and out of the list', () => {
+  assert.match(L, /lv:true,qh:true\};LV\.it=it;/); assert.doesNotMatch(L.slice(L.indexOf('function litem'), L.indexOf('function lheard')), /BR\.log\.push/); assert.match(BR, /if\(voice&&!hrd&&it\.a\)\{lshow\(it\)/); assert.match(L, /vDiag\('lv-fix','n'\+bad\.length\)/); assert.doesNotMatch(BR, /vDiag\([^;]{0,60}(it\.q|it\.ai|bad\.join|un\.join)/);
+});
