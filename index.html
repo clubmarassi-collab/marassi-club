@@ -3756,6 +3756,8 @@ document.addEventListener('click',e=>{if(!JVP||!(e.target.closest&&e.target.clos
   const nk=new Map();v.querySelectorAll('.kpi').forEach((c,i)=>{const lb=(c.querySelector('.lb')||{}).textContent||'',el=c.querySelector('.v');if(!el)return;const x=num(el);if(!x)return;const k=i+'|'+lb.trim();nk.set(k,x.v);
    if(same&&K.has(k)&&K.get(k)!==x.v){c.classList.remove('jvl-hit');void c.offsetWidth;c.classList.add('jvl-hit');if(!RM){const from=K.get(k),to=x.v,raw=x.tn.nodeValue,pre=raw.slice(0,x.m.index),post=raw.slice(x.m.index+x.m[0].length),t0=performance.now();const st=n=>{if(!x.tn.isConnected)return;const p=Math.min(1,(n-t0)/900),e=1-Math.pow(1-p,3);x.tn.nodeValue=pre+Math.round(from+(to-from)*e).toLocaleString('en-US')+post;if(p<1)requestAnimationFrame(st);else x.tn.nodeValue=raw};requestAnimationFrame(st)}}});
   K=nk;const nr=new Set();v.querySelectorAll('[data-open]').forEach(e=>{const id=e.getAttribute('data-open');nr.add(id);if(same&&ROWS.size&&!ROWS.has(id)){e.classList.add('jvl-new')}});ROWS=nr}
+ /* off in this update (24/12: only the home screen ships now); turned on in its own update */
+ if(!window.__jvLiveOn){window.__jvLive={scan};return}
  const mo=new MutationObserver(()=>{if(!busy){busy=true;setTimeout(scan,60)}});const go=()=>{const v=document.getElementById('view');if(v)mo.observe(v,{childList:true});else setTimeout(go,500)};go();
  window.__jvLive={scan}})();
 /*JVLIVE-END*/
