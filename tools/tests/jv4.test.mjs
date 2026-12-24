@@ -27,14 +27,16 @@ test('owner only, screen only, paper fenced off, motion stops with Reduce Motion
   assert.ok(!/animation:/.test(css.slice(0, css.indexOf('prefers-reduced-motion:no-preference'))), 'no motion outside the guarded block');
 });
 
-test('the moving look sleeps after 60 s with nobody at the screen, never while the Brain talks, and the clock keeps ticking', () => {
+test('owner look never stops while the window is visible (24/12 «لا متقفش خالص»): after 60 s without use it slows to ~5 fps; it stops only when hidden; clock keeps ticking', () => {
   const c = HTML.slice(HTML.indexOf('/*JV1 '), HTML.indexOf('/*JV1-END*/'));
-  assert.ok(c.includes('IDLE=60000') && /function frame\(t\)\{if\(document\.hidden\|\|\(performance\.now\(\)-act>\(window\.__jvIdleMs\|\|IDLE\)&&!talking\(\)\)\)\{pt=0;if\(!slp\)\{slp=1;document\.documentElement\.classList\.add\('jvidle'\)\}return\}requestAnimationFrame\(frame\)/.test(c), 'stops asking for frames while asleep');
-  for (const k of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']) assert.ok(c.includes(`'${k}'`), 'wakes on ' + k);
+  assert.ok(c.includes('IDLE=60000'));
+  assert.match(c, /function frame\(t\)\{\/\*[^*]*\*\/if\(document\.hidden\)\{pt=0;if\(!slp\)\{slp=1;document\.documentElement\.classList\.add\('jvidle'\)\}return\}const calm=performance\.now\(\)-act>\(window\.__jvIdleMs\|\|IDLE\)&&!talking\(\);/, 'stops only when hidden');
+  assert.match(c, /requestAnimationFrame\(frame\);if\(bigW&&pt&&t-pt<250\)iv\+=\(t-pt-iv\)\*\.04;pt=t;if\(t-last<\(calm\?200:/, 'idle: keeps drawing, about 5 frames a second');
+  for (const k of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']) assert.ok(c.includes(`'${k}'`), 'back to full speed on ' + k);
   assert.ok(/listen\|think\|talk/.test(c.slice(c.indexOf('talking='))));
-  assert.ok(/setInterval\(\(\)=>\{if\(!slp\)return;const k=document\.getElementById\('jvclk'\)/.test(c), 'clock still ticks while asleep');
+  assert.ok(/setInterval\(\(\)=>\{if\(!slp\)return;const k=document\.getElementById\('jvclk'\)/.test(c), 'clock still ticks');
   const css = HTML.slice(HTML.indexOf('<style id="jv4">'), HTML.indexOf('</style>', HTML.indexOf('<style id="jv4">')));
-  assert.ok(/html\.jvx\.jvidle :is\([^)]*\)\{animation-play-state:paused!important\}/.test(css), 'decorative CSS turns pause too (owner look only)');
+  assert.ok(/html\.jvx\.jvidle :is\([^)]*\)\{animation-play-state:paused!important\}/.test(css), 'hidden window: decorative CSS turns pause too');
 });
 test('the ball moves off buttons and figures without touching the place the owner saved, and saves nothing', () => {
   const c = HTML.slice(HTML.indexOf('/*BALLFREE'), HTML.indexOf('/*BALLFREE-END*/')).replace(/\/\*[\s\S]*?\*\//g, '');
@@ -44,14 +46,15 @@ test('the ball moves off buttons and figures without touching the place the owne
   assert.ok(!/requestAnimationFrame|setInterval\(place/.test(c), 'no loop: it checks only when something changes');
 });
 
-test('moving hall pictures: small ones stay still, big ones stop with nobody at the screen or a hidden window, for every user', () => {
+test('moving hall pictures: small ones stay still; big ones stop with a hidden window, and for staff also with nobody at the screen', () => {
   const c = HTML.slice(HTML.indexOf('/*CALM'), HTML.indexOf('/*CALM-END*/')).replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(/pauseAnimations\(\)/.test(c) && /unpauseAnimations\(\)/.test(c) && /document\.hidden/.test(c) && c.includes('IDLE=60000'));
   assert.ok(/width<130/.test(c), 'list-size pictures stay still');
   assert.ok(!/localStorage|sessionStorage|\bput\(|\bsv\(|dbw\(|delete /.test(c));
+  assert.ok(c.includes("const own=document.documentElement.classList.contains('jvx'),still=(calm&&!own)||document.hidden;"), 'owner look: idle does not stop them; staff: as before');
   const f = new Function('document', 'addEventListener', 'setInterval', 'window', c.replace('window.__calm=', 'window.__calm=') + ';return window.__calm');
   const mk = (w, an) => { const s = { _p: false, getBoundingClientRect: () => ({ width: w, height: w }), querySelector: () => an, pauseAnimations() { this._p = true }, unpauseAnimations() { this._p = false }, animationsPaused() { return this._p } }; return s };
-  const big = mk(300, {}), tiny = mk(40, {}), plain = mk(300, null), doc = { hidden: false, querySelectorAll: () => [big, tiny, plain], addEventListener: () => {} };
+  const big = mk(300, {}), tiny = mk(40, {}), plain = mk(300, null), doc = { hidden: false, documentElement: { classList: { contains: () => false } }, querySelectorAll: () => [big, tiny, plain], addEventListener: () => {} };
   const api = f(doc, () => {}, () => 0, {}); api.sweep();
   assert.equal(big._p, false); assert.equal(tiny._p, true); assert.equal(plain._p, false);
   doc.hidden = true; api.sweep(); assert.equal(big._p, true, 'hidden window: stopped');

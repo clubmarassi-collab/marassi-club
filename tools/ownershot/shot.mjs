@@ -23,8 +23,19 @@ const BALL = () => { const b = document.getElementById('brainbtn'); if (!b || !b
   const hit = [...top.querySelectorAll('button,a,input,select,[data-act],[data-open],.jvr,.jvin')].filter(e => { if (b.contains(e) || e.closest('#brainbtn')) return false; const q = e.getBoundingClientRect(); if (!q.width || !q.height) return false; const cs = getComputedStyle(e); if (cs.visibility == 'hidden' || cs.pointerEvents == 'none') return false;
     const ix = Math.min(r.right, q.right) - Math.max(r.left, q.left), iy = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top); return ix > 6 && iy > 6 });
   return (hit.length ? 'COVERS ' + hit.slice(0, 3).map(e => (e.textContent || e.getAttribute('data-act') || e.tagName).trim().slice(0, 24)).join(' / ') : 'clear') + ' @' + Math.round(r.left) + ',' + Math.round(r.top) };
-const shots = [['dashboard', '#dashboard'], ['bookings', '#bookings'], ['calendar', '#calendar'], ['payments', '#payments'], ['reports', '#reports'], ['treasury', '#treasury'], ['market', '#market'], ['tasks', '#tasks']];
+const shots = [['dashboard', '#dashboard'], ['bookings', '#bookings'], ['calendar', '#calendar'], ['payments', '#payments'], ['reports', '#reports'], ['treasury', '#treasury'], ['market', '#market'], ['tasks', '#tasks'], ['clients', '#clients'], ['expenses', '#expenses'], ['suppliers', '#suppliers'], ['employees', '#employees'], ['inventory', '#inventory'], ['dayrep', '#dayrep']];
 mkdirSync(join(ROOT, 'tools/ownershot/out'), { recursive: true }); const O = n => join(ROOT, 'tools/ownershot/out', TAG + '-' + n + '.png');
+// HOME: the owner home in both ways (bare numbers on the ring / the core alone), first view, PC and iPhone.
+for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) for (const mode of ['nums', 'core']) {
+  const HD = JSON.parse(JSON.stringify(DATA)); HD.B[0].date = T; HD.B[1].date = T;
+  const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
+  await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
+  await ctx.addInitScript(([d, m]) => { try { sessionStorage.setItem('mchangn', '9'); localStorage.setItem('mcHome', m); localStorage.setItem('mcHello', new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10)) } catch (_) {} try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} if (!localStorage.getItem('mc2')) localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, [JSON.stringify(HD), mode]);
+  const p = await ctx.newPage(); await p.goto(URL0 + '#dashboard'); await p.waitForTimeout(7000); await p.screenshot({ path: O(dev + '-home-' + mode) });
+  console.log(dev, 'HOME', mode, await p.evaluate(() => { const c = document.querySelector('#view .jvcore'), r = c && c.getBoundingClientRect(); return JSON.stringify({ core: r ? [Math.round(r.width), Math.round(r.top), Math.round(r.bottom)] : null, view: [innerWidth, innerHeight], ring: document.querySelectorAll('#view .jvo').length, nums: [...document.querySelectorAll('#view .jvo b')].map(b => b.textContent) }) }).catch(e => e.message));
+  await ctx.close();
+}
+if (process.env.QUICK) { await br.chromium.close(); await br.webkit.close(); srv.close(); process.exit(0) }
 for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) {
   const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
   await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
@@ -103,27 +114,65 @@ for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, hei
     return JSON.stringify({ ownerLock: !!document.querySelector('[data-act=olock]'), staffName: (document.querySelector('.trybd,.own') || {}).textContent || (document.body.innerText.includes('موظفة الحجوزات') ? 'موظفة الحجوزات' : ''), jvx: document.documentElement.classList.contains('jvx'), sheet: !!(q('#jvsheet') && q('#jvsheet').media == 'all'), jvParts: document.querySelectorAll('.jvga,.jvh,.jvgs,#jvbg,.jvgl').length, brainBall: !!(q('#brainbtn') && q('#brainbtn').offsetParent), body: cs(document.body, 'backgroundColor'), card: [cs(c, 'backgroundImage').slice(0, 60), cs(c, 'borderTopColor')], th: [cs(th, 'color'), cs(th, 'fontFamily').slice(0, 30)] }) }).catch(e => 'eval ' + e.message.slice(0, 60)), 'errors:', errs.length, errs.slice(0, 3).join(' | '));
 }
 
+
+// HELLO: the owner's welcome panel (first open of the day), sample data with two weddings today. __jvHelloTest stands in for "data came from the server".
+for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) {
+  const HD = JSON.parse(JSON.stringify(DATA)); HD.B[0].date = T; HD.B[1].date = T; HD.B[1].per = 'd'; HD.B[2].date = add(T, 2);
+  const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
+  await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
+  await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9') } catch (_) {} window.__jvHelloTest = true; window.__jvHelloOn = true; try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} if (!localStorage.getItem('mc2')) localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(HD));
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e && e.message || e)));
+  await p.goto(URL0 + '#dashboard'); await p.waitForTimeout(9000);
+  const st = await p.evaluate(() => ({ shown: !!document.getElementById('jvhello'), words: window.__jvHello ? window.__jvHello.words(window.__jvHello.data()) : 'none', key: localStorage.getItem('mcHello'), skey: sessionStorage.getItem('mcHello'), ls: (() => { try { localStorage.setItem('zzt', '1'); const v = localStorage.getItem('zzt'); localStorage.removeItem('zzt'); return v + '/' + localStorage.length } catch (e) { return 'ERR ' + e.name } })() })).catch(e => ({ err: e.message }));
+  await p.screenshot({ path: O(dev + '-hello') });
+  await p.reload(); await p.waitForTimeout(8000); const again = await p.evaluate(() => !!document.getElementById('jvhello')).catch(() => 'eval');
+  console.log(dev, 'HELLO', JSON.stringify(st), 'after reload shown again:', again, 'errors:', errs.length, errs.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+
+
+// CONT: processor on the owner home with the motion running, live version (index-main.html) vs this branch. Unthrottled busy ms per second (1000 = one full core).
+if (existsSync(join(ROOT, 'index-main.html'))) for (const file of ['index-main.html', 'index.html']) {
+  const HD = JSON.parse(JSON.stringify(DATA)); HD.B[0].date = T; HD.B[1].date = T;
+  const ctx = await br.chromium.newContext({ viewport: { width: 1366, height: 768 }, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
+  await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
+  await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9'); localStorage.setItem('mcHello', new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10)) } catch (_) {} try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(HD));
+  const p = await ctx.newPage(), cdp = await ctx.newCDPSession(p); await cdp.send('Performance.enable');
+  const busy = async ms => { const m0 = (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name == 'TaskDuration').value; await p.waitForTimeout(ms); const m1 = (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name == 'TaskDuration').value; return Math.round((m1 - m0) * 1000 / (ms / 1000)) };
+  await p.goto(URL0 + file + '#dashboard'); await p.waitForTimeout(6000);
+  const mv = setInterval(() => p.mouse.move(300 + Math.random() * 400, 300 + Math.random() * 200).catch(() => {}), 700); const awake = await busy(10000); clearInterval(mv);
+  await p.evaluate(() => { window.__jvIdleMs = 1500 }); await p.waitForTimeout(4000);
+  const fps = await p.evaluate(() => new Promise(ok => { let n = 0; const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else ok(Math.round(n / 3)) }; const t0 = performance.now(); requestAnimationFrame(f) }));
+  const st = await p.evaluate(() => ({ sleep: !!(window.__jvSleep && window.__jvSleep()), calm: !!(window.__jvCalm && window.__jvCalm()), board: !!document.querySelector('#view .jvd') }));
+  const idle = []; for (let k = 0; k < 2; k++) idle.push(await busy(30000));
+  const ab = []; if (file == 'index.html') { const off = async (k, css, js) => { await p.evaluate(([css, js]) => { const st = document.createElement('style'); st.id = 'abx'; st.textContent = css; document.head.appendChild(st); if (js) (0, eval)(js) }, [css, js || '']); await p.waitForTimeout(800); ab.push(k + ' ' + await busy(8000)); await p.evaluate(() => { const st = document.getElementById('abx'); st && st.remove(); document.querySelectorAll('svg').forEach(s => s.unpauseAnimations && s.unpauseAnimations()) }) };
+    await off('no canvases', '#jvbg,.jvgl,.jvcv,canvas{display:none!important}'); await off('no sky', '#jvbg{display:none!important}'); await off('svg paused', '', "document.querySelectorAll('svg').forEach(s=>s.pauseAnimations&&s.pauseAnimations())"); await off('no CSS animations', '*,*::before,*::after{animation:none!important}'); await off('no board', '#view .jvd{display:none!important}') }
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 }); const slow = await busy(15000); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  console.log('CONT', file, 'awake', awake, '| nobody at the screen, 2 x 30 s', idle.join('/'), '| same at 6x slower CPU', slow, '| state', JSON.stringify(st), '| rAF per s', fps, '| one part off:', ab.join(' / '), file == 'index.html' ? '| LIMIT nobody-at-screen 450 ms/s on this runner (software drawing): ' + (Math.max(...idle) <= 450 ? 'PASS' : 'FAIL') : '');
+  if (file == 'index.html') await p.screenshot({ path: O('pc-dash-board') });
+  await ctx.close();
+}
 // STAFFCMP: the staff device on the live version (main's index.html) and on this branch must lay out the same: every visible element's place, size, font and colours.
 if (existsSync(join(ROOT, 'index-main.html'))) {
-  const SIG = () => [...document.querySelectorAll('body *')].filter(e => e.id != 'jvbg' && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return e.tagName + (e.id ? '#' + e.id : '') + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + ' ' + c.fontSize + ' ' + c.color + ' ' + c.backgroundColor + ' ' + c.display }).join('\n');
+  const SIG = () => [...document.querySelectorAll('body *')].filter(e => e.id != 'jvbg' && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return e.tagName + (e.id ? '#' + e.id : '') + (e.className && typeof e.className == 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + ' ' + c.fontSize + ' ' + c.color + ' ' + c.backgroundColor + ' ' + c.display + (e.childElementCount ? '' : ' «' + (e.textContent || '').trim().slice(0, 18) + '»') }).join('\n');
   for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) {
     const got = {};
-    for (const file of ['index-main.html', 'index.html']) {
+    for (const file0 of ['index-main.html', 'index-main.html?again', 'index.html']) { const file = file0;
       const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
       await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
       await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9') } catch (_) {} try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} const D = JSON.parse(d); window.__SNAP = { b: D.B, x: D.EXG, e: D.EMP, s: D.SUP, c: {} }; window.__SNAPT = 'sample';
         sessionStorage.setItem('mc2me', JSON.stringify({ n: 'موظفة الحجوزات', role: 'book' })); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(DATA));
       const p = await ctx.newPage();
       for (const h of ['#calendar', '#bookings', '#bookings+open']) {
-        await p.goto(URL0 + file + h.replace('+open', '')); await p.waitForTimeout(2500);
+        await p.goto(URL0 + file.split('?')[0] + h.replace('+open', '')); await p.waitForTimeout(2500);
         if (h.endsWith('+open')) { const o = await p.$('#view details.bfilt>summary'); if (o) { await o.click({ force: true }).catch(() => {}); await p.waitForTimeout(800) } }
-        got[file + h] = await p.evaluate(SIG).catch(e => 'eval ' + e.message);
+        let g1 = '', g2 = '-'; for (let k = 0; k < 8 && g1 !== g2; k++) { g1 = await p.evaluate(SIG).catch(e => 'eval ' + e.message); await p.waitForTimeout(600); g2 = await p.evaluate(SIG).catch(e => 'eval ' + e.message) } got[file + h] = g2; // settled: two reads 0.6 s apart agree
         if (file == 'index.html') await p.screenshot({ path: O(dev + '-staffcmp-' + h.replace(/[#+]/g, '')) });
       }
       await ctx.close();
     }
-    for (const h of ['#calendar', '#bookings', '#bookings+open']) { const a = got['index-main.html' + h].split('\n'), b = got['index.html' + h].split('\n'); const d = a.filter((x, i) => x !== b[i]);
-      console.log(dev, 'STAFFCMP', h, a.length == b.length && !d.length ? 'SAME (' + a.length + ' parts)' : 'DIFF ' + a.length + '/' + b.length + ' ' + d.slice(0, 4).join(' || ')) }
+    for (const h of ['#calendar', '#bookings', '#bookings+open']) { const cmp = (x, y) => { const a = got[x + h].split('\n'), b = got[y + h].split('\n'); const d = a.map((v, i) => v !== b[i] ? v + ' → ' + b[i] : null).filter(Boolean); return a.length == b.length && !d.length ? 'SAME (' + a.length + ' parts)' : 'DIFF ' + a.length + '/' + b.length + ' ' + d.slice(0, 3).join(' || ') };
+      console.log(dev, 'STAFFCMP', h, 'live vs this update:', cmp('index-main.html', 'index.html'), '| live vs live again (noise check):', cmp('index-main.html', 'index-main.html?again')) }
   }
 }
 await br.chromium.close(); await br.webkit.close(); srv.close();
