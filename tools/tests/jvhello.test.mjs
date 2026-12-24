@@ -56,3 +56,7 @@ test('JVGREET: the first open of the day lights the figures and speaks counts; n
   assert.ok(!/jvspk/.test(HTML), 'no speaker sign anywhere');
   const { H, store } = load({ owner: false }); assert.equal(H.greet(), false); assert.ok(!('mcHello' in store));
 });
+test('the first-touch rule lives in one place others can hook into (waiting / cancel)', () => {
+  assert.match(blk, /window\.__jvHello=\{[^}]*waiting:\(\)=>!!PEND,cancel:\(\)=>\{if\(PEND\)PEND\(\)\}\}/);
+  assert.match(blk, /clearTimeout\(tm\);PEND=null\}/); assert.match(blk, /const tm=setTimeout\(off,90000\);PEND=off;/);
+});
