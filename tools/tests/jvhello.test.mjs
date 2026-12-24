@@ -35,6 +35,7 @@ test('once a day per device: shown today means not due again until tomorrow', ()
   const y = load({ store: { mcHello: '2026-12-23' } }); assert.equal(y.H.due(), true);
   const z = load(); z.H.show(); assert.equal(z.sst.mcHello, '2026-12-24', 'this tab remembers it too');
 });
+test('the panel element id is unique (a style tag with the same id would block it)', () => { assert.equal((HTML.match(/id="jvhello"/g) || []).length, 0); assert.match(blk, /e\.id='jvhello'/) });
 test('staff never get it', () => { const { H, store } = load({ owner: false }); assert.equal(H.show(), false); assert.ok(!('mcHello' in store)) });
 test('reads only, no gold/dollar, waits for server data and the home screen, closes when the owner locks', () => {
   assert.ok(!/\b(put|sv|svStf|lg|fetch|waLink|db\.collection)\(/.test(blk), 'writes or sends nothing');
