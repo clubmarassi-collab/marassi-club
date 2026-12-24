@@ -1942,6 +1942,10 @@ html.jvx #view .jvo:focus-visible>span{outline:2px solid var(--k)}
  html.jvx #view .jvl-new{animation:jvlNew 2.2s ease-out}
 }
 @keyframes jvlNew{0%{background-color:rgba(91,231,255,.28)}100%{background-color:transparent}}
+/* JVGREET: first open of the day, figures light one after another */
+@media (prefers-reduced-motion:no-preference){html.jvx #view .jvg .jvlit{animation:jvLit 1.6s ease-out var(--gd,0s) both}}
+@keyframes jvLit{0%{filter:none}30%{filter:brightness(1.9) drop-shadow(0 0 14px rgba(91,231,255,.9))}100%{filter:none}}
+
 @keyframes jvdSw{to{transform:translateX(-360%)}}
 @keyframes jvdHit{0%{filter:none}25%{filter:brightness(1.75) saturate(1.3)}100%{filter:none}}
 @keyframes jvdIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -3702,10 +3706,24 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
  function due(){const T=today();let a=null,b=null;try{a=localStorage.getItem(KEY)}catch(_){}try{b=sessionStorage.getItem(KEY)}catch(_){}return a!==T&&b!==T}
  /* waits for: owner signed in, the home screen drawn, and data that came from the server (not only the saved copy). Tries for ~3 minutes, then gives up for this open. */
  function tick(){if(tries++>90)return;if(!due())return;const home=S&&S.route=='dashboard'&&document.querySelector('#view .jv,#view .kpis');const srv=!!window.__mcSrv||window.__jvHelloTest;
-  if(ok()&&home&&srv&&window.__brain&&!document.getElementById('modal')?.classList.contains('on')){setTimeout(()=>{if(due())show()},1200);return}setTimeout(tick,2000)}
- /* the welcome panel stays off in this update: its spoken, number-only version comes as its own update (24/12). Its data() feeds the home ring. */
- if(window.__jvHelloOn)setTimeout(tick,2500);
- window.__jvHello={data,words,show,close,due,KEY,MUTE}})();
+  if(ok()&&home&&srv&&window.__brain&&!document.getElementById('modal')?.classList.contains('on')){setTimeout(()=>{if(due())(window.__jvHelloPanel?show():greet())},1200);return}setTimeout(tick,2000)}
+ /* JVGREET (24/12, no written text): the first open of the day lights the home's figures one after another and the voice says the counts (words(): counts only).
+   Where speech needs a touch first (iPhone), nothing is shown: the voice starts on his first touch. The old panel stays off. */
+ let PEND=null;
+ function greet(){if(!ok())return false;const v=document.querySelector('#view .jv');if(!v)return false;const d=data();mark(d.T);
+  const L=[...v.querySelectorAll('.jvg .jvr,.jvg .jvin')];L.forEach((e,i)=>{e.style.setProperty('--gd',(i*.45)+'s');e.classList.remove('jvlit');void e.offsetWidth;e.classList.add('jvlit')});setTimeout(()=>L.forEach(e=>e.classList.remove('jvlit')),L.length*450+2600);
+  let mute=false;try{mute=localStorage.getItem(MUTE)=='1'}catch(_){}if(mute)return true;
+  if(navigator.userActivation&&navigator.userActivation.hasBeenActive){say(d);return true}
+  /* nothing shown (24/12 «شيل بس شكل الاسبيكر الي في النص ده»): where sound waits for a touch, the voice starts on his first touch anywhere and that touch still does its own job.
+     Skipped silently for the day after 90 s, if he locks, or if that touch opens the brain or a voice call. */
+  const t0=Date.now(),ev=['click','keydown'],brainTap=t=>!!(t&&t.closest&&t.closest('#brainbtn,#brain,[data-jv=ask],.jvcore,#nxcore')),
+   off=()=>{ev.forEach(k=>removeEventListener(k,go,true));clearTimeout(tm);PEND=null},
+   go=e=>{off();const W=window.__brain;if(Date.now()-t0>90000||!ok()||brainTap(e&&e.target)||document.getElementById('brain')||(W&&W.lv&&W.lv.LV&&W.lv.LV.on))return;say(data())};
+  ev.forEach(k=>addEventListener(k,go,{capture:true,passive:true}));const tm=setTimeout(off,90000);PEND=off;
+  return true}
+ setTimeout(tick,2500);
+ /* one place for the first-touch rule: another voice feature can ask whether the greeting is waiting for his touch, and cancel it for the day */
+ window.__jvHello={data,words,show,greet,close,due,KEY,MUTE,waiting:()=>!!PEND,cancel:()=>{if(PEND)PEND()}}})();
 /*JVHELLO-END*/
 /*JVDASH owner home, command board (24/12 «حسن مظهر الداشبورد… بياناته جامده و كل شي ديناميكي متحرك»). Same design as the welcome panel.
   Every figure comes from a function the system already has: today/owes/waits = the welcome panel's data (brain upcoming/dueSoon/overdue/pending + trfPend);

@@ -44,3 +44,19 @@ test('reads only, no gold/dollar, waits for server data and the home screen, clo
   assert.match(blk, /if\(!ok\(\)\)close\(\)/);
   assert.match(HTML, /ask:qa,say:lvSay/, 'speaks with the brain voice'); assert.match(blk, /await W\.say\(words\(d\)\)/);
 });
+
+test('JVGREET: the first open of the day lights the figures and speaks counts; no panel, no written text; once a day; never staff', () => {
+  assert.match(blk, /if\(due\(\)\)\(window\.__jvHelloPanel\?show\(\):greet\(\)\)/, 'greet, not the panel');
+  assert.match(blk, /\n setTimeout\(tick,2500\);/, 'on in this update');
+  const g = blk.slice(blk.indexOf('function greet()'), blk.indexOf(' setTimeout(tick,2500)'));
+  assert.match(g, /if\(!ok\(\)\)return false;const v=document\.querySelector\('#view \.jv'\);if\(!v\)return false;const d=data\(\);mark\(d\.T\);/);
+  assert.ok(!/jvspk|createElement/.test(g), 'nothing shown on screen');
+  assert.match(g, /ev=\['click','keydown'\]/); assert.match(g, /addEventListener\(k,go,\{capture:true,passive:true\}\)/, 'his touch still does its own job');
+  assert.match(g, /Date\.now\(\)-t0>90000\|\|!ok\(\)\|\|brainTap\(e&&e\.target\)\|\|document\.getElementById\('brain'\)/, 'skips after 90 s, on lock, or when the brain/voice opens first');
+  assert.ok(!/jvspk/.test(HTML), 'no speaker sign anywhere');
+  const { H, store } = load({ owner: false }); assert.equal(H.greet(), false); assert.ok(!('mcHello' in store));
+});
+test('the first-touch rule lives in one place others can hook into (waiting / cancel)', () => {
+  assert.match(blk, /window\.__jvHello=\{[^}]*waiting:\(\)=>!!PEND,cancel:\(\)=>\{if\(PEND\)PEND\(\)\}\}/);
+  assert.match(blk, /clearTimeout\(tm\);PEND=null\}/); assert.match(blk, /const tm=setTimeout\(off,90000\);PEND=off;/);
+});
