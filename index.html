@@ -3581,7 +3581,7 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
   Counts and rows come from the brain's own functions (upcoming, dueSoon, overdue, pending) and trfPend, so nothing can differ from the brain or the bell. Reads only: writes no record, sends nothing. Voice says counts only; names and amounts stay on the screen. Never for staff; gone when the owner locks. Nothing about gold or the dollar. */
 (()=>{const KEY='mcHello',MUTE='mcHelloMute';let tries=0;
  const ok=()=>{try{return !!(S&&S.owner&&S.authReady&&S.ready)}catch(_){return false}};
- const n2=(n,one,two,many)=>n==1?one:n==2?two:(n<=10?n+' '+many:n+' '+one);
+ const n2=(n,s,d,p)=>n==1?s+' واحد':n==2?d:n+' '+(n<=10?p:s),cnt=n=>n==1?'واحد':n==2?'اتنين':String(n);
  function data(){const W=window.__brain,T=today(),in7=addD(T,7);
   const wed=W.upcoming(0),due=W.dueSoon(),od=W.overdue(),seen=new Set(),owe=[];
   /* who owes: weddings this week with a balance first, then overdue instalments, then the rest of the next 30 days */
@@ -3590,10 +3590,9 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
   let pend=[],trf=[];try{pend=W.pending()}catch(_){}try{trf=trfPend()}catch(_){}
   return {T,wed,owe,soon,pend,trf}}
  function words(d){const h=new Date().getHours(),hi=h<12?'صباح الخير':h<18?'أهلاً بيك':'مساء الخير',p=[hi+'.'];
-  p.push(d.wed.length?'النهارده عندك '+n2(d.wed.length,'فرح واحد','فرحين','أفراح')+'.':'النهارده مفيش أفراح.');
-  if(d.owe.length)p.push('فيه '+n2(d.owe.length,'حجز واحد','حجزين','حجوزات')+' عليهم فلوس'+(d.soon?'، منهم '+n2(d.soon,'واحد','اتنين','')+' فرحه الأسبوع ده':'')+'.');else p.push('مفيش فلوس متأخرة.');
-  const w=d.pend.length+(d.trf.length?1:0);
-  if(d.pend.length||d.trf.length)p.push((d.pend.length?'ومستنيك '+n2(d.pend.length,'قرار واحد','قرارين','قرارات'):'')+(d.pend.length&&d.trf.length?'، و':d.trf.length?'و':'')+(d.trf.length?n2(d.trf.length,'تحويل واحد','تحويلين','تحويلات')+' تأكد إنه وصل':'')+'.');
+  p.push(d.wed.length?'النهارده عندك '+n2(d.wed.length,'فرح','فرحين','أفراح')+'.':'النهارده مفيش أفراح.');
+  if(d.owe.length)p.push('فيه '+n2(d.owe.length,'حجز','حجزين','حجوزات')+(d.owe.length==1?' عليه':' عليهم')+' فلوس'+(d.soon?(d.owe.length==1?'، وفرحه الأسبوع ده':'، منهم '+cnt(d.soon)+(d.soon==1?' فرحه':' فرحهم')+' الأسبوع ده'):'')+'.');else p.push('مفيش فلوس متأخرة.');
+    if(d.pend.length||d.trf.length)p.push('ومستني منك'+(d.pend.length?' '+n2(d.pend.length,'قرار','قرارين','قرارات'):'')+(d.pend.length&&d.trf.length?'، و':' ')+(d.trf.length?'تأكيد '+n2(d.trf.length,'تحويل','تحويلين','تحويلات'):'')+'.');
   return p.join(' ')}
  function row(b,right,act){return `<button type="button" class="jvh-r" ${act||('data-open="'+esc(b.id)+'"')}><span>${b.hall=='l'?'LM':'MC'} · ${couple(b)}<small>${esc(wdOf(b.date))} ${esc(b.date)} · ${esc(perN(b.per))}</small></span><b class="tnum">${right}</b></button>`}
  function html(d){const big=(n,l)=>`<div class="jvh-n tnum">${n}</div><div class="jvh-l">${l}</div>`;
@@ -3607,17 +3606,18 @@ window.__jvTog=a=>{if(!S.owner)return false;const n=jvOn();try{localStorage.setI
    <label class="jvh-mute"><input type="checkbox" data-jvh="mute"${(()=>{try{return localStorage.getItem(MUTE)=='1'?' checked':''}catch(_){return ''}})()}> ما تتكلمش تاني لما أفتح</label></div>`}
  function close(){const e=document.getElementById('jvhello');if(e)e.remove();try{const W=window.__brain;W&&W.V&&(W.V.stopSay=true);speechSynthesis.cancel()}catch(_){}}
  async function say(d){try{const W=window.__brain;if(W&&W.say){await W.say(words(d))}}catch(_){}}
- function show(force){if(!ok()||document.getElementById('jvhello'))return false;const d=data(),e=document.createElement('div');e.id='jvhello';e.innerHTML=html(d);document.body.appendChild(e);
+ function show(force){if(!ok()||document.getElementById('jvhello'))return false;const d=data();mark(d.T);const e=document.createElement('div');e.id='jvhello';e.innerHTML=html(d);document.body.appendChild(e);
   e.addEventListener('click',ev=>{const t=ev.target.closest('[data-jvh],[data-jvh-go],[data-jvh-to],[data-open]');if(!t)return;const k=t.dataset.jvh;
    if(k=='x'){close();return}if(k=='say'){say(data());return}if(k=='mute')return;
    if(t.dataset.jvhTo){close();location.hash=t.dataset.jvhTo;return}if(t.hasAttribute('data-jvh-go')){close();return}if(t.dataset.open)close()});
   e.addEventListener('change',ev=>{const t=ev.target.closest('[data-jvh=mute]');if(!t)return;try{t.checked?localStorage.setItem(MUTE,'1'):localStorage.removeItem(MUTE)}catch(_){}if(t.checked)try{speechSynthesis.cancel()}catch(_){}});
-  try{localStorage.setItem(KEY,d.T)}catch(_){}
   let mute=false;try{mute=localStorage.getItem(MUTE)=='1'}catch(_){}
   /* the desktop app may speak at once if the page already had a press; iPhones need his tap on «اسمع» */
   if(!mute&&!force&&navigator.userActivation&&navigator.userActivation.hasBeenActive)say(d);
   const lk=setInterval(()=>{if(!document.getElementById('jvhello')){clearInterval(lk);return}if(!ok())close()},1000);return true}
- function due(){try{return localStorage.getItem(KEY)!==today()}catch(_){return false}}
+ /* once a day: the device keeps the day; this tab keeps it too, so a refresh never shows it again even if the device's storage refuses */
+ function mark(T){try{localStorage.setItem(KEY,T)}catch(_){}try{sessionStorage.setItem(KEY,T)}catch(_){}}
+ function due(){const T=today();let a=null,b=null;try{a=localStorage.getItem(KEY)}catch(_){}try{b=sessionStorage.getItem(KEY)}catch(_){}return a!==T&&b!==T}
  /* waits for: owner signed in, the home screen drawn, and data that came from the server (not only the saved copy). Tries for ~3 minutes, then gives up for this open. */
  function tick(){if(tries++>90)return;if(!due())return;const home=S&&S.route=='dashboard'&&document.querySelector('#view .jv,#view .kpis');const srv=!!window.__mcSrv||window.__jvHelloTest;
   if(ok()&&home&&srv&&window.__brain&&!document.getElementById('modal')?.classList.contains('on')){setTimeout(()=>{if(due())show()},1200);return}setTimeout(tick,2000)}
