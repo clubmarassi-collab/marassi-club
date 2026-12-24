@@ -140,4 +140,5 @@ const ct = cashTotal(), c = R.cash; ok(near(c.total, ct), 'safes total ' + c.tot
 await br.close(); srv.close();
 console.log((bad.length ? 'FAIL' : 'OK') + ' money check: ' + n.checks + ' comparisons, ' + bad.length + ' different'); bad.slice(0, 60).forEach(x => console.log((D.real ? '' : '::error::') + x));
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### فحص الأرقام قبل النشر\n\n' + (bad.length ? '❌ ' + bad.length + ' رقم مختلف من ' + n.checks + '\n\n' + bad.slice(0, 30).map(x => '- ' + x).join('\n') : '✅ ' + n.checks + ' مقارنة، كلها مظبوطة') + '\n\n');
-process.exit(bad.length ? 1 : 0);
+if (bad.length || D.real) process.exit(bad.length ? 1 : 0);
+await import('./payhide.mjs'); // PAYHIDE1: what a hidden employee is paid never shows on a staff login (it ends the run itself, 1 = stops the update). Started here and not from build.yml, because any change to build.yml also rebuilds the Windows program
