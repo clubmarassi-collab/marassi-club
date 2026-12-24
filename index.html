@@ -2353,7 +2353,10 @@ const dayStaff=h=>EMP.filter(e=>e.t=='d'&&(!e.h||e.h==h));
 // يوميات الأفراح: الدفعات اللي مش مربوطة بفرح بتتوزع على الأفراح بالترتيب (أقدم فرح الأول، ومينفعش دفعة تغطي فرح بعد تاريخها). الموظف اللي مش تبع قاعة (زي المشتريات) يوميته مرة واحدة في اليوم.
 function empDayAlloc(e){const T=today(),due=(+e.r||0)*(+e.c||1),seen={},W=B.filter(b=>b.st!='ملغي'&&b.date<=T&&(!e.h||(b.hall||'m')==e.h)).sort((a,c)=>a.date<c.date?-1:a.date>c.date?1:String(a.no||'')<String(c.no||'')?-1:1).filter(b=>e.h?true:(seen[b.date]?false:(seen[b.date]=1))),m={};
  W.forEach(b=>m[b.id]=0);(e.l||[]).forEach(x=>{if(!x.bid||(x.k=='adv'&&(x.loan||e.t=='d')))return;let k=x.bid;if(!(k in m)&&!e.h){const bb=B.find(z=>z.id==k),w=bb&&W.find(z=>z.date==bb.date);if(w)k=w.id}if(k in m)m[k]+=+x.a||0});
- (e.l||[]).filter(x=>!x.bid&&(x.k||'day')=='day').sort((a,c)=>a.d<c.d?-1:a.d>c.d?1:0).forEach(x=>{let r=+x.a||0;for(const b of W){if(r<0.5||b.date>x.d)break;const g=Math.min(r,due-m[b.id]);if(g>0){m[b.id]+=g;r-=g}}});return m}
+ /*EMPDAY2 2026-12-24 (owner: Mohamed Shoury's Dec 23 pay is for Dec 23): a wage paid with no wedding chosen goes first to the wedding day on its own date, then what is left to the oldest day still owed (before, it always went to the oldest day).*/
+ const U=(e.l||[]).filter(x=>!x.bid&&(x.k||'day')=='day').sort((a,c)=>a.d<c.d?-1:a.d>c.d?1:0).map(x=>({x,r:+x.a||0}));
+ U.forEach(u=>{const w=W.find(b=>b.date==u.x.d);if(!w)return;const g=Math.min(u.r,due-m[w.id]);if(g>0){m[w.id]+=g;u.r-=g}});
+ U.forEach(u=>{let r=u.r;for(const b of W){if(r<0.5||b.date>u.x.d)break;const g=Math.min(r,due-m[b.id]);if(g>0){m[b.id]+=g;r-=g}}});return m}
 const empDayLeft=(e,b)=>{const M=empDayAlloc(e);if(!(b.id in M))return 0;return (+e.r||0)*(+e.c||1)-M[b.id]};
 function costRows(b){const n=needOf(b),r=[];
  const sN=k=>{const z=SUP.find(y=>hasIt(y,k));return z?' – '+z.n:''};
@@ -4331,13 +4334,16 @@ function oedRef(k,id,i){try{if(k=='exg')return EXG[i]?{L:'exg',o:EXG[i],t:'مص�
  if(k=='fix'){const x=FIX[+id],o=x&&(x.l||[])[i];return o?{L:'fix',o,x,t:'صرف '+x.n}:null}
  if(k=='loc'){const x=LOC.find(z=>z.id==id),o=x&&(x.pays||[])[i];return o?{L:'loc',o,x,t:'دفعة لوكيشن '+(x.gn||'')}:null}
  if(k=='pay'){const b=B.find(z=>z.id==id),o=b&&P(b)[i];return o?{L:'pay',o,b,t:'دفعة '+(b.no||'')+(o.no?' إيصال '+o.no:'')}:null}}catch(_){}return null}
-const OED_F=['d','a','mt','i','w','cat','h','fs','own','k','r','from','to'];
+const OED_F=['d','a','mt','i','w','cat','h','fs','own','k','r','from','to','bid'];
+/*EMPBID1 2026-12-24 (owner: Mohamed Shoury's 200 is for the Dec 23 wedding): the owner's ✏️ on a day-staff payment can say which wedding it was for. A payment with no wedding is spread on the oldest wedding still owed; choosing one moves only that allocation, never cash.*/
+function oedBidSel(R){const e=R.e,o=R.o;if(!e||(e.t!='d'&&!o.bid))return '';const d0=String(o.d||today()),L=B.filter(b=>b&&b.st!='ملغي'&&(b.id==o.bid||(Math.abs((new Date(b.date)-new Date(d0))/864e5)<=45&&(!e.h||(b.hall||'m')==e.h)))).sort((a,c)=>String(a.date).localeCompare(String(c.date)));
+ return `<label class="f">عن فرح<select class="in" name="bid"><option value="">من غير فرح (بتتحسب على أقدم فرح لسه عليه يومية)</option>${L.map(b=>`<option value="${esc(b.id)}" ${b.id==o.bid?'selected':''}>${esc(b.date)} – ${esc(b.no||'')} – ${esc(b.gn||'')}</option>`).join('')}</select></label>`}
 function oedModal(k,id,i){if(!S.owner){toast('للمالك بس',true);return}const R=oedRef(k,id,i);if(!R){toast('الحركة دي مش موجودة',true);return}const o=R.o,lc=typeof lastCls=='function'?lastCls():'';
  const src=(o.mt||'cash')=='cash'&&k=='exg'?`<label class="f">اتصرفت من<select class="in" name="src"><option value="">المحاسبة</option><option value="fs" ${o.fs?'selected':''}>خزنة المكتب</option><option value="own" ${o.own?'selected':''}>المالك من جيبه</option></select></label>`:'';
  const cats=[...new Set(CATS.concat(o.cat?[o.cat]:[]))];
  const extra=k=='exg'?`<label class="f">البند<select class="in" name="cat">${cats.map(c=>`<option ${c==o.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label class="f">الجهة<select class="in" name="h"><option value="">عام / المكتب</option><option value="m" ${o.h=='m'?'selected':''}>Marassi Club</option><option value="l" ${o.h=='l'?'selected':''}>Lamour</option></select></label>${src}`
   :k=='oth'?`<label class="f">البند<input class="in" name="cat" value="${esc(o.cat||'')}"></label><label class="f">من مين<input class="in" name="w" value="${esc(o.w||'')}"></label>`
-  :k=='emp'?`<label class="f">النوع<select class="in" name="k">${Object.keys(OED_KN).map(z=>`<option value="${z}" ${o.k==z?'selected':''}>${OED_KN[z]}</option>`).join('')}</select></label>`
+  :k=='emp'?`<label class="f">النوع<select class="in" name="k">${Object.keys(OED_KN).map(z=>`<option value="${z}" ${o.k==z?'selected':''}>${OED_KN[z]}</option>`).join('')}</select></label>${oedBidSel(R)}`
   :k=='elc'?`<label class="f">القراية<input class="in" type="number" step="any" name="r" value="${esc(o.r!=null?o.r:'')}"></label>`
   :k=='trf'?`<div class="fg2"><label class="f">من${mtSel('from',o.from)}</label><label class="f">إلى${mtSel('to',o.to)}</label></div>`
   :k=='pay'?`<p class="muted small" style="margin:0">العميل مش هيوصله رسالة من التعديل ده. المدفوع والباقي على الحجز بيتحسبوا تاني لوحدهم.</p>`:'';
@@ -4352,6 +4358,7 @@ async function oedSave(f){if(!S.owner)return false;const fd=new FormData(f),k=f.
  if(fd.has('i'))nw.i=String(fd.get('i')||'').trim();if(fd.has('w'))nw.w=String(fd.get('w')||'').trim();if(fd.has('cat'))nw.cat=String(fd.get('cat')||'').trim()||o.cat;if(fd.has('h'))nw.h=fd.get('h')||'';
  if(fd.has('r'))nw.r=+fd.get('r')||0;
  if(k=='exg'){delete nw.fs;delete nw.own;const sc=fd.get('src');if(nw.mt=='cash'&&sc=='fs')nw.fs=1;if(nw.mt=='cash'&&sc=='own')nw.own=1}
+ if(k=='emp'&&fd.has('bid')){const v=String(fd.get('bid')||'');if(v&&B.some(b=>b.id==v&&b.st!='ملغي'))nw.bid=v;else delete nw.bid}
  if(k=='emp'&&fd.has('k')){nw.k=OED_KN[fd.get('k')]?fd.get('k'):o.k;delete nw.loan;if(R.e.t=='d'&&nw.k=='adv')nw.loan=1}
  const ch=OED_F.filter(z=>JSON.stringify(old[z])!==JSON.stringify(nw[z]));if(!ch.length){closeModal();toast('مفيش حاجة اتغيرت');return true}
  nw.hx=(o.hx||[]).concat([{ts:new Date().toISOString(),u:meName(),old}]).slice(-10);
