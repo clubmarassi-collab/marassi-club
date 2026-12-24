@@ -1,0 +1,27 @@
+name: Money review screen pictures
+# Pictures of one owner screen with SAMPLE data (made-up names and money). Read-only, nothing deployed.
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['tools/moneyrev/**', '.github/workflows/moneyshot.yml']
+permissions:
+  contents: read
+concurrency:
+  group: moneyshot-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - working-directory: tools/moneyrev
+        run: |
+          npm install --no-audit --no-fund >/dev/null
+          timeout 300 npx playwright install --with-deps chromium webkit >/dev/null
+          node shot.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: money-shots, path: tools/moneyrev/out, retention-days: 3 }
