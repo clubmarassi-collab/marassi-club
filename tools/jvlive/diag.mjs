@@ -1,0 +1,5 @@
+// READ-ONLY: the brain voice's last steps per device (step names and technical notes only: no words, no amounts, no device id)
+import { initializeApp, applicationDefault } from 'firebase-admin/app'; import { getFirestore } from 'firebase-admin/firestore'; initializeApp({ credential: applicationDefault() });
+const since = Date.now() - 6 * 3600e3, Q = await getFirestore().collection('diag').get(); let n = 0;
+for (const d of Q.docs) { if (!/^bv_/.test(d.id)) continue; const x = d.data(); if (!(Date.parse(x.t) > since)) continue; n++; console.log('BV device', n, x.mode, /iPhone/.test(x.ua) ? 'iPhone ' + ((x.ua.match(/OS ([\d_]+)/) || [])[1] || '') : /Electron/.test(x.ua) ? 'PC program' : 'browser', 'v' + x.v, (x.L || []).map(e => new Date(Date.parse(e.t) + 72e5).toISOString().slice(11, 19) + ' ' + e.step + (/^(lv-(ready|mic|slow|noaudio|goaway|close|end|echo|start|tool|web|mic-err)|tap|miss|mic-err|mic-err2|mic-retry-ok|rec|no-audio|to-sr|sr-err)$/.test(e.step) ? ' ' + String(e.x).replace(/\d{4,}/g, '#').slice(0, 70) : '')).join(' ; ')) }
+console.log('BV total', n); process.exit(0);
