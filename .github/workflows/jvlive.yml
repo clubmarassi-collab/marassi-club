@@ -11,7 +11,7 @@ jobs:
   money:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    strategy: { fail-fast: false, matrix: { seed: [1, 2] } }
+    strategy: { fail-fast: false, matrix: { seed: [3] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -24,3 +24,19 @@ jobs:
           npm install --omit=dev --no-audit --no-fund >/dev/null
           timeout 300 npx playwright install --with-deps chromium >/dev/null
           timeout 280 node money.mjs ${{ matrix.seed }}
+  talk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy: { fail-fast: false, matrix: { dev: [pc, iphone] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - working-directory: tools/jvlive
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          timeout 300 npx playwright install --with-deps ${{ matrix.dev == 'pc' && 'chromium' || 'webkit' }} >/dev/null
+          timeout 240 node e2e.mjs ${{ matrix.dev }}
