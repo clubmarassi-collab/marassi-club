@@ -82,3 +82,9 @@ test('all records: the discount limit is given for each season with its dates', 
   for (const r of await ask({ discMax: 3000, seas: [{ f: '2027-03-09', t: '2028-01-27', dm: '' }, { f: '2028-06-01', t: '2028-08-31', dm: 0 }] })) assert.match(r, /3000 ج للأفراح اللي بره المواسم، و3000 ج للأفراح اللي تاريخها من [^،]*2027[^،]*2028، و0 ج للأفراح اللي تاريخها من [^\n]*2028/);
   for (const CFG of [{ discMax: 3000 }, { discMax: 3000, seas: [] }]) for (const r of await ask(CFG)) assert.match(r, /من غير موافقتك: 3000 ج لكل الأفراح/);
 });
+test('all records: a hall price inside a season is the season\'s own, else the normal one', async () => {
+  const src = ['const SEAS=', 'const seasOf=', 'const seasNew=', 'const hallP='].map(k => { const i = HTML.indexOf(k); return HTML.slice(i, HTML.indexOf('\n', i)) }).join('\n'), HALLS = { m: { n: 'Marassi Club', p: 25000 }, l: { n: 'Lamour', p: 15000 } }, f = CFG => new Function('CFG', 'HALLS', 'B', src + ';return {SEAS,hallP}')(CFG, HALLS, []);
+  const ask = async CFG => { const { br } = load(true, { ...KN, CFG, SEAS: f(CFG).SEAS, discMx: () => 0 }); return [await br.lv.tool('records', { kind: 'prices' }), await br.lv.tool('hall_data', { section: 'numbers' })] }, C = { discMax: 0, seas: [{ f: '2027-03-09', t: '2028-01-27', m: 30000, l: '', at: '2026-01-01' }] };
+  const h = f(C).hallP, b = x => ({ hall: x, date: '2027-05-01', cts: '2026-12-24' }); assert.deepEqual([h(b('m')), h(b('l'))], [30000, 15000]);
+  for (const r of await ask(C)) assert.match(r, /أسعار المواسم[^\n]*2027 لـ [^\n]*2028: Marassi Club 30000 ج، Lamour 15000 ج/); for (const r of await ask({ discMax: 0 })) assert.doesNotMatch(r, /أسعار المواسم/);
+});
