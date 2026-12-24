@@ -103,6 +103,21 @@ for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, hei
     return JSON.stringify({ ownerLock: !!document.querySelector('[data-act=olock]'), staffName: (document.querySelector('.trybd,.own') || {}).textContent || (document.body.innerText.includes('موظفة الحجوزات') ? 'موظفة الحجوزات' : ''), jvx: document.documentElement.classList.contains('jvx'), sheet: !!(q('#jvsheet') && q('#jvsheet').media == 'all'), jvParts: document.querySelectorAll('.jvga,.jvh,.jvgs,#jvbg,.jvgl').length, brainBall: !!(q('#brainbtn') && q('#brainbtn').offsetParent), body: cs(document.body, 'backgroundColor'), card: [cs(c, 'backgroundImage').slice(0, 60), cs(c, 'borderTopColor')], th: [cs(th, 'color'), cs(th, 'fontFamily').slice(0, 30)] }) }).catch(e => 'eval ' + e.message.slice(0, 60)), 'errors:', errs.length, errs.slice(0, 3).join(' | '));
 }
 
+
+// HELLO: the owner's welcome panel (first open of the day), sample data with two weddings today. __jvHelloTest stands in for "data came from the server".
+for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) {
+  const HD = JSON.parse(JSON.stringify(DATA)); HD.B[0].date = T; HD.B[1].date = T; HD.B[1].per = 'd'; HD.B[2].date = add(T, 2);
+  const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
+  await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
+  await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9') } catch (_) {} window.__jvHelloTest = true; try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} if (!localStorage.getItem('mc2')) localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(HD));
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e && e.message || e)));
+  await p.goto(URL0 + '#dashboard'); await p.waitForTimeout(9000);
+  const st = await p.evaluate(() => ({ shown: !!document.getElementById('jvhello'), words: window.__jvHello ? window.__jvHello.words(window.__jvHello.data()) : 'none', key: localStorage.getItem('mcHello') })).catch(e => ({ err: e.message }));
+  await p.screenshot({ path: O(dev + '-hello') });
+  await p.reload(); await p.waitForTimeout(8000); const again = await p.evaluate(() => !!document.getElementById('jvhello')).catch(() => 'eval');
+  console.log(dev, 'HELLO', JSON.stringify(st), 'after reload shown again:', again, 'errors:', errs.length, errs.slice(0, 2).join(' | '));
+  await ctx.close();
+}
 // STAFFCMP: the staff device on the live version (main's index.html) and on this branch must lay out the same: every visible element's place, size, font and colours.
 if (existsSync(join(ROOT, 'index-main.html'))) {
   const SIG = () => [...document.querySelectorAll('body *')].filter(e => e.id != 'jvbg' && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return e.tagName + (e.id ? '#' + e.id : '') + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + ' ' + c.fontSize + ' ' + c.color + ' ' + c.backgroundColor + ' ' + c.display }).join('\n');
