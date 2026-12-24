@@ -18,6 +18,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund >/dev/null 2>&1
           HOME=/root node shot.mjs
+          for f in *.png; do echo "IMG:$f:$(base64 -w0 $f)"; done
       - uses: actions/upload-artifact@v4
         with:
           name: shots
