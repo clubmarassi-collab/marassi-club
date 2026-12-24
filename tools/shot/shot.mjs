@@ -14,7 +14,7 @@ const srv = http.createServer((q, r) => { if (q.url == '/' || q.url.startsWith('
 await new Promise((r) => srv.once('listening', r)); const base = 'http://127.0.0.1:' + srv.address().port;
 const br = await chromium.launch(); const ctx = await br.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ar-EG' });
 await ctx.route('**/*', (rt) => (rt.request().url().startsWith(base) ? rt.continue() : rt.abort()));
-await ctx.addInitScript((d) => { try { localStorage.setItem('mc2', d) } catch (_) {} Object.defineProperty(window, 'claude', { get() { return undefined }, set(_) {}, configurable: false }); window.print = () => {}; window.open = () => null }, JSON.stringify(mc2));
+await ctx.addInitScript((d) => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('mc2', d); sessionStorage.setItem('seeded', '1') } } catch (_) {} document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#mcweak{display:none!important}'; document.head.appendChild(st) }); Object.defineProperty(window, 'claude', { get() { return undefined }, set(_) {}, configurable: false }); window.print = () => {}; window.open = () => null }, JSON.stringify(mc2));
 const pg = await ctx.newPage(); const ERR = []; pg.on('pageerror', (e) => ERR.push(String(e).slice(0, 200)));
 await pg.goto(base + '/index.html'); await pg.waitForFunction(() => typeof window.__mcT == 'function' && window.__mcT('S.ready') && document.querySelector('#view'), null, { timeout: 45000 }).catch(() => {}); await pg.waitForTimeout(3000);
 await pg.addStyleTag({ content: '#mcweak{display:none!important}' });
