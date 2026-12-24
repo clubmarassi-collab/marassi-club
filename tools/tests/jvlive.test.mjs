@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { HTML } from './lib.mjs';
 const a = HTML.indexOf('/*JVLIVE1'), b = HTML.indexOf('/* ---------- asking: the real AI first', a), L = HTML.slice(a, b), BR = HTML.slice(HTML.indexOf('/*BRAIN1'), HTML.indexOf('/*BRAIN1-END*/'));
 const bk = o => ({ id: 'b' + o.no, gn: 'أحمد سعيد الششتاوي', bn: 'منى علي', gp: '01012345678', hall: 'm', per: 'e', st: 'مؤكد', t: 30000, pays: [{ d: '2026-12-01', a: 10000 }], ...o });
-function load(owner = true) {
+function load(owner = true, over = {}) {
   const window = {}, store = {}, calls = [];
   const document = { addEventListener() {}, getElementById: () => null, querySelector: () => null, createElement: () => ({ style: {}, setAttribute() {}, remove() {}, classList: { toggle() {} } }), head: { appendChild() {} }, body: { appendChild() {} }, activeElement: null, documentElement: { style: {} } };
   const B = [bk({ no: 'MC-0018', date: '2026-12-24' }), bk({ no: 'LM-0007', hall: 'l', date: '2026-12-25', t: 17000, gn: 'كريم حسن', pays: [{ d: '2026-12-02', a: 17000 }] }), bk({ no: 'MC-0030', date: '2027-01-07', t: 28000 }), bk({ no: 'MC-0001', date: '2026-12-22', st: 'ملغي' })];
   const env = { S: { owner, logs: [] }, B, CFG: {}, EMP: [], SUP: [], EXG: [{ d: '2026-12-05', a: 7000, cat: 'صيانة' }], ATT: [], HALLS: { m: { n: 'Marassi Club', p: 25000 }, l: { n: 'Lamour', p: 15000 } }, total: b => b.t, paid: b => b.pays.reduce((x, p) => x + p.a, 0), today: () => '2026-12-24', addD: (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }, wdOf: () => 'الخميس', money: x => x + ' ج', ntM: x => (+x || 0).toLocaleString('en-US'), esc: String, pendOwn: () => false, toast() {}, go: r => calls.push('go ' + r), openBooking() {}, sv: async (...x) => calls.push('SAVE ' + x[0]), lg() {}, expModal: () => calls.push('expModal'), othModal() {}, payModal: id => calls.push('payModal ' + id), startWiz() {},
     auditSummary: ym => ({ mb: B.filter(b => b.date.startsWith(ym)), rv: 1000, dd: 0, sal: 0, gx: 0, el: 0, fx: 0, smf: 0, ck: 0, oi: 0, net: 0, byCat: {}, tIn: 0, tOut: 0 }), dc: () => 0, trzTotal: () => 80000, chBal: () => 50000, CH: ['cash'], PAYM: { cash: 'نقدي' }, sbT: () => 0, dueOf: () => '2026-12-04', insAll: () => [{ d: '2026-12-24', a: 500, who: 'أحمد سعيد الششتاوي', mt: 'cash' }], outsAll: () => [], auditIssues: () => [], perN: () => '', tHM: () => '', revRows: () => [], ADS: [], loanBal: () => 0, NAVALL: [['bookings', 'book', 'الحجوزات', 't'], ['sep']], DT: String,
-    navigator: { onLine: true, userAgent: 'x' }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v) } }, document, window, setInterval() {}, setTimeout() {} };
+    navigator: { onLine: true, userAgent: 'x' }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v) } }, document, window, setInterval() {}, setTimeout() {}, ...over };
   const k = Object.keys(env); new Function(...k, BR)(...k.map(x => env[x])); return { br: window.__brain, calls, store };
 }
 test('live call: owner only, and every way out closes the mic', () => {
@@ -40,4 +40,19 @@ test('live call: every amount is given with its Egyptian wording, and the wordin
   const { br } = load(), { word, nums, num } = br.lv; assert.equal(word(423500), 'ربعمية وتلاتة وعشرين ألف وخمسمية'); assert.equal(word(17350), 'سبعتاشر ألف وتلتمية وخمسين'); assert.equal(word(3000), 'تلات آلاف'); assert.equal(word(2100), 'ألفين ومية');
   for (let i = 0; i < 4000; i++) { const n = i < 1500 ? i + 1 : Math.floor(Math.random() * 3e6) + 1; assert.ok(nums(word(n)).includes(n), n + ' ' + word(n) + ' ' + nums(word(n))) }
   assert.equal(num('الخزنة 423,500 ج يوم 2026-12-24 حجز MC-0018 سنة 2026'), 'الخزنة 423,500 (ربعمية وتلاتة وعشرين ألف وخمسمية) ج يوم 2026-12-24 حجز MC-0018 سنة 2026'); assert.match(L, /function lcheck/);
+});
+/* 24/12: a monthly employee's advances were inside «اتصرف» and never named. Made-up names and amounts */
+const EMPS = [{ id: 'e1', n: 'سامية', t: 'm', r: 7000, l: [{ d: '2026-12-03', a: 500, k: 'adv', m: '2026-12' }, { d: '2026-12-15', a: 700, k: 'adv', m: '2026-12' }, { d: '2026-12-10', a: 1000, k: 'sal', m: '2026-12' }, { d: '2026-12-20', a: 300, k: 'bon', m: '2026-12' }, { d: '2026-11-18', a: 400, k: 'adv', m: '2026-11' }] },
+  { id: 'e2', n: 'رشيدة', t: 'm', r: 8000, l: [{ d: '2026-12-02', a: 600, k: 'adv', m: '2026-11' }] }, { id: 'e3', n: 'عامل البوابة', t: 'd', r: 200, c: 1, l: [{ d: '2026-12-01', a: 1000, k: 'adv', loan: 1, m: '2026-12' }, { d: '2026-12-22', a: 50, k: 'day', mt: 'loan', m: '2026-12' }] }];
+const loanBal = e => e.l.filter(x => x.k == 'adv' && (x.loan || e.t == 'd')).reduce((t, x) => t + x.a, 0) - e.l.filter(x => x.mt == 'loan').reduce((t, x) => t + x.a, 0);
+const SUPS = [{ id: 's1', n: 'مؤسسة النور للورد', l: [{ d: '2026-12-05', a: 2000, k: 'p' }] }], STF = { EMP: EMPS, SUP: SUPS, loanBal, ATT: [{ e: 'e1', d: '2026-12-24', in: '10:05' }], sbT: () => 0, supPay: () => 2000, supLoan: () => 0, supSoon: () => 0, supMon: (s, m) => ({ due: 0, buy: 0, pay: m == '2026-12' ? 2000 : 0 }) };
+test('staff advances: each one named with its date, count and month, by first name in any spelling', async () => {
+  const { br } = load(true, STF), t = n => br.lv.tool('person_account', { name: n });
+  for (const n of ['سامية', 'ساميه', 'أستاذة سامية', 'السامية']) { const r = await t(n); assert.match(r, /سامية/); assert.match(r, /سلف: 2 بمجموع 1200 ج \(اتخصمت من المرتب\): 15\/12[^،]* 700 ج، 0?3\/12[^،]* 500 ج/); assert.match(r, /إجمالي اللي اتصرف من حساب الشهر: 2500 ج\. الباقي: 4800 ج/); assert.match(r, /شهر نوفمبر: [^\n]*سلف: 1 بمجموع 400/); assert.match(r, /آخر سلفة: 15\/12/) }
+  const g = await t('رشيده'); assert.match(g, /مفيش سلف متسجلة على شهر ديسمبر/); assert.match(g, /آخر سلفة: 0?2\/12[^\n]* 600 ج على شهر نوفمبر/);
+  const w = await t('عامل البوابة'); assert.match(w, /سلفة باقية عليه[^\n]*950 ج/); assert.match(await t('النور'), /المورد: مؤسسة النور[\s\S]*آخر دفعة: [^\n]*2000 ج/); assert.match(await t('زكريا'), /مش لاقي[\s\S]*سامية/);
+});
+test('staff advances: the typed brain sees the same figures, and no old figure changed', async () => {
+  const { br } = load(true, STF), s = await br.lv.tool('hall_data', { section: 'staff' }); assert.match(s, /سامية \| شهري \| 7300 \| 1200 \| 2 \| 1300 \| 2500 \| 4800 \| -/); assert.match(s, /عامل البوابة \| يومية \| [^\n]*\| 950/); assert.match(s, /سلفة 600 ج \(محسوبة على شهر نوفمبر\)/);
+  const q = br.answer('سامية واخدة سلف كام'); assert.match(q.say, /سلف ديسمبر 1200 ج/); assert.match(br.answer('رشيدة واخدة سلف كام').say, /مفيش سلف متسجلة على شهر ديسمبر، وآخر سلفة/); assert.match(br.lv.sys(), /ما تقولش «مفيش» وتسكت/);
 });
