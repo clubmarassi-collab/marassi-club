@@ -25,6 +25,17 @@ const BALL = () => { const b = document.getElementById('brainbtn'); if (!b || !b
   return (hit.length ? 'COVERS ' + hit.slice(0, 3).map(e => (e.textContent || e.getAttribute('data-act') || e.tagName).trim().slice(0, 24)).join(' / ') : 'clear') + ' @' + Math.round(r.left) + ',' + Math.round(r.top) };
 const shots = [['dashboard', '#dashboard'], ['bookings', '#bookings'], ['calendar', '#calendar'], ['payments', '#payments'], ['reports', '#reports'], ['treasury', '#treasury'], ['market', '#market'], ['tasks', '#tasks'], ['clients', '#clients'], ['expenses', '#expenses'], ['suppliers', '#suppliers'], ['employees', '#employees'], ['inventory', '#inventory'], ['dayrep', '#dayrep']];
 mkdirSync(join(ROOT, 'tools/ownershot/out'), { recursive: true }); const O = n => join(ROOT, 'tools/ownershot/out', TAG + '-' + n + '.png');
+// HOME: the owner home in both ways (bare numbers on the ring / the core alone), first view, PC and iPhone.
+for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) for (const mode of ['nums', 'core']) {
+  const HD = JSON.parse(JSON.stringify(DATA)); HD.B[0].date = T; HD.B[1].date = T;
+  const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
+  await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
+  await ctx.addInitScript(([d, m]) => { try { sessionStorage.setItem('mchangn', '9'); localStorage.setItem('mcHome', m); localStorage.setItem('mcHello', new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10)) } catch (_) {} try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} if (!localStorage.getItem('mc2')) localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, [JSON.stringify(HD), mode]);
+  const p = await ctx.newPage(); await p.goto(URL0 + '#dashboard'); await p.waitForTimeout(7000); await p.screenshot({ path: O(dev + '-home-' + mode) });
+  console.log(dev, 'HOME', mode, await p.evaluate(() => { const c = document.querySelector('#view .jvcore'), r = c && c.getBoundingClientRect(); return JSON.stringify({ core: r ? [Math.round(r.width), Math.round(r.top), Math.round(r.bottom)] : null, view: [innerWidth, innerHeight], ring: document.querySelectorAll('#view .jvo').length, nums: [...document.querySelectorAll('#view .jvo b')].map(b => b.textContent) }) }).catch(e => e.message));
+  await ctx.close();
+}
+if (process.env.QUICK) { await br.chromium.close(); await br.webkit.close(); srv.close(); process.exit(0) }
 for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }], ['iphone', 'webkit', devices['iPhone 13']]]) {
   const ctx = await br[eng].newContext({ ...opt, locale: 'ar-EG', timezoneId: 'Africa/Cairo', serviceWorkers: 'block' });
   await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith(URL0) || /fonts\.(googleapis|gstatic)\.com/.test(u)) ? r.continue() : r.abort() });
@@ -118,6 +129,7 @@ for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, hei
   console.log(dev, 'HELLO', JSON.stringify(st), 'after reload shown again:', again, 'errors:', errs.length, errs.slice(0, 2).join(' | '));
   await ctx.close();
 }
+
 
 // CONT: processor on the owner home with the motion running, live version (index-main.html) vs this branch. Unthrottled busy ms per second (1000 = one full core).
 if (existsSync(join(ROOT, 'index-main.html'))) for (const file of ['index-main.html', 'index.html']) {

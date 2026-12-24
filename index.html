@@ -1875,6 +1875,29 @@ html.jvx #view .toolbar.tsearch{margin-inline-end:128px!important;margin-bottom:
 html.jvx #view details.bfilt>summary{display:flex!important;align-items:center;width:118px!important;height:var(--ux1h,46px);margin-block:calc(-10px - var(--ux1h,46px)) 10px!important;margin-inline:auto 0!important;padding:0 6px!important;font-size:13px!important;white-space:nowrap}
 }
 </style>
+<style id="jvbig">/* JVBIG owner home: the big core first, no words (screen only, owner home only) */
+@media screen{
+html.jvx #view .jv.jvbig .jvh>:not(.jvg){display:none!important}
+html.jvx #view .jv.jvbig .jvg>:is(.jvr,.jvin){display:none!important}
+html.jvx #view .jv.jvbig .jvh{margin:0 0 18px!important;padding:0!important}
+html.jvx #view .jv.jvbig .jvg{display:flex!important;align-items:center;justify-content:center;position:relative;min-height:calc(100svh - 110px);margin:0!important;--cs:min(96%,calc(100svh - 120px))}
+html.jvx #view .jv.jvbig .jvcore{width:var(--cs)!important;max-width:none!important;margin:0!important;flex:none}
+html.jvx #view .jv.jvbig .jvring{position:absolute;inset:0;margin:auto;width:var(--cs);height:auto;aspect-ratio:1;container-type:size;pointer-events:none;z-index:3}
+html.jvx #view .jv.jvm-core .jvring{display:none!important}
+html.jvx #view .jvo{position:absolute;left:50%;top:50%;width:0;height:0;padding:0;border:0;background:none;pointer-events:none;transform:rotate(var(--a)) translateY(-45cqw) rotate(calc(-1*var(--a)))}
+html.jvx #view .jvo>span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;min-height:64px;justify-content:center;padding:6px 10px;color:var(--k);--k:#5BE7FF;background:radial-gradient(closest-side,rgba(2,10,20,.75),rgba(2,10,20,0));border-radius:50%}
+html.jvx #view .jvo.a>span{--k:#FFB547}html.jvx #view .jvo.g>span{--k:#7CF0B0}html.jvx #view .jvo.r>span{--k:#FF6B6B}
+html.jvx #view .jvo svg.i{width:22px;height:22px;stroke:var(--k);filter:drop-shadow(0 0 6px var(--k))}
+html.jvx #view .jvo b{font:700 26px/1 'IBM Plex Sans Arabic',system-ui,sans-serif!important;color:var(--k)!important;-webkit-text-fill-color:var(--k)!important;text-shadow:0 0 12px var(--k),0 0 2px #000!important}
+html.jvx #view .jvo:focus-visible>span{outline:2px solid var(--k)}
+@media (max-width:760px){html.jvx #view .jv.jvbig .jvg{min-height:calc(100svh - 190px);--cs:min(100%,calc(100svh - 200px))}html.jvx #view .jvo b{font-size:20px!important}html.jvx #view .jvo svg.i{width:18px;height:18px}html.jvx #view .jvo>span{min-width:52px;min-height:52px;padding:4px 6px}html.jvx #view .jvo{transform:rotate(var(--a)) translateY(-42cqw) rotate(calc(-1*var(--a)))}}
+@media (prefers-reduced-motion:no-preference){
+ html.jvx:not(.mlite) #view .jv.jvbig .jvring{animation:jvRot 140s linear infinite}
+ html.jvx:not(.mlite) #view .jv.jvbig .jvo>span{animation:jvRotB 140s linear infinite}
+}
+@keyframes jvRot{to{transform:rotate(360deg)}}@keyframes jvRotB{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(-360deg)}}
+}
+</style>
 <style id="jvdash">/* JVDASH owner home command board (screen only; only drawn on the owner home) */
 @media screen{
 #view .jvd{margin:6px 0 16px;display:flex;flex-direction:column;gap:12px}
@@ -3699,6 +3722,19 @@ function jvdAnim(){const RM=matchMedia('(prefers-reduced-motion: reduce)').match
 document.addEventListener('click',e=>{const to=e.target.closest&&e.target.closest('#view .jvd [data-jvd-to]');if(to){location.hash=to.dataset.jvdTo;return}if(e.target.closest&&e.target.closest('#view .jvd [data-open]'))return;const t=e.target.closest&&e.target.closest('#view .jvd-t[data-jvd-go]');if(t)location.hash=t.dataset.jvdGo});
 document.addEventListener('keydown',e=>{if(e.key!='Enter'&&e.key!=' ')return;const t=e.target.closest&&e.target.closest('#view .jvd-t[data-jvd-go]');if(t&&e.target===t){e.preventDefault();location.hash=t.dataset.jvdGo}});
 /*JVDASH-END*/
+/*JVBIG owner home (24/12 «انا عايز الكور تبقي كبير», «مش عايز كلام مكتوب… زي جارفيز»): the first view is the big moving core and nothing written.
+  Two ways, set by mcHome on this device: 'core' = the core alone; 'nums' = bare numbers with an icon orbiting on its ring (no words), each opening its screen on tap.
+  Numbers from the same functions as the brain and the bell (welcome data, chBal, months). The rest of the home stays below, one scroll down. Owner home only. */
+function jvMode(){try{return localStorage.getItem('mcHome')=='core'?'core':'nums'}catch(_){return 'nums'}}
+function jvRing(){try{const W=window.__brain,H=window.__jvHello;if(!W||!H)return '';const d=H.data();
+ let cash=0;try{cash=CH.reduce((a,c)=>a+Math.round(chBal(c)),0)}catch(_){}let net=0;try{const M=W.months()||[];net=M.length?M[M.length-1].net:0}catch(_){}
+ const k=n=>{n=Math.round(+n||0);const a=Math.abs(n);return a>=1e6?(n/1e6).toFixed(a>=1e7?0:1)+'M':a>=1e4?Math.round(n/1e3)+'K':n.toLocaleString('en-US')};
+ const it=[['cal','c',d.wed.length,'calendar','أفراح النهارده'],['coin','a',d.owe.length,'payments','حجوزات عليها فلوس'],['clock','g',d.pend.length+d.trf.length,'tasks','مستني قرارك'],['safe','c',k(cash),'treasury','الفلوس في الخزن'],['chart',net<0?'r':'g',k(net),'reports','صافي الشهر']];
+ const A=[-90,-18,54,126,198];
+ return `<div class="jvring" aria-label="ملخص">${it.map((x,i)=>`<button type="button" class="jvo ${x[1]}" style="--a:${A[i]}deg" data-jvd-go="${x[3]}" aria-label="${esc(x[4])}: ${esc(String(x[2]))}" title="${esc(x[4])}"><span>${I(x[0])}<b class="tnum" dir="ltr">${x[2]}</b></span></button>`).join('')}</div>`}catch(e){return ''}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#view .jvo[data-jvd-go]');if(t)location.hash=t.dataset.jvdGo});
+/*JVBIG-END*/
+
 /*JVLIVE owner screens move with the data (24/12 «كل شي ديناميكي متحرك»): when a screen redraws because something changed (a payment, a booking),
   each figure card that changed counts from its old value to the new one and lights up, and a new row that appears lights up where it lands.
   Owner look only (html.jvx); reads the screen only; nothing saved. */
@@ -3748,7 +3784,7 @@ function vDashboard(){const L=byH(B,S.dv),A=L.filter(act),td=today();
  const side=`<div class="card"><div class="sech"><h2 class="sec">تنبيهات</h2>${I('bell')}</div>${alerts||'<p class="muted small" style="margin:0">لا توجد تنبيهات حالياً.</p>'}<div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line2)"><div class="sech" style="margin-bottom:12px"><h2 class="sec" style="font-size:19px">حالة الحجوزات</h2></div><div class="bars">${Object.keys(cnt).map(s=>`<div class="bar"><div class="t"><span>${s}</span><b class="tnum">${cnt[s]}</b></div><div class="tr"><i style="width:${(cnt[s]/mx*100).toFixed(1)}%;background:${sc[s]}"></i></div></div>`).join('')}</div></div></div>`;
  const upc=`<div class="card"><div class="sech"><h2 class="sec">الأفراح القادمة</h2><a href="#bookings">عرض الكل</a></div>${ups.length?ups.map(evRow).join(''):empty('cal','لا توجد أفراح قادمة','لا يوجد شيء مجدول لهذا الاختيار.')}</div>`;
  const calc=`<div class="card"><div class="sech"><h2 class="sec">${esc(new Date().toLocaleDateString('ar-EG-u-nu-latn',{month:'long',year:'numeric'}))}</h2><a href="#calendar">فتح التقويم</a></div>${miniCal()}<div class="legend" style="margin-top:14px"><span><i style="background:var(--v-marassi);transform:rotate(45deg)"></i>Marassi Club</span><span><i style="background:var(--v-lamour);transform:rotate(45deg)"></i>Lamour</span></div></div>`;
- if(S.owner&&B.length)return `<div class="jv">${soNote()}${OFF()?head('مركز القيادة',''):''}${typeof jvDash=='function'?jvDash():''}${jvHero({T,Pd,out,pct,K,in30,mth:mth.length,pend:pend.length,next:ups[0]})}<div class="jvacts">${newBtn()}<button class="btn btn-s" data-act="rpday2">${I('print')}تقرير النهاردة</button><button type="button" class="btn btn-s" onclick="location.hash='scans'">${I('scan')}السكانر</button></div>${pcPill()}${liveFeed()}<div class="grid g-main" style="margin-bottom:20px">${chart}${side}</div>${A.length?luxMore():''}<div class="grid g-main">${upc}${calc}</div></div>`;
+ if(S.owner&&B.length)return `<div class="jv jvbig jvm-${typeof jvMode=='function'?jvMode():'nums'}">${soNote()}${OFF()?head('مركز القيادة',''):''}${jvHero({T,Pd,out,pct,K,in30,mth:mth.length,pend:pend.length,next:ups[0]}).replace('<div class="jvcore"></div>','<div class="jvcore"></div>'+(typeof jvRing=='function'?jvRing():''))}<div class="jvacts">${newBtn()}<button class="btn btn-s" data-act="rpday2">${I('print')}تقرير النهاردة</button><button type="button" class="btn btn-s" onclick="location.hash='scans'">${I('scan')}السكانر</button></div>${pcPill()}${liveFeed()}<div class="grid g-main" style="margin-bottom:20px">${chart}${side}</div>${A.length?luxMore():''}<div class="grid g-main">${upc}${calc}</div></div>`;
  return (S.owner?pcPill()+soNote():'')+head('نظرة عامة على القاعات','كل حجوزات Marassi Club و Lamour مباشرة من سجلاتك.',(S.owner?`<button class="btn btn-s" data-act="rpday2">${I('print')}تقرير النهاردة</button><button type="button" class="btn btn-s" onclick="location.hash='scans'">${I('scan')}السكانر</button>`:'')+newBtn())+(S.owner?liveFeed():'')+`<div class="cosmos"><canvas class="cosmos-cv" aria-hidden="true"></canvas><div class="cosmos-h"><span>✦</span> Marassi Club &amp; Lamour <span>✦</span></div><div class="plates">${plates(S.dv,'dv')}</div></div>`+(B.length?kp+`<div class="grid g-main" style="margin-bottom:20px">${chart}${side}</div>${S.owner&&A.length?luxMore():''}<div class="grid g-main">${upc}${calc}</div>`:`<div class="card">${empty('book','لا توجد حجوزات بعد','أنشئ أول حجز وستمتلئ هذه الصفحة بأرقام حقيقية.',newBtn())}</div>`)}
 function evRow(b){const d=new Date(b.date+'T12:00:00');return `<div class="ev" data-open="${esc(b.id)}" role="button" tabindex="0"><div class="dt"><b>${d.getDate()}</b><span>${MN[d.getMonth()]}</span></div><div class="th">${pic(b.hall||'m')}</div><div><div class="nm">${couple(b)}</div><div class="mt"><span>${perS(b)=='d'?I('sun'):I('moon')} ${perN(b.per)} · ${esc(times(b.date,b.per)[0])}${kkOn(b)?' · كتب كتاب':''}${b.pair?' · القاعتين':''}${isParty(b)?' · '+esc(b.evn||'حفلة'):''}${b.free?' · '+(+b.freeAmt?'رمزي':'مجاني'):''}</span><span class="tnum">${+b.guests||0} مدعو</span><span>${vD(b.hall)}</span></div></div>${pB(b)}</div>`}
 function monthCells(y,m){const f=new Date(y,m,1),off=(f.getDay()+1)%7,cells=[],n=Math.ceil((off+new Date(y,m+1,0).getDate())/7)*7;for(let i=0;i<n;i++){const d=new Date(y,m,1-off+i);cells.push({s:ds(d.getFullYear(),d.getMonth(),d.getDate()),d:d.getDate(),o:d.getMonth()!==m})}return cells}

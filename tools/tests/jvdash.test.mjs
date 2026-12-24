@@ -3,13 +3,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HTML } from './lib.mjs';
 const c = HTML.slice(HTML.indexOf('/*JVDASH '), HTML.indexOf('/*JVDASH-END*/'));
-test('drawn only in the owner branch of the home screen', () => {
-  const calls = HTML.match(/jvDash\(\)/g) || []; assert.equal(calls.length, 2, 'defined once, called once');
-  const i = HTML.indexOf("typeof jvDash=='function'?jvDash():''"), line = HTML.slice(HTML.lastIndexOf('\n', i), i);
-  assert.match(line, /if\(S\.owner&&B\.length\)return `<div class="jv">/);
+test('owner home: big core first, no words; bare numbers on its ring or the core alone (mcHome)', () => {
+  const i = HTML.indexOf("<div class=\"jv jvbig jvm-${typeof jvMode=='function'?jvMode():'nums'}\">"), line = HTML.slice(HTML.lastIndexOf('\n', i), i + 200);
+  assert.ok(i > 0); assert.match(line, /if\(S\.owner&&B\.length\)return/);
+  assert.match(HTML, /\.replace\('<div class="jvcore"><\/div>','<div class="jvcore"><\/div>'\+\(typeof jvRing=='function'\?jvRing\(\):''\)\)/);
+  const g = HTML.slice(HTML.indexOf('/*JVBIG '), HTML.indexOf('/*JVBIG-END*/')).replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const k of ['H.data()', 'chBal(c)', 'W.months()']) assert.ok(g.includes(k), k);
+  assert.ok(!/\b(put|sv|lg|fetch)\(/.test(g) && !/mkt|الدهب/.test(g));
+  const css = HTML.slice(HTML.indexOf('<style id="jvbig">'), HTML.indexOf('</style>', HTML.indexOf('<style id="jvbig">')));
+  assert.match(css, /html\.jvx #view \.jv\.jvbig \.jvh>:not\(\.jvg\)\{display:none!important\}/); assert.ok(!/#pr\b|@media print/.test(css));
 });
 test('figures come from the functions behind the brain, the welcome panel and the balances', () => {
-  for (const k of ['H.data()', 'chBal(c)', 'W.months()', 'W.upcoming(7)', 'W.freeDays(30)', 'remOf(b)']) assert.ok(c.includes(k), k);
+  for (const k of ['H.data()', 'chBal(c)', 'W.months()', 'W.upcoming(7)', 'W.freeDays(30)', 'remOf(b)']) assert.ok(c.includes(k), k); // the board itself is kept for later; the home now shows the ring
   assert.ok(!/mkt|الدهب|الدولار/.test(c), 'nothing about gold or the dollar');
   assert.ok(!/\b(put|sv|svStf|lg|fetch|waLink|db\.collection)\(/.test(c.replace(/\/\*[\s\S]*?\*\//g, '')), 'reads only');
 });

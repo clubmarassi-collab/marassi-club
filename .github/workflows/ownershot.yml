@@ -2,6 +2,8 @@ name: Owner screen pictures
 # Pictures of the owner's screens with SAMPLE data (made-up names and money) at PC and iPhone width. Read-only, nothing deployed.
 on:
   workflow_dispatch:
+    inputs:
+      quick: { description: 'home pictures only', required: false, default: '' }
   push:
     branches-ignore: [main]
     paths: ['index.html', 'tools/ownershot/**', '.github/workflows/ownershot.yml']
@@ -26,7 +28,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund >/dev/null
           timeout 300 npx playwright install --with-deps chromium webkit >/dev/null || timeout 300 npx playwright install --with-deps chromium webkit >/dev/null
-          node shot.mjs ${GITHUB_SHA::7}
+          QUICK='${{ inputs.quick }}' node shot.mjs ${GITHUB_SHA::7}
       - name: Publish sample pictures to branch owner-shots-out (sample data only)
         if: always()
         run: |
