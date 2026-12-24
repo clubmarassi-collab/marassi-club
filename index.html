@@ -3098,7 +3098,7 @@ function obxHeal(o){if(!o||!/timeout/.test(String(o.le||''))||(typeof navigator!
  obxRest().then(ok=>{if(!ok){OBXRH.rl=0;return}let f0=0;try{f0=+localStorage.getItem('mcfsfix')||0}catch(_){}
   try{localStorage.setItem('mcobxrl',String(Date.now()));if(f0<1)localStorage.setItem('mcfsfix','1');localStorage.setItem('mcobxheal',JSON.stringify({at:new Date().toISOString(),c:o.c,d:o.d,tr:o.tr,f0,n:OBX.length}))}catch(_){}
   try{diagPut('obxheal_'+String(typeof devKey=='function'?devKey():'x').replace(/[^a-zA-Z0-9]/g,'_'),{c:o.c,d:o.d,tr:o.tr,f0,n:OBX.length,age:Math.round((Date.now()-o.t)/1000)})}catch(_){}
-  const go=()=>{if(!OBX.length)return;if(!obxIdle())return setTimeout(go,5000);location.reload()};setTimeout(go,3000)})}
+  const go=()=>{if(!OBX.length)return;if(!obxIdle())return setTimeout(go,5000);(typeof appReload=='function'?appReload():location.reload())};/*CLEANRL1: every reopen the app makes by itself closes the database line first, like 🔄*/setTimeout(go,3000)})}
 
 /* 2026-12-18 (owner: «حركة مش راضية تتحفظ … timeout»): a save that times out twice on the normal channel goes by a second road:
    the database's plain web address (same account, same rules). It reads the server copy, merges only this device's change (obxMerge),
@@ -3130,7 +3130,7 @@ async function obxRestTry(o){if(!o||OBXR.busy||Date.now()<OBXR.next||(typeof nav
 /* after a save went by the second road, the normal channel may still hold an old copy of it; reopening the page quietly (only when nobody is working,
    at most once every 10 min, nothing waiting) drops that old copy so it can never land later on top of newer work. */
 function obxQuiet(){if(!OBXR.dirty)return;let last=0;try{last=+localStorage.getItem('mcobxrl')||0}catch(_){}if(Date.now()-last<10*60e3)return setTimeout(obxQuiet,60e3);
- if(OBX.some(o=>o&&o.c!='diag')||!obxIdle())return setTimeout(obxQuiet,15000);try{localStorage.setItem('mcobxrl',String(Date.now()));if((+localStorage.getItem('mcfsfix')||0)<2)localStorage.setItem('mcfsfix','2')}catch(_){}location.reload()}
+ if(OBX.some(o=>o&&o.c!='diag')||!obxIdle())return setTimeout(obxQuiet,15000);try{localStorage.setItem('mcobxrl',String(Date.now()));if((+localStorage.getItem('mcfsfix')||0)<2)localStorage.setItem('mcfsfix','2')}catch(_){}(typeof appReload=='function'?appReload():location.reload())}
 const OBX_NM={bookings:'حجز',costs:'حسابات',scans:'صورة',prn:'عدّاد الطباعة',audit:'سجل التعديلات',diag:'ملاحظة داخلية'};
 function obxName(o){try{if(o.c=='bookings'){const b=(typeof B!='undefined'&&B.find(x=>x.id==o.d))||{};return 'حجز '+(b.no||'')}return OBX_NM[o.c]||'بيانات'}catch(_){return 'بيانات'}}
 function dbw(c,d,v,del){const p0=OBX.find(o=>o.c==c&&o.d==d),bs=p0?p0.b:(SRV[c+'/'+d]!==undefined?JSON.parse(JSON.stringify(SRV[c+'/'+d])):null),w=!!(p0&&p0.w)||!!window.__mcNoAuth||(typeof navigator!='undefined'&&navigator.onLine===false);const i=OBX.findIndex((o,j)=>j>0&&o.c==c&&o.d==d);if(i>0)OBX.splice(i,1);OBX.push({c,d,v:del?null:JSON.parse(JSON.stringify(v)),del:!!del,t:Date.now(),t0:p0?(p0.t0||p0.t):Date.now(),b:bs,w});obxSave();
@@ -5434,7 +5434,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
 addEventListener('hashchange',()=>{closeModal(false);$('#pr').className='';route()});
 route();boot();
 
-document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=reload]');if(!a)return;e.preventDefault();try{if(typeof wizBusy=='function'&&wizBusy()&&!await ask('فيه حجز لسه بتكتبه','اللي كتبته هيفضل محفوظ كمسودة. تعمل تحديث؟','تحديث','btn-p'))return}catch(_){}location.reload()});
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=reload]');if(!a)return;e.preventDefault();try{if(typeof wizBusy=='function'&&wizBusy()&&!await ask('فيه حجز لسه بتكتبه','اللي كتبته هيفضل محفوظ كمسودة. تعمل تحديث؟','تحديث','btn-p'))return}catch(_){}(typeof appReload=='function'?appReload():location.reload())});
 /* ===== حركة فلوس: شاشة واحدة للوارد والمنصرف ===== */
 try{document.head.insertAdjacentHTML('beforeend','<style>@media (max-width:760px){#top .mhide{display:none}#top .trybd{display:none}#top [data-act=money]{padding-inline:12px;font-size:20px}}</style>')}catch(_){}
 try{document.head.insertAdjacentHTML('beforeend','<style>.dfoot .dmore{display:none}@media (max-width:760px){.dfoot{max-height:none}.dfoot:not(.open)>.btn:not(.btn-p):not([data-act=wamenu]):not(.dmore){display:none}.dfoot .dmore{display:inline-flex}.dfoot:not(.open){flex-wrap:nowrap}.dfoot:not(.open)>.btn{flex:1 1 0;justify-content:center;padding-inline:8px}}details.bfilt>summary{list-style:none;cursor:pointer}details.bfilt>summary::-webkit-details-marker{display:none}@media (min-width:761px){details.bfilt>summary{display:none}}</style>')}catch(_){}

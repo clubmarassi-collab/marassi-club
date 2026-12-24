@@ -147,3 +147,16 @@ test('owner edits cash handed to the accountant, a home-safe move and a transfer
   assert.equal(A.env.CUS[0].hx[0].old.a, 5000); assert.equal(A.env.TRF[0].hx[0].old.to, 'insta'); assert.ok(!('mt' in A.env.CUS[0]), 'no stray field');
   assert.equal(await A.oedSave(fform({ a: '1', d: '2026-12-23', from: 'cash', to: 'cash' }, 'trf', 't1')), false, 'same channel refused');
 });
+test('the app reopens by itself with a save still waiting (and once right after it reached the server): the save lands once, never lost', async () => {
+  await clear(); await db.doc('costs/exg').set({ j: '[]' });
+  const dead = { ...db, tx: () => Promise.reject({ code: 'unavailable' }), collection: (c) => { const r = db.collection(c); return { ...r, doc: (d) => { const x = r.doc(d); return { ...x, set: () => Promise.reject({ code: 'unavailable' }), get: () => Promise.reject({ code: 'unavailable' }) } } } } };
+  const A = device('A', true, dead); A.env.EXG.splice(0, Infinity); A.env.SRV['costs/exg'] = { j: '[]' };
+  A.env.EXG.push({ id: 'r1', d: '2026-12-24', cat: 'البيت', a: 300, mt: 'cash', no: 'V-R1', ts: 'tr1' });
+  await A.sv('exg', A.env.EXG);
+  const kept = JSON.parse(JSON.stringify(A.env.OBX)); assert.equal(kept.length, 1, 'kept on the device before the reopen');
+  // reopen #1: a new page starts from what was kept on the device
+  const B = device('B'); B.env.OBX.push(...JSON.parse(JSON.stringify(kept))); await B.pull('exg'); await settle(B);
+  // reopen #2 started from the same kept copy (the first page sent it but closed before it could clear it)
+  const C = device('C'); C.env.OBX.push(...JSON.parse(JSON.stringify(kept))); await C.pull('exg'); await settle(C);
+  const L = await serverList('exg'); assert.deepEqual(L.map((e) => e.id), ['r1']); assert.equal(L[0].a, 300);
+});
