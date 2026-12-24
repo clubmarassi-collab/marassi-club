@@ -28,7 +28,7 @@ jobs:
           from scipy.signal import resample_poly
           for f in glob.glob('*.raw'):
               a=np.fromfile(f,'<i2').astype(float)
-              if len(a): sf.write(f[:-4]+'.flac',np.clip(resample_poly(a,2,3),-32768,32767).astype('int16'),16000)
-          "; tar cf ../names.tar *.flac; ls -la ../names.tar
+              if len(a): sf.write(f[:-4]+'.ogg',np.clip(resample_poly(a,2,3),-32768,32767)/32768,16000,format='OGG',subtype='VORBIS')
+          "; tar cf ../names2.tar *.ogg; ls -la ../names2.tar
       - run: |
-          rm -f gha-creds-*.json; git config user.name ci; git config user.email ci@users.noreply.github.com; git add -f tools/jvlive/names.tar; git status --short | head; git commit -m "stock voice samples [skip ci]"; git push origin HEAD:claude/jarvis-live-test
+          rm -f gha-creds-*.json; git config user.name ci; git config user.email ci@users.noreply.github.com; git rm -q --cached tools/jvlive/names.tar || true; git add -f tools/jvlive/names2.tar; git status --short | head; git commit -m "stock voice samples [skip ci]"; git push origin HEAD:claude/jarvis-live-test
