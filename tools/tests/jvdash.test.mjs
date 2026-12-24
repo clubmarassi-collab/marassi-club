@@ -11,7 +11,7 @@ test('owner home: big core with its four lines and the percentage; bare numbers 
   for (const k of ['H.data()', 'chBal(c)', 'W.months()']) assert.ok(g.includes(k), k);
   assert.ok(!/\b(put|sv|lg|fetch)\(/.test(g) && !/mkt|الدهب/.test(g));
   const css = HTML.slice(HTML.indexOf('<style id="jvbig">'), HTML.indexOf('</style>', HTML.indexOf('<style id="jvbig">')));
-  assert.ok(!/\.jvr[^{]*\{display:none|\.jvin[^{]*\{display:none|:not\(\.jvg\)\{display:none/.test(css), 'the four lines, the percentage and the rows stay'); assert.ok(!/#pr\b|@media print/.test(css));
+  assert.ok(!/\.jvr(?![a-z])[^{]*\{display:none|\.jvin[^{]*\{display:none|:not\(\.jvg\)\{display:none/.test(css), 'the four lines, the percentage and the rows stay'); assert.ok(!/#pr\b|@media print/.test(css));
   assert.match(css, /@media \(max-width:760px\)\{html\.jvx #view \.jv\.jvbig \.jvring\{display:none!important\}/, 'no ring on the phone');
 });
 test('figures come from the functions behind the brain, the welcome panel and the balances', () => {
