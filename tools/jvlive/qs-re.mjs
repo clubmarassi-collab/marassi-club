@@ -1,2 +1,2 @@
-import { DATA, QS as Q0, SETUP, ALLOF } from "./qs-all.mjs"; export { DATA, SETUP, ALLOF };
-const W = /أقصى خصم|فاتورة المية|Who booked|شكراً|رصيد إنستاباي|مكافأة|للموردين كلهم|في المخزن كام|مجموع المرتبات|المحاسبة معاها|مجموع اللي اتدفع/; const L = Q0.filter(x => W.test(x[0])); export default 0; export { L as QS };
+import { DATA, SETUP, ALLOF } from './qs-all.mjs'; export { DATA, SETUP, ALLOF }; DATA.CFG = { discMax: 2000, seas: [{ f: '2027-03-09', t: '2028-01-27', m: 30000, l: 20000, dm: 5000, at: '2026-12-12T22:22:00Z' }] };
+export const QS = [['أقصى خصم للموظفين كام؟', [2000, 5000]], ['طيب لفرح في يونيو الجاي؟', 5000], ['سعر قاعة مراسي كام؟', 25000], ['ولو الفرح في يوليو الجاي؟', 30000], ['سعر لامور في أبريل 2027 كام؟', 20000], ['سعر لامور لفرح في فبراير 2027؟', 15000]];
