@@ -10,11 +10,15 @@ test('whole month: weddings held + coming, paid, left', () => {
   const rows = [w('a', '2026-12-02', 700, true), w('b', '2026-12-18', 700, true), w('b', '2026-12-18', 200, true), w('c', '2026-12-30', 700, false), w('d', '2027-01-02', 700, false)];
   const x = { l: [{ k: 'b', a: 2300, d: '2026-11-30' }, { k: 'p', a: 2300, d: '2026-12-05' }, { k: 'p', a: 1000, d: '2026-12-12' }, { k: 'p', ln: 1, a: 3000, d: '2026-12-13' }] };
   const v = mk(rows)(x, '2026-12');
-  assert.deepEqual(v, { bf: 2300, don: 1600, soon: 700, all: 2300, buy: 0, pay: 3300, now: 600, left: 1300, n: 3, ns: 1 });
+  assert.deepEqual(v, { bf: 2300, don: 1600, soon: 700, all: 2300, buy: 0, pay: 3300, old: 2300, now: 600, left: 1300, n: 3, ns: 1 });
   assert.equal(mk(rows)(x, '2027-01').bf, 1300); // next month starts from what December leaves
 });
 test('a supplier paid by use: purchases are not counted twice', () => {
   const v = mk([w('a', '2026-12-02', 500, true)])({ mode: 'use', l: [{ k: 'b', a: 900, d: '2026-11-02' }, { k: 'b', a: 900, d: '2026-12-02' }] }, '2026-12');
   assert.equal(v.left, 500); assert.equal(v.buy, 0);
+});
+test('payments that do not cover the old balance are not split', () => {
+  const v = mk([])({ l: [{ k: 'b', a: 5000, d: '2026-11-30' }, { k: 'p', a: 1000, d: '2026-12-05' }] }, '2026-12');
+  assert.equal(v.old, 0); assert.equal(v.left, 4000);
 });
 test('every supplier card shows the month box', () => assert.ok(HTML.includes('${supMonBox(x,mo)}')));
