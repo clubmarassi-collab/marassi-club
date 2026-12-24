@@ -56,3 +56,21 @@ test('staff advances: the typed brain sees the same figures, and no old figure c
   const { br } = load(true, STF), s = await br.lv.tool('hall_data', { section: 'staff' }); assert.match(s, /سامية \| شهري \| 7300 \| 1200 \| 2 \| 1300 \| 2500 \| 4800 \| -/); assert.match(s, /عامل البوابة \| يومية \| [^\n]*\| 950/); assert.match(s, /سلفة 600 ج \(محسوبة على شهر نوفمبر\)/);
   const q = br.answer('سامية واخدة سلف كام'); assert.match(q.say, /سلف ديسمبر 1200 ج/); assert.match(br.answer('رشيدة واخدة سلف كام').say, /مفيش سلف متسجلة على شهر ديسمبر، وآخر سلفة/); assert.match(br.lv.sys(), /ما تقولش «مفيش» وتسكت/);
 });
+/* JVKNOW1 (24/12/2026): every kind of record can be asked about; totals come from the screens' own lists. Made-up data */
+const KN = { ...STF, EXG: [{ d: '2026-12-04', a: 5200, cat: 'صيانة', i: 'تكييف', mt: 'cash' }, { d: '2026-12-14', a: 975, cat: 'صيانة', i: 'سباكة', mt: 'insta' }, { d: '2026-12-06', a: 780, cat: 'نظافة', i: 'عمال نضافة', mt: 'cash' }],
+  outsAll: () => [{ d: '2026-12-04', a: 5200, cat: 'صيانة', who: 'تكييف', mt: 'cash' }, { d: '2026-12-14', a: 975, cat: 'صيانة', who: 'سباكة', mt: 'insta' }, { d: '2026-12-06', a: 780, cat: 'نظافة', who: 'عمال نضافة', mt: 'cash' }], METERS: { m: 'عداد Marassi Club' }, ELC: [{ d: '2026-12-20', mtr: 'm', r: 640 }, { d: '2026-12-21', mtr: 'm', a: 1500 }],
+  TRF: [{ d: '2026-12-10', from: 'insta', to: 'cash', a: 4400 }], HOME: [{ d: '2026-12-11', k: 'in', a: 12000 }, { d: '2026-12-19', k: 'out', a: 3250 }], homeBal: () => 8750, CLS: [{ d: '2026-12-23', c: { cash: 41200 }, df: { cash: -50 } }], FIX: [{ n: 'إنترنت', a: 720, l: [{ d: '2026-12-03', a: 720, m: '2026-12' }] }], LOC: [{ no: 'PH-0001', gn: 'ميخائيل عبد الشهيد', date: '2026-12-27', f: '15:00', t: '17:00', a: 1200, pays: [{ a: 500 }] }], ADS: [{ n: 'شو فاير', p: 300, c: 0 }] };
+test('all records: money found by word, with the app adding it up', async () => {
+  const { br } = load(true, KN), t = (n, a) => br.lv.tool(n, a), r = await t('search_money', { text: 'الصيانة', from: '2026-12-01', to: '2026-12-31' }); assert.match(r, /إجمالي اللي اتصرف: 6175 ج في 2 حركة/); assert.match(r, /سباكة/); assert.doesNotMatch(r, /نضافة/);
+  assert.match(await t('search_money', { text: 'نضافه' }), /780 ج في 1 حركة/); assert.match(await t('search_money', { text: 'كراسي' }), /مفيش حركات بالشروط دي/); assert.match(await t('search_money', { direction: 'out', min: 1000 }), /5200 ج في 1 حركة/); assert.match(await t('search_money', { direction: 'in' }), /500 ج في 1 حركة/);
+});
+test('all records: every other list answers, and a photo client goes out by first name only', async () => {
+  const { br } = load(true, KN), t = (k, x) => br.lv.tool('records', { kind: k, ...x });
+  assert.match(await t('transfers'), /4400 ج من/); assert.match(await t('home_safe'), /دلوقتي: 8750 ج[\s\S]*دخلها: 12000 ج[\s\S]*3250 ج/); assert.match(await t('meters'), /حوالي 2140 ج/); assert.match(await t('day_close'), /41200 ج \(فرق -50 ج\)/); assert.match(await t('fixed_monthly', { text: 'انترنت' }), /720 ج في 1 مرة/); assert.match(await t('attendance', { text: 'سامية' }), /1 يوم/); assert.match(await t('prices', { text: 'شو فاير' }), /300 ج/);
+  const l = await t('locations'); assert.match(l, /ميخائيل[\s\S]*1200 ج دفع 500/); assert.doesNotMatch(l, /الشهيد/); assert.doesNotMatch(br.pvScrub('دفعة ميخائيل عبد الشهيد'), /الشهيد/); assert.match(await t('nothing'), /النوع ده مش معروف/);
+});
+test('all records: one booking in full, and questions about when and by whom it was booked', async () => {
+  const { br } = load(true, { ...KN, costRows: () => [['جاتوه', '', 100, 20]], revRows: () => [['الباقة', '', 1, 30000], ['شو فاير', '', 2, 300]] }), r = await br.lv.tool('booking_details', { number: 'MC-18' }); assert.match(r, /حجز MC-0018/); assert.match(r, /شو فاير ×2/); assert.match(r, /جاتوه 2000 ج/); assert.doesNotMatch(r, /0101234/);
+  assert.match(await br.lv.tool('booking_details', { number: 'MC-0555' }), /مش لاقي حجز/); assert.match(await br.lv.tool('find_bookings', { status: 'cancelled' }), /MC-0001/);
+});
+test('all records: the look-ups only read', () => { const k = BR.slice(BR.indexOf('/*JVKNOW1'), BR.indexOf('const KDAYS')); assert.ok(k.length > 5000); assert.doesNotMatch(k, /\bsv\(|\.(set|update|add|push|splice|delete)\(|\blg\(/) });
