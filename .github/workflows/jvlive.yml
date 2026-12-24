@@ -8,6 +8,19 @@ on:
 permissions:
   contents: read
 jobs:
+  voices:
+    if: contains(github.event.head_commit.message, '[voices]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - working-directory: tools/jvlive
+        run: npm install --omit=dev --no-audit --no-fund --ignore-scripts >/dev/null && node voices.mjs
   talk:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
