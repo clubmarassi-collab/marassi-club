@@ -16,6 +16,7 @@ ${pick(/^const bWhen=.*$/m)}
 ${pick(/^const PCNM=.*$/m).replace(/\{.*\}/, "{A:'الحجوزات',B:'المالك'}")}
 const DVMAP={};${line('function devNm(')}
 ${pick(/^const DT=t=>.*$/m)}
+${line('const clsWhy=')}
 ${pick(/^const drHM=.*$/m)}
 ${pick(/^const pKey=.*$/m)}
 const trfImgs=()=>[],DRAK={sup:'الموردين',emp:'الموظفين'},wfWhy=()=>'ماوصلتش',meName=()=>S.owner?'المالك':ME.n,logAll=()=>S.logs,AW_GO='2026-12-11T06:30:00.000Z',VSTART='2026-01-01',awJobs=()=>[],awIdem=()=>'x',dmy=d=>String(d||'').split('-').reverse().join('/');
@@ -86,8 +87,12 @@ test('«تمام» hides a line, and the line comes back when its amount changes
   a.B().find(b => b.id == 'b3').disc = 4000; assert.equal(a.mrOpen().length, n);
 });
 test('a closing whose computed number changed later, and the owner account used on an office PC', () => {
-  const D = sample(); D.CLS[0].h = [{ ts: D.CLS[1].ts, by: D.S1, why: 'المحسوب اتغيّر بعد الحفظ' }]; const R = rig({ CLS: D.CLS }).rows();
+  const D = sample(); D.CLS[1].h = [{ ts: D.CLS[1].ts, by: D.S1, why: 'المحسوب اتغيّر بعد الحفظ' }]; const R = rig({ CLS: D.CLS }).rows();
   assert.ok(of(R, 'box').some(r => /اتغير بعد ما اتقفل/.test(r.ti))); assert.ok(of(R, 'oth').some(r => /بحسابك من جهاز المكتب/.test(r.ti)));
+});
+test('a closing that went back to what was counted leaves the list; one still off says why, without a wrong name', () => {
+  const h = [{ ts: sample().CLS[1].ts, by: sample().S1, why: 'المحسوب اتغيّر لوحده بعد: 📲 رسالة', sys: { cash: [5, 0] } }], C = df => { const D = sample(); Object.assign(D.CLS[0], { v: 2, sys: { cash: D.CLS[0].c.cash - df }, df: { cash: df }, h }); return of(rig({ CLS: D.CLS }).rows(), 'box').filter(r => /اتغير بعد ما اتقفل/.test(r.ti)) };
+  assert.equal(C(0).length, 0); const L = C(-300); assert.equal(L.length, 1); assert.equal(L[0].by, '');
 });
 test('staff: the screen is locked, no clicks work, the camera hook gives nothing', async () => {
   const a = rig({ owner: false }); assert.equal(a.view(), 'LOCK'); await a.click('mrsw', { k: 'discAll' }); assert.equal(a.sent.length, 0); assert.deepEqual(a.hook.rows(), []);
