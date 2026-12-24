@@ -154,7 +154,7 @@ if (existsSync(join(ROOT, 'index-main.html'))) {
       for (const h of ['#calendar', '#bookings', '#bookings+open']) {
         await p.goto(URL0 + file + h.replace('+open', '')); await p.waitForTimeout(2500);
         if (h.endsWith('+open')) { const o = await p.$('#view details.bfilt>summary'); if (o) { await o.click({ force: true }).catch(() => {}); await p.waitForTimeout(800) } }
-        got[file + h] = await p.evaluate(SIG).catch(e => 'eval ' + e.message);
+        let g1 = '', g2 = '-'; for (let k = 0; k < 8 && g1 !== g2; k++) { g1 = await p.evaluate(SIG).catch(e => 'eval ' + e.message); await p.waitForTimeout(600); g2 = await p.evaluate(SIG).catch(e => 'eval ' + e.message) } got[file + h] = g2; // settled: two reads 0.6 s apart agree
         if (file == 'index.html') await p.screenshot({ path: O(dev + '-staffcmp-' + h.replace(/[#+]/g, '')) });
       }
       await ctx.close();
