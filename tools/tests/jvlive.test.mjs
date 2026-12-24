@@ -1,0 +1,38 @@
+// JVLIVE1 (24/12/2026): the owner's live voice call with the brain. Owner only, reads only, nothing private leaves, the mic always closes.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { HTML } from './lib.mjs';
+const a = HTML.indexOf('/*JVLIVE1'), b = HTML.indexOf('/* ---------- asking: the real AI first', a), L = HTML.slice(a, b), BR = HTML.slice(HTML.indexOf('/*BRAIN1'), HTML.indexOf('/*BRAIN1-END*/'));
+const bk = o => ({ id: 'b' + o.no, gn: 'أحمد سعيد الششتاوي', bn: 'منى علي', gp: '01012345678', hall: 'm', per: 'e', st: 'مؤكد', t: 30000, pays: [{ d: '2026-12-01', a: 10000 }], ...o });
+function load(owner = true) {
+  const window = {}, store = {}, calls = [];
+  const document = { addEventListener() {}, getElementById: () => null, querySelector: () => null, createElement: () => ({ style: {}, setAttribute() {}, remove() {}, classList: { toggle() {} } }), head: { appendChild() {} }, body: { appendChild() {} }, activeElement: null, documentElement: { style: {} } };
+  const B = [bk({ no: 'MC-0018', date: '2026-12-24' }), bk({ no: 'LM-0007', hall: 'l', date: '2026-12-25', t: 17000, gn: 'كريم حسن', pays: [{ d: '2026-12-02', a: 17000 }] }), bk({ no: 'MC-0030', date: '2027-01-07', t: 28000 }), bk({ no: 'MC-0001', date: '2026-12-22', st: 'ملغي' })];
+  const env = { S: { owner, logs: [] }, B, CFG: {}, EMP: [], SUP: [], EXG: [{ d: '2026-12-05', a: 7000, cat: 'صيانة' }], ATT: [], HALLS: { m: { n: 'Marassi Club', p: 25000 }, l: { n: 'Lamour', p: 15000 } }, total: b => b.t, paid: b => b.pays.reduce((x, p) => x + p.a, 0), today: () => '2026-12-24', addD: (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }, wdOf: () => 'الخميس', money: x => x + ' ج', ntM: x => (+x || 0).toLocaleString('en-US'), esc: String, pendOwn: () => false, toast() {}, go: r => calls.push('go ' + r), openBooking() {}, sv: async (...x) => calls.push('SAVE ' + x[0]), lg() {}, expModal: () => calls.push('expModal'), othModal() {}, payModal: id => calls.push('payModal ' + id), startWiz() {},
+    auditSummary: ym => ({ mb: B.filter(b => b.date.startsWith(ym)), rv: 1000, dd: 0, sal: 0, gx: 0, el: 0, fx: 0, smf: 0, ck: 0, oi: 0, net: 0, byCat: {}, tIn: 0, tOut: 0 }), dc: () => 0, trzTotal: () => 80000, chBal: () => 50000, CH: ['cash'], PAYM: { cash: 'نقدي' }, sbT: () => 0, dueOf: () => '2026-12-04', insAll: () => [{ d: '2026-12-24', a: 500, who: 'أحمد سعيد الششتاوي', mt: 'cash' }], outsAll: () => [], auditIssues: () => [], perN: () => '', tHM: () => '', revRows: () => [], ADS: [], loanBal: () => 0, NAVALL: [['bookings', 'book', 'الحجوزات', 't'], ['sep']], DT: String,
+    navigator: { onLine: true, userAgent: 'x' }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v) } }, document, window, setInterval() {}, setTimeout() {} };
+  const k = Object.keys(env); new Function(...k, BR)(...k.map(x => env[x])); return { br: window.__brain, calls, store };
+}
+test('live call: owner only, and every way out closes the mic', () => {
+  assert.ok(a > 0 && b > a); assert.match(L, /if\(!LV\.on\|\|!own\(\)\)\{if\(LV\.on\)lvEnd\(''\);return\}/); assert.match(L, /if\(!own\(\)\)return lvEnd\(''\)/); assert.match(L, /pagehide/); assert.match(L, /visibilitychange/); assert.match(L, /600e3\)lvEnd/);
+  assert.match(BR, /function stopVoice\(\)\{if\(LV\.say\)lsayEnd\(false\);if\(LV\.on\)lvEnd\(''\)/); assert.match(BR, /BR\.open=false;stopVoice\(\);paint\(\)\}\}\}\)/); assert.match(L, /getTracks\(\)\.forEach\(t=>\{t\.onended=null;t\.stop\(\)\}\)/);
+});
+test('live call: tools answer nothing when it is not the owner', async () => { const { br } = load(false); assert.equal(await br.lv.tool('hall_data', { section: 'numbers' }), 'غير مسموح') });
+test('live call: figures come from the system, with first names only', async () => {
+  const { br } = load(); const all = await br.lv.tool('find_bookings', { from: '2026-12-01', to: '2026-12-31' }); assert.match(all, /عدد الحجوزات: 2 \| مجموع قيمتها: 47,000 ج \| المدفوع: 27,000 ج \| الباقي: 20,000 ج/); assert.doesNotMatch(all, /الششتاوي|0101234|MC-0001/);
+  assert.match(await br.lv.tool('find_bookings', { name: 'أحمد الششتاوي', hall: 'marassi' }), /عدد الحجوزات: 2/); assert.match(await br.lv.tool('find_bookings', { number: 'MC-18' }), /عدد الحجوزات: 1[\s\S]*MC-0018/); assert.match(await br.lv.tool('hall_data', { section: 'numbers' }), /جدول الأرقام/); assert.match(await br.lv.tool('money_period', { from: '2026-12-24' }), /دخل: 500 ج/);
+});
+test('live call: everything sent to Google passes the privacy scrub', () => {
+  assert.match(L, /response:Object\.assign\(\{result:pvScrub\(String\(r\)\)/); assert.match(L, /function LSYS\(\)[\s\S]{0,400}return pvScrub\(/); assert.match(L, /lsay\(pvScrub\(q\)\)/); assert.match(L, /parts:\[\{text:pvScrub\(q\)\}\]/); assert.match(L, /LV\.say=pvScrub\(t\)/);
+});
+test('live call: opens windows filled in, never saves', async () => {
+  const { br, calls } = load(); const r = await br.lv.tool('open_form', { kind: 'expense', amount: 500, note: 'نور' }); assert.match(r, /لسه مفيش حاجة اتسجلت/); await br.lv.tool('open_form', { kind: 'payment', amount: 100, booking: 'MC-0018' }); assert.deepEqual(calls, ['expModal', 'payModal bMC-0018']);
+  assert.doesNotMatch(L, /\bsv\(|\bsave\(|sendWa|waSend|\.delete\(\)/); assert.equal((L.match(/\.set\(/g) || []).length, 1, 'only his voice/language choice beside the key');
+});
+test('live call: free line only, gold only when asked, no film voice', () => {
+  const { br } = load(); const s = br.lv.sys(), t = JSON.stringify(br.lv.tools()); assert.doesNotMatch(t, /googleSearch/); assert.match(s, /ما تفتحش كلام في الدهب والدولار/); assert.match(s, /تقلد صوت ممثل/); assert.match(L, /const LMOD='gemini-3\.8-live'/);
+});
+test('live call: language and voice choice is remembered', async () => { const { br, store } = load(); assert.deepEqual([br.lv.pref().v, br.lv.pref().l], ['Charon', 'auto']); await br.lv.tool('set_language', { language: 'en' }); assert.equal(br.lv.pref().l, 'en'); assert.match(store.mc2jv, /"l":"en"/); assert.match(br.lv.sys(), /Speak only in English/) });
+test('live call: spoken Egyptian numbers are matched to the system figures', () => {
+  const { br } = load(), n = br.lv.nums; assert.ok(n('أربعمية وتلاتة وعشرين ألف وخمسمية جنيه').includes(423500)); assert.ok(n('عليه عشرين ألف جنيه').includes(20000)); assert.ok(n('اتناشر ألف وربعمية وخمسين').includes(12450)); assert.ok(n('مليون ومتين ألف').includes(1200000)); assert.ok(n('You have 312,400 pounds').includes(312400)); assert.ok(n('ألفين وتلتمية').includes(2300));
+});
