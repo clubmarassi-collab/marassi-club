@@ -112,7 +112,7 @@ for (const [dev, eng, opt] of [['pc', 'chromium', { viewport: { width: 1440, hei
   await ctx.addInitScript(d => { try { sessionStorage.setItem('mchangn', '9') } catch (_) {} window.__jvHelloTest = true; try { Object.defineProperty(window, 'claude', { configurable: false, get: () => undefined, set: () => {} }) } catch (_) {} if (!localStorage.getItem('mc2')) localStorage.setItem('mc2', d); setInterval(() => { const w = document.getElementById('mcweak'); if (w) w.style.display = 'none' }, 100) }, JSON.stringify(HD));
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e && e.message || e)));
   await p.goto(URL0 + '#dashboard'); await p.waitForTimeout(9000);
-  const st = await p.evaluate(() => ({ shown: !!document.getElementById('jvhello'), words: window.__jvHello ? window.__jvHello.words(window.__jvHello.data()) : 'none', key: localStorage.getItem('mcHello') })).catch(e => ({ err: e.message }));
+  const st = await p.evaluate(() => ({ shown: !!document.getElementById('jvhello'), words: window.__jvHello ? window.__jvHello.words(window.__jvHello.data()) : 'none', key: localStorage.getItem('mcHello'), skey: sessionStorage.getItem('mcHello'), ls: (() => { try { localStorage.setItem('zzt', '1'); const v = localStorage.getItem('zzt'); localStorage.removeItem('zzt'); return v + '/' + localStorage.length } catch (e) { return 'ERR ' + e.name } })() })).catch(e => ({ err: e.message }));
   await p.screenshot({ path: O(dev + '-hello') });
   await p.reload(); await p.waitForTimeout(8000); const again = await p.evaluate(() => !!document.getElementById('jvhello')).catch(() => 'eval');
   console.log(dev, 'HELLO', JSON.stringify(st), 'after reload shown again:', again, 'errors:', errs.length, errs.slice(0, 2).join(' | '));
