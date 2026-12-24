@@ -2,7 +2,7 @@
 // Runs the exact blocks from index.html with stubs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { between } from './lib.mjs';
+import { between, line } from './lib.mjs';
 const late = between('/*LATESV1 ', '/*LATESV1-END*/');
 const big = between('function bigAlerts(', "let BIGK=''").replace(/let BIGK=''$/, '');
 const H = { m: { n: 'Marassi' }, l: { n: 'Lamour' } };
@@ -22,7 +22,7 @@ test('normal saves, deletes and internal lists stay quiet', () => {
   t.f({ c: 'log', d: 'x', t: old(), v: {} }); t.f({ c: 'costs', d: 'exg', t: old(), del: true }); assert.equal(t.logs.length, 0);
   t.f({ c: 'costs', d: 'exg', t: old(), v: {} }); assert.equal(t.logs.length, 1);
 });
-const mkBig = (o) => new Function('S', 'ME', 'CLS', 'B', 'HALLS', 'dmy', 'PAYM', 'mn', 'perN', big + '\nreturn bigAlerts;')(
+const mkBig = (o) => new Function('S', 'ME', 'CLS', 'B', 'HALLS', 'dmy', 'PAYM', 'mn', 'perN', line('const clsWhy=') + big + '\nreturn bigAlerts;')(
   { owner: o.owner }, { role: o.role || '' }, o.CLS || [], o.B || [], H, dmy, { cash: 'كاش' }, String, () => 'مسائي');
 const cls = (df, ts = '2026-12-23T10:00') => ({ v: 2, d: '2026-12-21', c: { cash: 100 }, df: { cash: df }, h: [{ ts, why: 'w', sys: { cash: [100, 100 - df] } }] });
 const S0 = '2026-12-22';
