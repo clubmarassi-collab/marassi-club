@@ -29,5 +29,5 @@ test('internet down: hotspot message that clears by itself', () => {
 test('a notification opens the client picture and the booking edit history', () => {
   assert.match(HTML, /NDET1\*\/try\{row\('الحالة'[\s\S]{0,300}row\('الباقي'/);
   const i = HTML.indexOf('function nDet('), f = HTML.slice(i, HTML.indexOf('\n', HTML.indexOf('\n', i) + 1));
-  assert.match(f, /data-audit="\$\{esc\(b\.id\)\}">سجل التعديلات \(القديم والجديد ومين وإمتى\)/);
+  assert.match(f, /data-audit="\$\{esc\(b\.id\)\}">سجل التعديلات \(القديم والجديد والمسؤول والوقت\)/);
 });

@@ -22,9 +22,9 @@ test('a save still waiting says so, even when a log line or another save went ou
   const r = rig(['costs/sup']);
   await r.dbw('costs', 'sup', { j: '[]' }); await r.dbw('costs', 'home', { j: '[]' }); r.lg('x');
   assert.equal(r.OBX.length, 1);
-  assert.match(r.svTxt('تم الحفظ', 'costs/sup'), /مستني يتبعت/);
+  assert.match(r.svTxt('تم الحفظ', 'costs/sup'), /في انتظار الإرسال/);
   assert.equal(r.svTxt('تم الحفظ', 'costs/home'), 'تم الحفظ');
-  assert.match(r.svTxt('تم الحفظ', 'costs/cus', 0 && 'costs/stf', 'costs/sup'), /مستني/);
+  assert.match(r.svTxt('تم الحفظ', 'costs/cus', 0 && 'costs/stf', 'costs/sup'), /في انتظار/);
   assert.equal(r.svTxt('تم الحفظ', 'costs/cus', 0 && 'costs/stf'), 'تم الحفظ');
 });
 test('every «تم الحفظ» and «تم التسجيل» names the document it wrote', () => {
