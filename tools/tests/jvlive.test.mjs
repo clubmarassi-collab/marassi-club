@@ -122,7 +122,7 @@ test('figures guard: off for now; when on, a name-call on an untouched device gi
 /* the real listening code with a made-up window, clock and room */
 function ears() {
   const src = E.slice(E.indexOf('const earMin='), E.indexOf('/* a voice has a pitch (75')) + E.slice(E.indexOf('function earTalk('), E.indexOf('function earChunk(')), w = {}, EAR = {}, S = {}, BR = {}, V = {}, log = [];
-  const f = new Function('window', 'document', 'navigator', 'Date', 'own', 'EAR', 'BR', 'V', 'S', 'vDiag', 'earVoiced', 'lvCan', 'lvStart', 'recStart', src + ';return {talk:earTalk,open:earOpen}')({ get screenX() { return w.sx }, screenY: 0 }, { get hidden() { return w.hidden }, hasFocus: () => w.focus }, { userAgent: 'MarassiClub/1 Electron/39', onLine: true }, { now: () => w.now }, () => w.own, EAR, BR, V, S, (a, b) => log.push(a + ' ' + b), () => w.voiced, () => true, () => {}, () => {});
+  const f = new Function('window', 'document', 'navigator', 'Date', 'own', 'EAR', 'BR', 'V', 'S', 'vDiag', 'earVoiced', 'lvCan', 'lvStart', 'recStart', 'ltalk', src + ';return {talk:earTalk,open:earOpen}')({ get screenX() { return w.sx }, screenY: 0 }, { get hidden() { return w.hidden }, hasFocus: () => w.focus }, { userAgent: 'MarassiClub/1 Electron/39', onLine: true }, { now: () => w.now }, () => w.own, EAR, BR, V, S, (a, b) => log.push(a + ' ' + b), () => w.voiced, () => true, () => {}, () => {}, () => {});
   const reset = () => { for (const o of [EAR, BR, V]) for (const k in o) delete o[k]; Object.assign(w, { now: 1e9, sx: 0, hidden: false, focus: true, own: true, voiced: true }); log.length = 0; f.open() };
   return { f, w, EAR, S, log, reset, talk: (rms, n = 12) => { for (let i = 0; i < n; i++) if (f.talk([], rms, .0001)) return true; return false } };
 }
@@ -163,7 +163,7 @@ test('the line never closes on a word he has just started, and hears him right a
   assert.match(L, /if\(LV\.auto&&LV\.ready&&\(now-LV\.quiet>2500\|\|now-LV\.last>45e3\)/); assert.match(E, /EAR\.mute=n\+\(LV\.src\.size\|\|BR\.speaking\|\|V\.ctx\|\|LV\.say\|\|n<\(LV\.et\|\|0\)\+1200\?900:1\)/);
 });
 test('staying silent is not counted as an answer, and it never greets', () => {
-  const { br } = load(), { LV } = br.lv, S = br.lv.said; const run = (...x) => { LV.it = null; x.forEach(t => S(t)); return LV.it }; assert.equal(run('...', ' ').ai, ''); const n = run('<no ', 'speech>{pause***'); assert.equal(n.ai, ''); assert.equal(run('<', 'no speech>').nos, 1); assert.equal(run('صرفنا', ' تلاتة').ai, 'صرفنا تلاتة');
+  const { br } = load(), { LV } = br.lv, S = br.lv.said; const run = (...x) => { LV.it = null; x.forEach(t => S(t)); return LV.it }; assert.equal(run('...', ' ').ai, ''); const n = run('<no ', 'speech>{pause***'); assert.equal(n.ai, ''); assert.equal(run('<', 'no speech>').nos, 1); for (const x of [['(صمت)'], ['(', 'صمت)'], ['[سكوت]'], ['I will remain silent.'], ['(silence)']]) assert.equal(run(...x).nos, 1, x.join('')); assert.equal(run('لا، مفيش').ai, 'لا، مفيش'); assert.equal(run('صرفنا', ' تلاتة').ai, 'صرفنا تلاتة');
   assert.match(L, /LV\.src\.size&&!\(LV\.it&&LV\.it\.nos\)\|\|LV\.tool/); assert.match(L, /ما ترحّبش وما تعرّفش نفسك أبدًا/);
 });
 test('a talk that ended wrongly never leaves it deaf', () => {
@@ -233,4 +233,12 @@ test('supplier: the summary and the money search say the same', async () => {
 test('employee: a November salary and advance handed over in December stay on November', async () => {
   const E1 = { id: 'x', n: 'سعاد', t: 'm', r: 5000, l: [{ d: '2026-12-03', a: 4600, k: 'sal', m: '2026-11' }, { d: '2026-12-02', a: 400, k: 'adv', m: '2026-11' }, { d: '2026-12-15', a: 500, k: 'adv', m: '2026-12' }] }, { br } = load(true, { ...STF, EMP: [E1] }), r = await br.lv.tool('person_account', { name: 'سعاد' });
   assert.match(r, /شهر ديسمبر \(الشهر الحالي\): [^\n]*سلف: 1 بمجموع 500 [^\n]*إجمالي اللي اتصرف من حساب الشهر: 500 ج[^\n]*الباقي: 4500 ج/); assert.match(r, /شهر نوفمبر: [^\n]*إجمالي اللي اتصرف من حساب الشهر: 5000 ج[^\n]*الباقي: 0 ج/); assert.match(r, /4600 ج \(محسوبة على شهر نوفمبر\)/);
+});
+test('long talk that is not for it gets no answer; his own questions, also a long one, do', () => {
+  let now = 1e9; const { br } = load(true, {}, BR.replace('function lbar(){', 'function lbar(){return;')), { LV, TK, talk, long, said } = br.lv;
+  const speak = (from, to) => { for (let t = from; t <= to; t += 40) talk(now + t) }, set = q => { Object.assign(TK, { s: 0, l: 0, g: 0 }); LV.auto = 2; LV.it = { q, ai: '' }; LV.hq = []; now += 1e6 };
+  set('صرفنا كام النهارده؟'); speak(0, 2000); assert.equal(long(), false); set('عايز أعرف صرفنا كام'); speak(0, 4000); speak(4700, 10000); assert.equal(long(), false, '10 s question');
+  set('فاتورة الكهرباء دي جاية غالية قوي ومحدش بيرد علينا'); speak(0, 12000); speak(12600, 25000); assert.equal(long(), true); said('حقك'); assert.equal(LV.it.nos, 1); assert.equal(LV.it.ai, '');
+  set('ومحدش بيرد علينا طيب صرفنا كام النهارده؟'); speak(0, 15000); speak(16200, 18000); assert.equal(long(), false, 'a pause, then a short question'); set('وبعدين سابني ومشي'); speak(0, 15000); speak(16200, 18000); assert.equal(long(), true, 'a pause, then not a question');
+  set('صرفنا كام النهارده؟'); speak(0, 20000); speak(23000, 25000); assert.equal(long(), false, 'quiet 3 s: a new talk'); set('كلام كتير'); speak(0, 20000); LV.auto = 0; assert.equal(long(), false, 'a call he opened with the button is not limited');
 });
