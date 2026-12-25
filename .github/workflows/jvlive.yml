@@ -8,10 +8,10 @@ permissions:
   contents: read
   actions: read
 jobs:
-  wake:
+  say:
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
-    strategy: { fail-fast: false, max-parallel: 3, matrix: { include: [{ v: Puck, m: w0b }, { v: Puck, m: w1b }, { v: Puck, m: w2b }, { v: Puck, m: wqb }, { v: Puck, m: pxb }, { v: Fenrir, m: cutb }, { v: Fenrir, m: anyb }] } }
+    timeout-minutes: 10
+    strategy: { fail-fast: false, max-parallel: 2, matrix: { include: [{ v: a, s: 1 }, { v: a, s: 2 }, { v: b, s: 1 }, { v: b, s: 2 }] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -19,11 +19,19 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - uses: actions/download-artifact@v4
-        with: { name: talk, path: tools/jvlive/w, run-id: 51736800154, github-token: '${{ github.token }}' }
       - working-directory: tools/jvlive
-        run: |
-          npm install --omit=dev --no-audit --no-fund >/dev/null
-          (sudo apt-get update && sudo apt-get install -y ffmpeg) >/dev/null 2>&1
-          timeout 240 npx playwright install --with-deps chromium >/dev/null
-          timeout 220 node wake.mjs ${{ matrix.v }} ${{ matrix.m }}
+        run: npm install --omit=dev --no-audit --no-fund >/dev/null && timeout 480 node amounts.mjs new ${{ matrix.v }} ${{ matrix.s }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'snd-${{ matrix.v }}${{ matrix.s }}', path: tools/jvlive/snd, retention-days: 1 }
+  hear:
+    needs: say
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { n: [a1, a2, b1, b2] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: 'snd-${{ matrix.n }}', path: tools/jvlive/snd }
+      - working-directory: tools/jvlive
+        run: python3 -m pip install -q faster-whisper && python3 hear.py
