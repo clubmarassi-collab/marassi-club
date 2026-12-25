@@ -9297,7 +9297,7 @@ const laud=u=>lsend({realtimeInput:{audio:{data:b64(new Uint8Array(u.buffer)),mi
 /* 25/12 (his phone as the mic, WO Mic): a mic with a constant hiss or hum kept the line thinking someone was talking, so it never answered or cut itself off.
    The room's own level is measured all the time (the quiet part of the last 4 s) and only a voice above it is sent. After 1.2 s without a voice nothing is sent at all: no sound leaves and the free limit isn't spent. */
 function lfloor(o,rms){const R=o.rr=o.rr||[];R.push(rms);if(R.length>100)R.shift();if(R.length>=12&&!(R.length<100?R.length%4:(o.rn=(o.rn||0)+1)%5))o.nf=Math.min(.03,[...R].sort((x,y)=>x-y)[Math.floor(R.length*.15)]);return o.nf==null?Math.min(.002,rms):o.nf}
-function lchunk(pcm,rms){if(!LV.on||!own()){if(LV.on)lvEnd('');return}const now=LV.ca=Date.now();LV.got++;const talk=LV.src.size>0||now<(LV.et||0),fl=LV.fl=talk?(LV.nf==null?.002:LV.nf):lfloor(LV,rms);
+function lchunk(pcm,rms){if(!LV.on||!own()){if(LV.on)lvEnd('');return}const now=LV.ca=Date.now();if(LV.auto==2&&!earOpen())return;LV.got++;const talk=LV.src.size>0||now<(LV.et||0),fl=LV.fl=talk?(LV.nf==null?.002:LV.nf):lfloor(LV,rms);
  let loud=rms>Math.max(.0015,fl*2);/* his phone mic is very quiet (floor 0.0002): the bar follows the mic, it isn't fixed */
  if(loud&&!talk)LV.pk=Math.max((LV.pk||0)*.997,rms);
  if(!talk&&!(LV.got%3))lvSet(Math.sqrt(Math.max(0,rms-fl))*4.2);
@@ -9368,7 +9368,7 @@ async function lvStart(tail,open){/* tail = opened by his name (JVEAR1): no gree
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>{if(LV.on)LV.wl=w;else w.release()}).catch(()=>{})}catch(_){}
  clearInterval(LV.tk);LV.tk=setInterval(()=>{if(!own())return lvEnd('');window.__lastAct=Date.now();/* the page doesn't refresh itself in the middle of a call */const now=Date.now();if(LV.src.size||LV.tool)LV.ans=LV.last=now;lwatch(now);if(!LV.on)return;
   /* opened by his name (25/12: «و مش لازم اقول اسمه كل مره»): he keeps asking without it. Closes after 20 quiet seconds; sooner if nothing was said to it; and early when only other people are talking */
-  if(LV.auto==2&&!earOpen())return lvEnd('');if(LV.auto&&LV.ready){const A=Math.max(LV.ans||0,LV.wk||0);if(now-LV.last>(LV.hd||LV.ans>=LV.wk?20000:LV.auto==2?6000:12000)||LV.last>A+3000&&now-A>40000||(LV.na||0)>=4)return lvEnd('')}if(!LV.src.size&&Date.now()-LV.quiet>600e3)lvEnd('قفلت المايك عشان عدّى 10 دقايق من غير كلام. دوسه تاني لما تحتاجني')},1000);lvState()}
+  if(LV.auto==2&&!earOpen()&&!(BR.open&&!document.hidden&&(LV.src.size||LV.tool)))return lvEnd('');/* he moved to another window: the answer finishes, the mic is already shut */if(LV.auto&&LV.ready){const A=Math.max(LV.ans||0,LV.wk||0);if(now-LV.last>(LV.hd||LV.ans>=LV.wk?20000:LV.auto==2?6000:12000)||LV.last>A+3000&&now-A>40000||(LV.na||0)>=4)return lvEnd('')}if(!LV.src.size&&Date.now()-LV.quiet>600e3)lvEnd('قفلت المايك عشان عدّى 10 دقايق من غير كلام. دوسه تاني لما تحتاجني')},1000);lvState()}
 function lvState(){if(!LV.on)return;core(LV.src.size?'talk':LV.tool?'think':LV.ready?'listen':'think');hint(LV.ready?'سامعك… اتكلم، ودوس المايك عشان تقفل':'بوصّل الخط…');lbar()}
 function lvEnd(msg,keep){const was=LV.on,byName=was?LV.auto:0;LV.on=false;LV.gen++;clearTimeout(LV.wt);clearInterval(LV.tk);try{LV.ws&&LV.ws.close()}catch(_){}LV.ws=null;LV.ready=false;LV.pre=[];LV.bye=0;LV.h='';lhush();if(LV.it&&!LV.it.fin)LV.it.cut=true;ldone();
  if(LV.mic){try{if(LV.mic.node.port)LV.mic.node.port.onmessage=null;else LV.mic.node.onaudioprocess=null;LV.mic.src.disconnect();LV.mic.node.disconnect();LV.mic.mute.disconnect()}catch(_){}LV.mic=null}
@@ -9407,7 +9407,9 @@ async function earLoad(){if(EAR.w)return EAR.w;const u=x=>'https://cdn.jsdelivr.
 /* 25/12 (owner: «من غير ما اقول اسمه», «هكون بكلم مين يعني و اساله اكيد هو»): while the brain's own screen is open in front of him, he just talks: no name, no button.
    A speech check on this device opens the line, with the last second kept so that the first word isn't lost. The line closes in silence and opens again when he talks.
    Screen closed, covered or minimised → back to waiting for the name, on this device only. */
-const earOpen=()=>own()&&BR.open&&!document.hidden&&!(EAR.nameOnly>Date.now());
+/* the desktop program keeps document.hidden false even when it is minimised or covered (backgroundThrottling:false), so there «in front of him» = its window is the one he is on (3 s grace for a passing notification) */
+const earSeen=()=>{if(document.hidden)return false;if(!/Electron|MarassiClub/.test(navigator.userAgent))return true;if(document.hasFocus())EAR.foc=Date.now();return Date.now()-(EAR.foc||0)<3000};
+const earOpen=()=>own()&&BR.open&&earSeen()&&!(EAR.nameOnly>Date.now());
 /* a voice has a pitch (75–400 Hz) that a hiss, a knock or paper doesn't */
 function earVoiced(p){let e=0;for(let i=0;i<400;i+=2)e+=p[i]*p[i];if(e<1e5)return false;let best=0;for(let l=40;l<=213;l+=2){let c=0,d=0;for(let i=0;i<400;i+=2){c+=p[i]*p[i+l];d+=p[i+l]*p[i+l]}const v=c/Math.sqrt(e*d+1);if(v>best)best=v}return best>.55}
 function earTalk(pcm,rms,fl){const R=EAR.ring=EAR.ring||[];R.push(pcm);if(R.length>32)R.shift();const H=EAR.vh=EAR.vh||[];H.push(rms>Math.max(.002,fl*2.5)&&earVoiced(pcm)?1:0);if(H.length>12)H.shift();
