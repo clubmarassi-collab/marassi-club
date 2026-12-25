@@ -148,12 +148,16 @@ test('any screen in front of him: he talks without the name; hidden, minimised o
   assert.match(L, /LV\.auto==2&&!earOpen\(\)&&!\(!document\.hidden&&\(LV\.src\.size\|\|LV\.tool\)\)\)return lvEnd\(''\)/); assert.match(L, /if\(LV\.auto==2&&!earOpen\(\)\)return;/); assert.match(E, /EAR\.emp2>=5/); assert.doesNotMatch(E, /BR\.open/, 'no special screen');
   const X = ears(); for (const route of ['dashboard', 'bookings', 'expenses', 'more']) { X.reset(); X.S.route = route; assert.equal(X.talk(.003), true, route) }
   X.reset(); X.w.focus = false; X.w.now += 20e3; assert.equal(X.talk(.003), true, '20 s in another program'); X.reset(); X.w.focus = false; X.w.now += 61e3; assert.equal(X.talk(.003), false); assert.ok(X.log.some(l => /^ear-skip focus/.test(l)));
-  X.reset(); X.w.sx = -32000; assert.equal(X.talk(.003), false, 'minimised'); X.reset(); X.w.hidden = true; assert.equal(X.talk(.003), false, 'hidden'); X.reset(); X.w.own = false; assert.equal(X.f.open(), false, 'locked');
+  X.reset(); X.w.sx = -32000; assert.equal(X.talk(.003), false, 'minimised'); X.reset(); X.w.hidden = true; assert.equal(X.talk(.003), false, 'hidden'); X.reset(); X.w.own = false; assert.equal(X.f.open(), false, 'locked'); assert.match(E, /return\}earSeen\(\);/, 'the last use is noted also when nobody talks'); assert.match(E, /addEventListener\('blur',\(\)=>\{EAR\.foc=Date\.now\(\)\}\)/);
 });
 test('his quiet phone mic opens it, also with half-second holes; hiss, knocks and typing do not', () => {
   const X = ears(); X.reset(); assert.equal(X.talk(.0014, 6), true, 'peak 0.017 voice level'); X.reset(); let ok = false; for (let i = 0; i < 40 && !ok; i++) ok = X.f.talk([], i % 16 < 6 ? .003 : .0001, .0001); assert.equal(ok, true, 'holes');
   X.reset(); X.w.voiced = false; assert.equal(X.talk(.05, 60), false, 'no pitch: hiss, fan, paper'); X.reset(); for (let i = 0; i < 60; i++) assert.equal(X.f.talk([], i % 20 ? .0001 : .2, .0001), false, 'knocks');
   X.reset(); X.EAR.kd = X.w.now - 500; assert.equal(X.talk(.003), false, 'typing'); X.w.now += 2500; assert.equal(X.talk(.003), true); X.reset(); assert.equal(X.talk(.0008, 40), false); assert.ok(X.log.some(l => /^ear-skip quiet/.test(l))); assert.equal(X.log.filter(l => /skip/.test(l)).length, 1, 'one word in 30 s at most');
+});
+test('a quiet mic: the whole sentence is brought up by the same amount, the first word too', () => {
+  const { br } = load(), { LV } = br.lv; LV.pk = .0045; const o = br.lv.amp(Int16Array.from([100, -100, 3000])); assert.ok(o[0] > 1400 && o[0] < 1700); assert.equal(o[1], -o[0]); assert.equal(o[2], 32767); LV.pk = .09; const p = Int16Array.from([5]); assert.equal(br.lv.amp(p), p, 'a normal mic is left alone');
+  assert.match(L, /if\(tail\)LV\.pre=tail\.map\(lamp\)/); assert.match(E, /LV\.pre\.push\(lamp\(pcm\)\)/); assert.match(L, /pk:tail\?EAR\.pk\|\|0:0/);
 });
 test('a talk that ended wrongly never leaves it deaf', () => {
   const F = E.match(/function earFree\(\)\{[\s\S]*?\n(?=function earTick)/)[0]; let now = 1e9; const BR = { call: true }, V = {}, LV = {}, EAR = {}, log = []; const f = new Function('Date', 'BR', 'V', 'LV', 'EAR', 'earBusy', 'vDiag', 'lsayEnd', 'recStop', F + ';return earFree')({ now: () => now }, BR, V, LV, EAR, () => LV.on || !!LV.say || BR.call || BR.speaking || !!V.ctx, a => log.push(a), () => { LV.say = '' }, () => { V.ctx = null });
