@@ -29,8 +29,10 @@ test('saving an old booking without a change keeps every price and the season as
   assert.deepEqual(before.map((r) => r[0]), [25, 25, 25], 'all three were made before the change');
   assert.deepEqual(before.map((r) => r[2]), [false, false, false], 'none of the three takes the season that began 12/12');
 });
-test('the accounts check counts, without names, bookings whose «made at» came from a later edit', () => {
-  const k = HTML.indexOf('function auditIssues(){'), seg = HTML.slice(k, k + 4000);
-  assert.match(seg, /String\(b\.cts\)\.slice\(0,10\)<=b\.cd/); assert.match(seg, /total\(\{\.\.\.b,cts:b\.cd\+'T23:59:59'\}\)/);
-  assert.match(seg, /حجوزات وقت إنشائها اتكتب بعد يوم تعاقدها: '\+n/); assert.ok(!/b\.gn|bk\(b\)/.test(seg.slice(seg.indexOf('CTSFIX1'), seg.indexOf('act.forEach(b=>{const t=total(b)'))), 'no names in that line');
+test('the accounts check counts, without names: «sure» (a payment entered before the stamp) apart from «needs a look»', () => {
+  const k = HTML.indexOf('function auditIssues(){'), seg = HTML.slice(k, k + 5000), part = seg.slice(seg.indexOf('CTSFIX1'), seg.indexOf('act.forEach(b=>{const t=total(b)'));
+  assert.match(part, /sure=P\(b\)\.some\(p=>p&&p\.ts&&Date\.parse\(p\.ts\)<c0-60000\)/);
+  assert.match(part, /total\(\{\.\.\.b,cts:b\.cd\+'T23:59:59'\}\)/);
+  assert.match(part, /حجوزات اتكتبلها وقت إنشاء من تعديل بعد ما اتعملت/); assert.match(part, /ومحتاجة مراجعة/);
+  assert.ok(!/b\.gn|bk\(b\)/.test(part), 'no names');
 });

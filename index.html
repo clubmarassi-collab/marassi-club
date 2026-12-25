@@ -4921,9 +4921,10 @@ function loanBal(e){const L=e&&e.l||[];return L.filter(x=>x.k=='adv'&&(x.loan||e
 function auditIssues(){const T=today(),out=[],add=(lv,area,t,d,fix,act)=>out.push({lv,area,t,d,fix,act});
  const act=B.filter(b=>b.st!='ملغي'),bk=b=>(b.no||'')+' – '+(b.gn||'بدون اسم')+' ('+((HALLS[b.hall||'m']||{}).n||'')+' '+b.date+')',open=b=>({k:'b',id:b.id});
  // ---------- الحجوزات ----------
- /*CTSFIX1: count (no names) the bookings whose «made at» was written by a later edit, and how many of them moved price because of it. Read only.*/
- {let n=0,m=0,df=0;act.forEach(b=>{if(!b.cts||!/^\d{4}-\d{2}-\d{2}$/.test(String(b.cd||''))||String(b.cts).slice(0,10)<=b.cd)return;n++;let a=0,o=0;try{a=total(b);o=total({...b,cts:b.cd+'T23:59:59'})}catch(_){return}if(Math.abs(a-o)>0.5){m++;df+=a-o}});
-  if(n)add(m?'warn':'info','الحجوزات','حجوزات وقت إنشائها اتكتب بعد يوم تعاقدها: '+n,'منهم '+m+' إجماليهم اتغير بسبب كده، والفرق كله '+money(Math.round(df)),'ده من تعديل حجز قديم قبل تصليح 25/12. الرجوع لسعرهم القديم مستني قرار المالك.',{k:'r',r:'bookings'})}
+ /*CTSFIX1: count (no names) the bookings whose «made at» is after their contract day, and how many moved price. «Sure» = the system holds a payment entered before that «made at», so the time came from a later edit. The rest may be a paper contract typed in late (right) and need a look. Read only.*/
+ {const Z={s:[0,0,0],r:[0,0,0]};act.forEach(b=>{if(!b.cts||!/^\d{4}-\d{2}-\d{2}$/.test(String(b.cd||''))||String(b.cts).slice(0,10)<=b.cd)return;const c0=Date.parse(b.cts),sure=P(b).some(p=>p&&p.ts&&Date.parse(p.ts)<c0-60000),z=Z[sure?'s':'r'];z[0]++;let a=0,o=0;try{a=total(b);o=total({...b,cts:b.cd+'T23:59:59'})}catch(_){return}if(Math.abs(a-o)>0.5){z[1]++;z[2]+=a-o}});
+  if(Z.s[0])add(Z.s[1]?'warn':'info','الحجوزات','حجوزات اتكتبلها وقت إنشاء من تعديل بعد ما اتعملت: '+Z.s[0],'منهم '+Z.s[1]+' إجماليهم اتغير، والفرق كله '+money(Math.round(Z.s[2])),'فيهم دفعة متسجلة قبل الوقت ده، فالوقت جه من تعديل. الرجوع لسعرهم القديم مستني قرار المالك.',{k:'r',r:'bookings'});
+  if(Z.r[0])add('info','الحجوزات','حجوزات وقت إنشائها بعد يوم تعاقدها ومحتاجة مراجعة: '+Z.r[0],'منهم '+Z.r[1]+' إجماليهم هيختلف لو اتحسبوا بيوم التعاقد، والفرق كله '+money(Math.round(Z.r[2])),'ممكن يكون عقد ورق اتكتب على السيستم متأخر، وده صح. مفيش حاجة هتتغير فيهم.',{k:'r',r:'bookings'})}
  act.forEach(b=>{const t=total(b),pd=paid(b),ps=P(b);
   if(!(t>0)&&!b.free)add('err','الحجوزات','حجز إجماليه صفر',bk(b),'افتح الحجز وراجع الباقة والوجبات والسعر.',open(b));
   if(pd>t+0.5)add('err','الحجوزات','مدفوع أكتر من الإجمالي',bk(b)+' — مدفوع '+money(pd)+' والإجمالي '+money(t),'غالباً دفعة اتسجلت مرتين أو الخصم اتكتب غلط. راجع الدفعات.',open(b));
