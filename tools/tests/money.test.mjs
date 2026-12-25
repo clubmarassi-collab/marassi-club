@@ -23,7 +23,8 @@ const OUTS = seg('function outsAll(upto){', '\nfunction insAll(upto)'), INS = se
 const CUS = seg('const cusHand=u=>', '\nconst drawerCash=') ;
 const HOMEF = seg('const chTrf=', '\nconst homeIn=');
 const OWNOUT = seg('const ownOut=u=>', ';\nconst chBal=') + ';';
-const CODE = [MERGE, FLUSH, DBW, BKFIN, BKC, OED, OUTS, INS, HOMEF, CUS, OWNOUT].join('\n');
+const SEQ1 = seg('/*SEQROAD1', 'async function nextNo(k)'), WHY = seg("let SVWHY='';", '/* the page is still open on') + 'const svDead=()=>{};';
+const CODE = [WHY, MERGE, FLUSH, DBW, BKFIN, BKC, OED, OUTS, INS, HOMEF, CUS, OWNOUT].join('\n');
 const NAMES = ['db', 'OBX', 'SRV', 'B', 'EXG', 'OTH', 'SUP', 'EMP', 'ELC', 'FIX', 'LOC', 'HOME', 'CUS', 'TRF', 'CFG', 'S', 'BKM', 'BKR', 'BKERR', 'window', 'navigator', 'clean', 'total', 'paid', 'P', 'tmo', 'obxSave', 'obxHeal', 'obxLate', 'obxRestTry', 'netBar', 'awDiag', 'diagPut', 'devKey', 'toast', 'paintShell', 'CATS', 'CH', 'meName', 'lg', 'closeModal', '$', 'money', 'DT', 'esc', 'mtSel', 'modal', 'CLS', 'mLbl', 'HALLS', 'refW', 'sv', 'refresh', 'put', 'ask', 'PAYM', 'chBal', 'METERS', 'setTimeout', 'setInterval', 'clearInterval', 'clearTimeout', 'Promise', 'Date'];
 const P_ = (b) => b.pays || [];
 function device(name, owner = true, dbx = db) {
@@ -70,6 +71,17 @@ test('payments: add, the same Save twice, two devices at once, a try that timed 
   // offline: nothing is said to be saved
   A.env.navigator.onLine = false; assert.equal(await A.bkCommit({ ...s, id: 'tbk1', pays: [...s.pays, { a: 9, no: 'R-90009' }] }, 0, s), 'net'); A.env.navigator.onLine = true;
   s = await A.pullB('tbk1'); assert.ok(!s.pays.some((p) => p.no == 'R-90009'));
+});
+
+/* SEQROAD1 2026-12-25: receipt numbers on two roads at the same moment, on a real database engine: the page's own channel, and the plain web address used when that channel is silent */
+test('receipt numbers: PCs on the normal channel and PCs on the second road at the same moment never get the same number, and nothing else in the counter changes', async () => {
+  await clear(); await db.doc('costs/seq').set({ j: JSON.stringify({ i: 500, c: 70, bm: 60, bl: 40 }), at: 5 });
+  const base = `http://${HOST.join(':')}/v1/projects/demo-marassi/databases/(default)/documents/`, mk = (dbx) => new Function('db', 'B', 'SEQ', 'P', 'rcNo', 'seqNeed', 'nextNo', 'localStorage', 'obxSave', 'obxIdle', 'awDiag', 'firebase', 'tmo', 'obxUrl', 'obxFetch', SEQ1 + ';return {srvNo,srvBkNo}')(dbx, [], {}, P_, (k, n) => k + n, async () => {}, null, { setItem() {} }, () => {}, () => false, () => {},
+    { auth: () => ({ currentUser: { getIdToken: async () => 'owner' } }) }, (p) => p, (c, d) => base + c + '/' + d, (u, o) => fetch(u, o));
+  const silent = { tx: async () => { throw Object.assign(new Error('x'), { code: 'unavailable' }) } }, PCS = [mk(db), mk(silent), mk(db), mk(silent)], got = [];
+  for (let k = 0; k < 6; k++) got.push(...(await Promise.allSettled(PCS.map((p) => p.srvNo('i')))).filter((r) => r.status == 'fulfilled').map((r) => r.value));
+  assert.equal(new Set(got).size, got.length, 'every number once: ' + got.join(' ')); assert.ok(got.length >= 20, 'almost all answered: ' + got.length); assert.ok(Math.min(...got) > 500);
+  assert.match(await PCS[1].srvBkNo('l'), /^LM-0041$/); const g = (await db.doc('costs/seq').get()).data(), j = JSON.parse(g.j); assert.equal(g.at, 5); assert.equal(j.c, 70); assert.equal(j.bm, 60); assert.equal(j.i, Math.max(...got));
 });
 
 test('income and expenses: two devices add at the same moment, owner edits amount/date/source, deletes; the accountant\'s cash follows exactly', async () => {
