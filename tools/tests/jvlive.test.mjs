@@ -189,7 +189,14 @@ test('opened by talk: sound waits for its first word, and sound without words is
   const set = a => { free(false); Object.assign(LV, { on: true, auto: a, it: null, played: 0, hqo: 0, hq: [] }); T = [] }, fire = () => { const q = T; T = []; q.forEach(f => f && f()) };
   set(2); hold('a'); hold('b'); assert.equal(LV.played, 0); said('صرفنا'); assert.equal(LV.played, 2); hold('c'); assert.equal(LV.played, 3, 'then straight through');
   set(2); hold('a'); said('<no speech>'); hold('b'); assert.equal(LV.played, 0); assert.equal(LV.hq.length, 0, 'silence stays silent');
-  set(2); hold('a'); said('...'); hold('b'); assert.equal(LV.played, 0); assert.equal(LV.hqt, -1);
+  set(2); hold('a'); said('...'); said('---'); said('\u200b'); hold('b'); assert.equal(LV.played, 0); assert.equal(LV.hqt, -1);
   set(2); hold('a'); T.slice(-1)[0](); assert.equal(LV.played, 1, 'still talking, words late: plays after 0.7 s'); set(2); hold('a'); LV.hqe = 1; T.slice(-1)[0](); assert.equal(LV.played, 0, 'the turn is over and no word came: not played'); set(2); hold('a'); said('To ensure compliance, no'); assert.equal(LV.played, 0); set(1); hold('a'); assert.equal(LV.played, 1, 'a call he opened himself is not held');
   assert.match(L, /if\(LV\.hqt==-1\)lfree\(false\);LV\.hqo=0;LV\.hqe=1/);
+});
+
+test('he cuts in while it talks: the first word goes with the rest, its own sound does not', () => {
+  const src = L.slice(L.indexOf('function lfloor('), L.indexOf('/* its own answer coming back')), sent = []; let now = 1e9;
+  const LV = { on: true, auto: 2, ready: true, src: { size: 1 }, got: 0, nf: .0002, pk: .02, ws: {} }, f = new Function('LV', 'Date', 'own', 'earOpen', 'lvEnd', 'lvSet', 'laud', 'lsend', src + ';return lchunk')(LV, { now: () => now }, () => true, () => true, () => {}, () => {}, u => sent.push(u[0]), () => {});
+  const go = (n, rms, tag) => { for (let i = 0; i < n; i++) { now += 40; f(Int16Array.from([tag]), rms) } };
+  go(60, .001, 1); assert.equal(sent.filter(x => x).length, 0, 'echo is not sent'); const at = sent.length; go(8, .02, 100); const got = sent.slice(at).filter(x => x >= 100); assert.equal(got.length, 8, 'every piece of his word: ' + got.length);
 });
