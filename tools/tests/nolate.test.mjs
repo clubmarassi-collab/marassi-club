@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HTML, between } from './lib.mjs';
 const blk = between('const BKC={},BKM={},BKR={};', 'function wizWait(w)').replace(/function wizWait\(w\)$/, '');
-const mk = (o = {}) => new Function('db', 'window', 'navigator', 'SRV', 'B', 'clean', 'total', 'paid', 'obxMerge', 'meName', 'tmo', 'OBXR', 'obxRestTry', 'awDiag', blk + '\nreturn {bkCommit,wizNums};')(
+const why = between("let SVWHY='';", '/* the page is still open on').replace(/\/\* the page is still open on$/, '') + 'const svDead=()=>{};';
+const mk = (o = {}) => new Function('db', 'window', 'navigator', 'SRV', 'B', 'clean', 'total', 'paid', 'obxMerge', 'meName', 'tmo', 'OBXR', 'obxRestTry', 'awDiag', why + blk + '\nreturn {bkCommit,wizNums};')(
   o.db, { __mcNoAuth: o.noAuth }, { onLine: o.onLine !== false }, {}, o.B || [], (x) => JSON.parse(JSON.stringify(x)), () => 100, () => 0,
   (c, d, b, m, s) => ({ ...s, ...m }), () => 'U', (p) => p, {}, async () => !!o.rest, () => {});
 const mem = (docs) => ({ tx: async (f) => f({ get: async (k) => ({ exists: k in docs, data: () => docs[k] }), set: (k, v) => { docs[k] = v; } }) });
@@ -52,7 +53,7 @@ test('an edited booking (list inside a list in its history) is accepted by the r
 // EDITBASE1 2026-12-23: the owner's edit used the server copy at SAVE time as the merge base, so a receipt or a cancellation
 // another device made while the form was open looked "deleted by me" and was wiped; then a second plain write of the form copy wiped it again.
 const realMerge = new Function(between('function obxMerge', 'let obxBusy') + '\nreturn obxMerge;')();
-const mkR = (o = {}) => new Function('db', 'window', 'navigator', 'SRV', 'B', 'clean', 'total', 'paid', 'obxMerge', 'meName', 'tmo', 'OBXR', 'obxRestTry', 'awDiag', blk + '\nreturn {bkCommit,BKM};')(
+const mkR = (o = {}) => new Function('db', 'window', 'navigator', 'SRV', 'B', 'clean', 'total', 'paid', 'obxMerge', 'meName', 'tmo', 'OBXR', 'obxRestTry', 'awDiag', why + blk + '\nreturn {bkCommit,BKM};')(
   o.db, {}, { onLine: true }, o.SRV || {}, [], (x) => JSON.parse(JSON.stringify(x)), () => 100, () => 0, realMerge, () => 'U', (p) => p, {}, async () => false, () => {});
 test('an edit keeps a receipt and a cancellation another device made while the form was open', async () => {
   const opened = { id: '1', no: 'MC-1', st: 'مؤكد', guests: 100, pays: [{ no: 'R-1', a: 1000, mt: 'cash' }] };

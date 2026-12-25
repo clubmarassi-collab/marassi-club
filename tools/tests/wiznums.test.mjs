@@ -20,6 +20,6 @@ test('wizSubmit takes every new number from the server and waits (nothing saved)
   const w = seg('async function wizSubmit()', '/*DQG3*/');
   assert.ok(w.includes('x.no=await srvBkNo(hh)')); assert.ok(w.includes("x.cno=rcNo('c',await srvNo('c'))")); assert.ok(w.includes("pp.no=rcNo('i',await srvNo('i'))"));
   assert.ok(w.includes("const nn=rcNo('i',await srvNo('i'))")); assert.ok(!w.includes("nextNo('i')") && !w.includes("nextNo('c')"));
-  assert.equal((w.match(/catch\(_\)\{wn\(\);w\._why='';wizWait\(w\);return\}/g) || []).length, 3);
+  assert.equal((w.match(/catch\(_\)\{wn\(\);w\._why=SVWHY&&SVWHY!=svOld\?SVWHY:'';wizWait\(w\);return\}/g) || []).length, 3);
   assert.ok(w.indexOf('wizNums(w,x)') < w.indexOf('srvBkNo'), 'a retry reuses the kept numbers first');
 });

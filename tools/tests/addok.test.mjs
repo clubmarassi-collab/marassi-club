@@ -17,7 +17,7 @@ function rig({ commit = ['ok'], srv = [] } = {}) {
     FormData: class { constructor(f) { this.m = f._v } get(k) { return this.m[k] } entries() { return Object.entries(this.m)[Symbol.iterator]() } },
     srvNo: async () => { if (srv.length && srv.shift() === 'fail') throw new Error('x'); return 300 + ++st.nos }, rcNo: (k, n) => 'R-' + n, CH: ['cash'], meName: () => 'نسمة', P: (b) => b.pays || [],
     bkCommit: async (x) => { st.commits++; const r = commit.shift() || 'ok'; if (r === 'ok' || r === 'late') { env.B[0] = JSON.parse(JSON.stringify(x)) } return r === 'late' ? 'net' : r },
-    BKM: {}, BKR: {}, BKERR: '', put: async (x) => { st.put.push(x); env.B[0] = x }, lg: () => st.logs++, closeModal: () => {}, toast: (t) => st.toasts.push(t), openBooking: () => {},
+    BKM: {}, BKR: {}, BKERR: '', SVWHY: '', svOld: 'النت ضعيف والسيستم مش بيرد', put: async (x) => { st.put.push(x); env.B[0] = x }, lg: () => st.logs++, closeModal: () => {}, toast: (t) => st.toasts.push(t), openBooking: () => {},
     printA: (b, i) => st.prints.push([b.no, i]), setTimeout: (fn) => fn(),
   };
   const addDone = new Function(...Object.keys(env), seg('/*ADDOK1*/function addDone(', '\nasync function bkCommit') + ';return addDone')(...Object.values(env));
