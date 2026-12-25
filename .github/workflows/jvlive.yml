@@ -8,10 +8,9 @@ permissions:
   contents: read
   actions: read
 jobs:
-  say:
+  ear2:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    strategy: { fail-fast: false, max-parallel: 2, matrix: { include: [{ v: c, s: 1 }, { v: c, s: 2 }, { v: d, s: 1 }, { v: d, s: 2 }] } }
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -19,18 +18,7 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - working-directory: tools/jvlive
-        run: npm install --omit=dev --no-audit --no-fund >/dev/null && timeout 480 node amounts.mjs new ${{ matrix.v }} ${{ matrix.s }}
-      - uses: actions/upload-artifact@v4
-        with: { name: 'snd-${{ matrix.v }}${{ matrix.s }}', path: tools/jvlive/snd, retention-days: 1 }
-  hear:
-    needs: say
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { n: [c1, c2, d1, d2], k: [0, 1, 2] } }
-    steps:
-      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
-        with: { name: 'snd-${{ matrix.n }}', path: tools/jvlive/snd }
+        with: { pattern: 'snd-*', merge-multiple: true, path: tools/jvlive/snd, run-id: 51746035863, github-token: '${{ github.token }}' }
       - working-directory: tools/jvlive
-        run: python3 -m pip install -q faster-whisper && python3 hear.py ${{ matrix.k }}
+        run: npm install --omit=dev --no-audit --no-fund >/dev/null && node ear2.mjs a3_02 a3_09 a3_14 a4_08 a4_09
