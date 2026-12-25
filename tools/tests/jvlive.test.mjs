@@ -211,6 +211,7 @@ test('supplier: November paid in December is never taken off December, held or s
   for (const D of [DEC, LATE]) { const { r, br } = await ask([DJ(), DJL], { djm: D.map((d, i) => wd('w' + i, d, 900)), djl: [wd('q', DEC[0], 900)] }, 'دي جي مراسي');
     assert.match(r, /رد «ليه كام»: «دي جي مراسي ليه 2700 ج لآخر ديسمبر، والـ 2300 ج اللي خدهم كانوا حساب قديم»/); assert.match(r, /رد «واخد كام»: «لسه ما خدش حاجة من حساب ديسمبر، وخد 2300 ج كانوا حساب قديم»/); assert.match(r, /واخد من حساب ديسمبر 0 ج\. ناقص له لآخر ديسمبر 2700 ج/);
     assert.match(r, D == LATE ? /عن 3 فرح لسه جاي[\s\S]*المستحق له النهارده [^:]*: 0 ج/ : /المستحق له النهارده [^:]*: 2700 ج/); assert.match(r, /رصيد قديم ليه 2300/); assert.doesNotMatch(r, /مشتريات|لامور/); assert.match(r, /حساب شهر نوفمبر كله: ليه 2300 ج[^\n]*اتقفل في ديسمبر/);
+    assert.match(r, D == LATE ? /رد «أدفعله كام»: «النهارده مفيش حاجة مستحقة، بس ليه 2700 ج لآخر ديسمبر عن أفراح لسه جاية»/ : /رد «أدفعله كام»: «مستحق له النهارده 2700 ج»/);
     assert.match(br.answer('دي جي مراسي ليه كام').say, /^دي جي مراسي ليه 2700 ج لآخر ديسمبر، والـ 2300 ج اللي خدهم كانوا حساب قديم/) }
 });
 test('supplier: over-paid, part-paid, goods, loan and a payment that covers two accounts all equal the card', async () => {
