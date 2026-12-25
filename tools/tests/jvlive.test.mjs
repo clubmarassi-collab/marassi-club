@@ -163,7 +163,7 @@ test('the line never closes on a word he has just started, and hears him right a
   assert.match(L, /if\(LV\.auto&&LV\.ready&&\(now-LV\.quiet>2500\|\|now-LV\.last>45e3\)/); assert.match(E, /EAR\.mute=n\+\(LV\.src\.size\|\|BR\.speaking\|\|V\.ctx\|\|LV\.say\|\|n<\(LV\.et\|\|0\)\+1200\?900:1\)/);
 });
 test('staying silent is not counted as an answer, and it never greets', () => {
-  const { br } = load(), { LV } = br.lv, S = br.lv.said; const run = (...x) => { LV.it = null; x.forEach(t => S(t)); return LV.it }; assert.equal(run('...', ' ').ai, ''); const n = run('<no ', 'speech>{pause***'); assert.equal(n.ai, ''); assert.equal(run('<', 'no speech>').nos, 1); assert.equal(run('صرفنا', ' تلاتة').ai, 'صرفنا تلاتة');
+  const { br } = load(), { LV } = br.lv, S = br.lv.said; const run = (...x) => { LV.it = null; x.forEach(t => S(t)); return LV.it }; assert.equal(run('...', ' ').ai, ''); const n = run('<no ', 'speech>{pause***'); assert.equal(n.ai, ''); assert.equal(run('<', 'no speech>').nos, 1); for (const x of [['(صمت)'], ['(', 'صمت)'], ['[سكوت]'], ['I will remain silent.'], ['(silence)']]) assert.equal(run(...x).nos, 1, x.join('')); assert.equal(run('لا، مفيش').ai, 'لا، مفيش'); assert.equal(run('صرفنا', ' تلاتة').ai, 'صرفنا تلاتة');
   assert.match(L, /LV\.src\.size&&!\(LV\.it&&LV\.it\.nos\)\|\|LV\.tool/); assert.match(L, /ما ترحّبش وما تعرّفش نفسك أبدًا/);
 });
 test('a talk that ended wrongly never leaves it deaf', () => {
