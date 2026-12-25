@@ -29,3 +29,8 @@ test('saving an old booking without a change keeps every price and the season as
   assert.deepEqual(before.map((r) => r[0]), [25, 25, 25], 'all three were made before the change');
   assert.deepEqual(before.map((r) => r[2]), [false, false, false], 'none of the three takes the season that began 12/12');
 });
+test('the accounts check counts, without names, bookings whose «made at» came from a later edit', () => {
+  const k = HTML.indexOf('function auditIssues(){'), seg = HTML.slice(k, k + 4000);
+  assert.match(seg, /String\(b\.cts\)\.slice\(0,10\)<=b\.cd/); assert.match(seg, /total\(\{\.\.\.b,cts:b\.cd\+'T23:59:59'\}\)/);
+  assert.match(seg, /حجوزات وقت إنشائها اتكتب بعد يوم تعاقدها: '\+n/); assert.ok(!/b\.gn|bk\(b\)/.test(seg.slice(seg.indexOf('CTSFIX1'), seg.indexOf('act.forEach(b=>{const t=total(b)'))), 'no names in that line');
+});
