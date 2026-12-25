@@ -2432,7 +2432,7 @@ const rcNo=(k,n)=>({c:'C',i:'R',o:'V'})[k]+'-'+(window.__SNAP&&!window.claude?'K
   No history for a price = today's value, exactly as before. A cost that used to be 0 (not filled in yet) takes the first real one after it. Nothing is written on any booking. */
 let PXH=[];const PXI={a:null,n:-1,m:{}};
 const pxIdx=()=>{if(PXI.a!==PXH||PXI.n!==PXH.length){const m={};PXH.forEach(x=>{if(x&&x.k)(m[x.k]=m[x.k]||[]).push(x)});Object.keys(m).forEach(k=>m[k].sort((a,c)=>String(a.to)<String(c.to)?-1:1));PXI.a=PXH;PXI.n=PXH.length;PXI.m=m}return PXI.m};
-const pxT=b=>{if(!b)return '';if(b.cts)return String(b.cts);const o=b.id&&B.find(z=>z.id==b.id);return o?String(o.cts||o.cd||'0'):''};/* '' = not saved yet → today's list */
+/*CTSFIX2 (waits for the owner): a booking whose «made at» was written by a later edit is priced as made on its contract day. «Later edit» is counted only when the booking holds a payment entered before that time; anything else keeps its time.*/const bkMade=b=>{const t=b&&b.cts?String(b.cts):'';if(!t)return '';const cd=String(b.cd||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(cd)||t.slice(0,10)<=cd)return t;const c0=Date.parse(t);return (b.pays||[]).some(p=>p&&p.ts&&Date.parse(p.ts)<c0-60000)?cd+'T23:59:59':t};const pxT=b=>{if(!b)return '';if(b.cts)return bkMade(b);const o=b.id&&B.find(z=>z.id==b.id);return o?String(bkMade(o)||o.cd||'0'):''};/* '' = not saved yet → today's list */
 const pxB=(k,b,now)=>{const H=pxIdx()[k];if(!H)return now;const t=pxT(b);if(!t)return now;const e=H.find(x=>String(x.to)>t);return e?e.v:now};
 const pxD0=(k,d,now)=>{const H=d&&pxIdx()[k];if(!H)return now;const e=H.find(x=>String(x.d)>String(d));return e?e.v:now};
 const pxD=(k,d,now)=>{const H=d&&pxIdx()[k];if(!H)return now;const e=H.find(x=>String(x.d)>String(d)&&+x.v);return e?e.v:now};
@@ -2450,7 +2450,7 @@ function pxNote(k,v){if(!['cfg','ads','bsv','emp','fix','sup'].includes(k))retur
 /* أسعار موسم: فترة أفراح بسعر قاعة مختلف + ليمت خصم موظفة الحجوزات. السعر بيتطبّق بس على الحجوزات اللي اتعملت بعد s.at (القديمة بتفضل بسعرها) */
 const SEAS=()=>Array.isArray(CFG.seas)?CFG.seas.filter(s=>s&&s.f&&s.t):[];const seasPx=b=>{const d=b&&b.date;if(!d)return null;const A=pxB('c.seas',b,CFG.seas);return (Array.isArray(A)?A:[]).find(s=>s&&s.f&&s.t&&d>=s.f&&d<=s.t)||null};
 const seasOf=b=>{const d=b&&b.date;return d?SEAS().find(s=>d>=s.f&&d<=s.t)||null:null};
-const seasNew=(b,s)=>b.cts?String(b.cts)>=String(s.at||''):!(typeof B!='undefined'&&Array.isArray(B)&&B.some(o=>o.id==b.id));
+const seasNew=(b,s)=>b.cts?(typeof bkMade=='function'?bkMade(b):String(b.cts))>=String(s.at||''):!(typeof B!='undefined'&&Array.isArray(B)&&B.some(o=>o.id==b.id));
 const hallP=b=>{const h=b.hall||'m',s=seasPx(b);return s&&+s[h]&&seasNew(b,s)?+s[h]:+pxB('h.'+h,b,HALLS[h].p)};
 const discMx=b=>{if(CFG.discAll)return 0;/*APRV1 owner's switch, off by default: every staff discount waits for him*/const s=seasOf(b);return s&&s.dm!==''&&s.dm!=null&&isFinite(+s.dm)?+s.dm:(+CFG.discMax||0)};
 const base=b=>Math.round(hallP(b)*((b.per=='d')?(100-(+cP(b,'dayD')||0))/100:1));
@@ -7108,7 +7108,7 @@ const AW_OLDC=['LM-0011','MC-0012','LM-0012','MC-0013','LM-0014','MC-0014','LM-0
 function awJobs(raw){const out=[],T=today(),old=[],oldPh=new Set();
  /* guard: a number that already got a contract under ANY live booking never gets an old one */
  try{B.forEach(x=>{if(!x||x.st=='ملغي')return;const W=(x.wal||[]).filter(w=>w&&w.k=='contract');W.forEach(w=>{const d=phK(w.ph||'');if(d)oldPh.add(d)});if(W.length||NTF['awc|'+x.id]||NTF['awq|'+x.id+'|old1']){const d=phK(x.gp||'');if(d)oldPh.add(d)}})}catch(_){}
- B.forEach(b=>{if(!b||b.st=='ملغي'||String(b.date||'')<T)return;const isOld=!(b.cts&&b.cts>=AW_GO);if(!raw&&typeof pendOwn=='function'&&pendOwn(b))return;if(b.slotPend)return;/* 2026-12-13: contract waits until the slot is confirmed */
+ B.forEach(b=>{if(!b||b.st=='ملغي'||String(b.date||'')<T)return;const isOld=!(b.cts&&bkMade(b)>=AW_GO);if(!raw&&typeof pendOwn=='function'&&pendOwn(b))return;if(b.slotPend)return;/* 2026-12-13: contract waits until the slot is confirmed */
   if(waApiOn()&&AW_OLDC.includes(b.no)&&!NTF['awq|'+b.id+'|old1']&&!NTF['awc|'+b.id]&&!(b.wal||[]).some(w=>w&&w.k=='contract')){const ph=awPhone(b);if(ph&&!oldPh.has(ph)){oldPh.add(ph);/* 2026-12-13 (MC-0018 got its contract at 4:11 and a receipt at 4:13): the contract already shows every payment and change, so payments / amendments not yet sent are marked done with it — nothing follows it */const sk=P(b).filter(p=>p&&+p.a>0&&p.no&&!NTF['awr|'+b.id+'|'+p.no]).map(p=>p.no),amS=(b.amd||[]).filter(a=>a&&!a.sx&&!NTF['awm|'+b.id+'|'+a.n]).map(a=>a.n);old.push({b,ph,needC:true,rs:[],remind:null,q:'old1',skip:sk,amSkip:amS});return}}
   if(AW_FIXC.has(b.no)&&!NTF['awq|'+b.id+'|fix1']){const ph=awPhone(b),rs=[];P(b).forEach((p,i)=>{if(+p.a>0&&p.no)rs.push(i)});if(ph){out.push({b,ph,needC:true,rs,remind:null,q:'fix1'});return}}
    /* owner 2026-12-14 «ابعت»: awQ3={k,am:[n..]} (set only by the server workflow «Amendment resend») resends the contract + those amendments once, drawn with today's code (e.g. a line corrected to «هدية 🎁»). New field so PCs on older code ignore it */
@@ -7583,7 +7583,7 @@ function ntJobs(){const r=[],T=today(),now=Date.now(),hr=ntHour();
    r.push({b,ph,key:'awx|'+b.id,id0:'nt|x|'+bid,kind:'cancel',name:WAAPI_TPL.cancel,body:[waP(b.no),waP(ntHall(b)),waP(ntDay(b.date))],ti:'إلغاء الحجز'});return}
   if(!hr||(typeof pendOwn=='function'&&pendOwn(b))||b.slotPend)return;
   if(addD(b.date,-2)==T){const key='aww|'+b.id+'|'+b.date;if(!NTF[key])r.push({b,ph,key,id0:('nt|w|'+bid+'|'+b.date),kind:'remind',name:WAAPI_TPL.wed_rem,body:[waP(ntDay(b.date)),waP(ntHall(b)),waP(b.no)],ti:'تذكير بالفرح'})}
-  const isOld=!(b.cts&&b.cts>=AW_GO);if(isOld||duePast(b))return;const du=dueOf(b),rest=Math.round(total(b)-paid(b));
+  const isOld=!(b.cts&&bkMade(b)>=AW_GO);if(isOld||duePast(b))return;const du=dueOf(b),rest=Math.round(total(b)-paid(b));
   if(rest>0.5&&T>=addD(du,-3)&&T<du&&String(b.cts||'').slice(0,10)<addD(du,-3)&&!P(b).some(p=>p&&p.ts&&now-Date.parse(p.ts)<864e5)){const key='awpr|'+b.id+'|'+du;
    if(!NTF[key])r.push({b,ph,key,id0:('nt|p|'+bid+'|'+du),kind:'remind',name:WAAPI_TPL.pay_rem,body:[waP(b.no),waP(ntHall(b)),waP(ntDay(b.date)),waP(mn(rest)),waP(dmy(du))],ti:'تذكير بالدفع'})}});
  /* location receipts */
