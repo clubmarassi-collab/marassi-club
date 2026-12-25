@@ -21,9 +21,9 @@ jobs:
         working-directory: tools/cls24
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
-          F=before-cls24-$(date -u +%Y%m%d-%H%M%S).json
-          node close.mjs "$F" backup
+          F=before-cls24rest-$(date -u +%Y%m%d-%H%M%S).json
+          node rest.mjs "$F" backup
           gzip "$F"; gcloud storage cp "$F.gz" "gs://marassi-app-backups/manual/" --quiet >/dev/null 2>&1; echo "backup ok"
-          node close.mjs /tmp/again.json
+          node rest.mjs /tmp/again.json
           node dump.mjs > res.txt
           echo "BEGIN-SNAP"; fold -w 20000 res.txt; echo; echo "END-SNAP"

@@ -16,6 +16,7 @@ for (const k of ['cfg', 'sup', 'emp', 'exg', 'elc', 'fix', 'oth', 'trf', 'home',
   const d = await db.collection('costs').doc(k).get();
   if (d.exists) out.c[k] = d.data().j;
 }
+{ const n = JSON.parse((await db.doc('costs/ntf').get()).data().j); out.mr = { mrep: n.mrep, off: n.sendOff, sent: n['mrep|2026-12-24'], prev: n['mrep|2026-12-23'] }; }
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
 const c = crypto.createCipheriv('aes-256-gcm', key, iv);
 const ct = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(out))), c.final()]);
