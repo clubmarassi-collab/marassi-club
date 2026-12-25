@@ -4,7 +4,7 @@ import sherpa_onnx as so
 def assets():
     out = []
     for pg in range(1, 12):
-        r = urllib.request.Request(f'https://api.github.com/repos/k2-fsa/sherpa-onnx/releases/tags/asr-models'); break
+        r = urllib.request.Request('https://api.github.com/repos/k2-fsa/sherpa-onnx/releases/tags/asr-models', headers={'Authorization': 'Bearer ' + os.environ['GH']}); break
     d = json.load(urllib.request.urlopen(r)); u = d['assets_url']
     for pg in range(1, 12):
         q = urllib.request.Request(u + f'?per_page=100&page={pg}', headers={'Authorization': 'Bearer ' + os.environ['GH']}); L = json.load(urllib.request.urlopen(q)); out += [(a['name'], a['size'], a['browser_download_url']) for a in L]
