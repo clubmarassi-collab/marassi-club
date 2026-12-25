@@ -8,9 +8,14 @@ permissions:
   contents: read
   actions: read
 jobs:
-  clips:
+  speed:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        r: [[b,0,100,4],[b,1,100,4],[b,2,100,4],[b,0,500,4],[b,1,500,4],[b,2,500,4],[b,0,100,1],[b,1,100,1],[b,2,100,1],[a,0,100,1],[a,1,100,1],[a,2,100,1],[b,0,1000,4],[b,1,1000,4]]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -18,5 +23,11 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: actions/download-artifact@v4
+        with: { name: qs, path: tools/jvlive/out, run-id: 51776741799, github-token: "${{ github.token }}" }
       - working-directory: tools/jvlive
-        run: npm install --omit=dev --no-audit --no-fund >/dev/null && node clips.mjs
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          timeout 240 npx playwright install --with-deps chromium >/dev/null
+          P=../../index.html; [ "${{ matrix.r[0] }}" = b ] && P=../../index-b.html
+          timeout 420 node speed.mjs $P ${{ matrix.r[1] }} ${{ matrix.r[2] }} ${{ matrix.r[3] }}
