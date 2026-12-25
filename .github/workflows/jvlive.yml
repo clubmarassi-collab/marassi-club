@@ -11,7 +11,7 @@ jobs:
   wake:
     runs-on: ubuntu-24.04
     timeout-minutes: 9
-    strategy: { fail-fast: false, max-parallel: 3, matrix: { include: [{ v: Puck, m: 'w0' }, { v: Puck, m: 'w0b' }, { v: Puck, m: 'w1' }, { v: Puck, m: 'w1b' }, { v: Puck, m: 'w2' }, { v: Puck, m: 'w2b' }, { v: Puck, m: 'wq' }, { v: Puck, m: 'wqb' }] } }
+    strategy: { fail-fast: false, max-parallel: 3, matrix: { include: [{ v: Puck, m: pxb }, { v: Fenrir, m: cutb }, { v: Fenrir, m: anyb }] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
