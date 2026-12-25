@@ -1,6 +1,8 @@
 // JVLIVE1 (24/12/2026): the owner's live voice call with the brain. Owner only, reads only, nothing private leaves, the mic always closes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { HTML, PXNOW, between, line } from './lib.mjs';
 const a = HTML.indexOf('/*JVLIVE1'), b = HTML.indexOf('/* ---------- asking: the real AI first', a), L = HTML.slice(a, b), BR = HTML.slice(HTML.indexOf('/*BRAIN1'), HTML.indexOf('/*BRAIN1-END*/'));
 const bk = o => ({ id: 'b' + o.no, gn: 'أحمد سعيد الششتاوي', bn: 'منى علي', gp: '01012345678', hall: 'm', per: 'e', st: 'مؤكد', t: 30000, pays: [{ d: '2026-12-01', a: 10000 }], ...o });
@@ -142,7 +144,7 @@ test('speech check on the device: a voice passes, hiss and a click do not', () =
   let hits = 0, r = 7; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647 - .5 }; for (let k = 0; k < 100; k++) if (v(mk(() => 4000 * rnd()))) hits++; assert.ok(hits < 5, 'hiss ' + hits); assert.equal(v(mk(i => i == 300 ? 20000 : 0)), false);
 });
 test('no freeze: one line at a time, every wait has an end, dead mic and dead speaker are seen', () => {
-  assert.match(L, /function lvOpen\(first\)\{try\{LV\.ws&&LV\.ws\.close\(\)\}/); assert.match(L, /LV\.gen\+\+;try\{ws\.close\(\)\}catch\(_\)\{\}lvLost\(0,'timeout'\)/); assert.match(L, /if\(LV\.on&&LV\.gen==g\)lvOpen/); assert.match(L, /Promise\.race\(\[ltool\(/); assert.match(L, /'lv-stall','mic'/); assert.match(L, /'lv-stall','speaker /); assert.match(L, /'lv-stall','answer'/); assert.match(E, /'ear-stall'/); assert.match(E, /devicechange/); assert.match(BR, /srOk=\(\)=>.*Electron\|MarassiClub/);
+  assert.match(L, /function lvOpen\(first\)\{try\{LV\.ws&&LV\.ws\.close\(\)\}/); assert.match(L, /LV\.gen\+\+;try\{ws\.close\(\)\}catch\(_\)\{\}lvLost\(0,'timeout'\)/); assert.match(L, /if\(LV\.on&&LV\.gen==g\)lvOpen/); assert.match(L, /Promise\.race\(\[rd\?bmemo\(\(\)=>ltool\(f\.name,f\.args\)\):ltool\(/); assert.match(L, /now-Math\.max\(it\.t0,LV\.last\)>5000\)\{vDiag\('lv-sorry'/, 'a second silence has an end too'); assert.match(L, /'lv-stall','mic'/); assert.match(L, /'lv-stall','speaker /); assert.match(L, /'lv-stall','answer'/); assert.match(E, /'ear-stall'/); assert.match(E, /devicechange/); assert.match(BR, /srOk=\(\)=>.*Electron\|MarassiClub/);
 });
 test('any screen in front of him: he talks without the name; hidden, minimised or another program for a minute: only the name', () => {
   assert.match(L, /LV\.auto==2&&!earOpen\(\)&&!\(!document\.hidden&&\(LV\.src\.size\|\|LV\.tool\)\)\)return lvEnd\(''\)/); assert.match(L, /if\(LV\.auto==2&&!earOpen\(\)\)return;/); assert.match(E, /EAR\.emp2>=5/); assert.doesNotMatch(E, /BR\.open/, 'no special screen');
@@ -256,3 +258,21 @@ test('money: the difference between what came in and what went out comes ready f
   const E = { ...STF, EXG: [], insAll: () => [{ d: '2026-12-02', a: 145000, who: 'مجدي', mt: 'cash' }], outsAll: () => [{ d: '2026-12-03', a: 429400, cat: 'صيانة', who: 'صيانة', mt: 'cash' }] }, { br } = load(true, E), t = (n, a) => br.lv.tool(n, a);
   assert.match(await t('money_period', { from: '2026-12-01', to: '2026-12-24' }), /دخل: 145,000 ج[\s\S]*اتصرف: 429,400 ج[\s\S]*الفرق بينهم: 284,400 ج، اتصرف أكتر من اللي دخل/); assert.match(await t('hall_data', { section: 'numbers' }), /الفرق بينهم: 284,400 ج/); assert.match(br.lv.sys(), /ما تحسبهمش من دماغك/);
 });
+
+/* 25/12 (owner: «جارفيز هناك بيعلق و بيتقل في الرد و بياخد وقت كتير لما بيدور») */
+test('one section asked for: only that section is worked out, word for word the one in the full text', async () => {
+  const { br } = load(true, STF), all = br.lv.ctx().split('\n## '), LS = { numbers: 'جدول الأرقام', profit_by_month: 'المكسب والخسارة', expenses_by_item: 'المصروفات العامة بالبند', waiting_for_owner: 'مستني قرار المالك', suppliers: 'الموردين', staff: 'الموظفين الشهر ده', empty_nights: 'ليالي خميس', analysis: 'التحليل اللي السيستم حسبه', last_expenses: 'آخر 40 مصروف', account_checks: 'أخطاء فحص الحسابات', attendance: 'حضور النهارده' };
+  for (const k in LS) { const w = all.find(x => x.startsWith(LS[k])), r = await br.lv.tool('hall_data', { section: k }); if (!w) continue; assert.equal(r.trimEnd(), ((k == 'numbers' ? all[0] + '\n' : '') + w).trimEnd(), k) }
+  let n = 0; const X = load(true, { ...STF, auditIssues: () => { n++; return [] }, auditSummary: () => { throw Error('not for suppliers') } }).br; assert.match(await X.lv.tool('hall_data', { section: 'suppliers' }), /الموردين/); assert.equal(n, 0, 'the accounts check is not run for the suppliers section');
+});
+test('three rounds of searching at most for one question; the count is its own and starts again with the next one', () => {
+  assert.match(L, /if\(rd&&rn>3\)\{vDiag\('lv-tool',f\.name\+' stop'\);return \{id:f\.id,name:f\.name,response:\{result:LSTOP\}\}\}/); assert.match(L, /if\(c\.turnComplete\)\{LV\.tq=0;/); assert.match(L, /if\(c\.interrupted\)\{LV\.tq=0;/); assert.doesNotMatch(L, /LV\.rn/, 'rn is the room-noise counter'); assert.match(load().br.lv.sys(), /جرّب مرة واحدة كمان بس/);
+});
+test('silence while it searches: a ready word after 1.5 s, once, never over an answer', () => {
+  assert.match(L, /LV\.sw=setTimeout\(go,Math\.max\(0,b\+1500-n\)\)/); assert.match(L, /it&&\(it\.ai\|\|it\.nos\|\|it\.fin\)\|\|llong\(\)/); const J = JSON.parse(readFileSync(new URL('../../ear/say.json', import.meta.url))); assert.equal(createHash('sha256').update(readFileSync(new URL('../../ear/say.json', import.meta.url))).digest('hex'), L.match(/SAYH='([0-9a-f]{64})'/)[1]);
+  for (const v of ['Sadaltager', 'Enceladus', 'Achird']) for (const k of ['aw', 'as', 'ew', 'es']) { const n = Buffer.from(J[v][k], 'base64').length / 24000; assert.ok(n > .4 && n < (k[1] == 'w' ? 1.2 : 5), v + k + n) }
+});
+test('the listening that opened the line goes on feeding it: no second feed, no lost words', () => {
+  assert.match(L, /if\(LV\.auto&&EAR\.on&&EAR\.node&&EAR\.st===st\)\{LV\.mic=\{ear:1\}/); assert.match(E, /if\(LV\.on&&LV\.mic&&LV\.mic\.ear\)lchunk\(pcm,rms\);\s*if\(earBusy\(\)/); assert.match(L, /if\(LV\.mic&&!LV\.mic\.ear\)\{try\{/);
+});
+test('the device log keeps 90 steps of names and times, never a word that was said', () => { assert.match(BR, /slice\(-90\)/); assert.match(L, /vDiag\('lv-heard',lago\(\)\)/); assert.match(L, /vDiag\('lv-say',lago\(\)\)/); assert.doesNotMatch(L, /vDiag\('lv-tool',[^)]*args/) });
