@@ -10,7 +10,7 @@ jobs:
   wake:
     runs-on: ubuntu-24.04
     timeout-minutes: 9
-    strategy: { fail-fast: false, max-parallel: 2, matrix: { include: [{ v: Fenrir, m: open }, { v: Puck, m: quiet }, { v: Algenib, m: name }] } }
+    strategy: { fail-fast: false, max-parallel: 3, matrix: { include: [{ v: Fenrir, m: any }, { v: Puck, m: any }, { v: Algenib, m: chat }] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
