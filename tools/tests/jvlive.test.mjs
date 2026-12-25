@@ -159,6 +159,12 @@ test('a quiet mic: the whole sentence is brought up by the same amount, the firs
   const { br } = load(), { LV } = br.lv; LV.pk = .0045; const o = br.lv.amp(Int16Array.from([100, -100, 3000])); assert.ok(o[0] > 1400 && o[0] < 1700); assert.equal(o[1], -o[0]); assert.equal(o[2], 32767); LV.pk = .09; const p = Int16Array.from([5]); assert.equal(br.lv.amp(p), p, 'a normal mic is left alone');
   assert.match(L, /if\(tail\)LV\.pre=tail\.map\(lamp\)/); assert.match(E, /LV\.pre\.push\(lamp\(pcm\)\)/); assert.match(L, /pk:tail\?EAR\.pk\|\|0:0/);
 });
+test('the line never closes on a word he has just started, and hears him right after a quiet close', () => {
+  assert.match(L, /if\(LV\.auto&&LV\.ready&&\(now-LV\.quiet>2500\|\|now-LV\.last>45e3\)/); assert.match(E, /EAR\.mute=n\+\(LV\.src\.size\|\|BR\.speaking\|\|V\.ctx\|\|LV\.say\|\|n<\(LV\.et\|\|0\)\+1200\?900:1\)/);
+});
+test('staying silent is not counted as an answer', () => {
+  assert.match(L, /if\(it\.nos\)return;if\(\/\^\\s\*<\\s\*no\\b\/i/); assert.match(L, /LV\.src\.size&&!\(LV\.it&&LV\.it\.nos\)\|\|LV\.tool/);
+});
 test('a talk that ended wrongly never leaves it deaf', () => {
   const F = E.match(/function earFree\(\)\{[\s\S]*?\n(?=function earTick)/)[0]; let now = 1e9; const BR = { call: true }, V = {}, LV = {}, EAR = {}, log = []; const f = new Function('Date', 'BR', 'V', 'LV', 'EAR', 'earBusy', 'vDiag', 'lsayEnd', 'recStop', F + ';return earFree')({ now: () => now }, BR, V, LV, EAR, () => LV.on || !!LV.say || BR.call || BR.speaking || !!V.ctx, a => log.push(a), () => { LV.say = '' }, () => { V.ctx = null });
   for (let i = 0; i < 25; i++) { f(); now += 2000 } assert.equal(BR.call, false); assert.deepEqual(log, ['ear-free']); BR.speaking = true; for (let i = 0; i < 20; i++) { f(); now += 2000 } assert.equal(BR.speaking, true, 'a long answer is left alone'); LV.on = true; BR.speaking = false; BR.call = true; for (let i = 0; i < 60; i++) { f(); now += 2000 } assert.equal(BR.call, true, 'a live call is not touched');
