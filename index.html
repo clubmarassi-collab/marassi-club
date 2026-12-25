@@ -3323,9 +3323,10 @@ async function obxRestTry(o){if(!o||OBXR.busy||Date.now()<OBXR.next||(typeof nav
  try{const tk=await u.getIdToken(),H={Authorization:'Bearer '+tk},url=obxUrl(o.c,o.d);
   for(let k=0;k<3;k++){const g=await obxFetch(url,{headers:H});if(g.status==429){OBXR.quota=Date.now();OBXR.next=Date.now()+10*60e3;return false}
    let srv=null,ut=null;if(g.status==200){const j=await g.json();srv=fsFrom({mapValue:{fields:j.fields||{}}});ut=j.updateTime}else if(g.status!=404){OBXR.next=Date.now()+60e3;return false}
-   const pre=ut?'currentDocument.updateTime='+encodeURIComponent(ut):'currentDocument.exists=false';let r;
-   if(o.del){if(!ut)return true;r=await obxFetch(url+'?'+pre,{method:'DELETE',headers:H})}
-   else{const mv=srv?obxMerge(o.c,o.d,o.b,o.v,srv):o.v;r=await obxFetch(url+'?'+pre,{method:'PATCH',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({fields:(fsTo(mv).mapValue||{}).fields||{}})})}
+   /*RESTCOND1 2026-12-25: «only if nobody saved in between» used to stand in the address. The test database refused it every time for anything already saved (lists, edited bookings, deletes), so those saves went on waiting. It now goes inside the write itself (one commit), like the receipt number */
+   const nm=decodeURIComponent(url.split('/v1/')[1]),cw=w=>obxFetch(url.replace(/\/documents\/.*$/,'/documents:commit'),{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({writes:[Object.assign(w,{currentDocument:ut?{updateTime:ut}:{exists:false}})]})});let r;
+   if(o.del){if(!ut)return true;r=await cw({delete:nm})}
+   else{const mv=srv?obxMerge(o.c,o.d,o.b,o.v,srv):o.v;r=await cw({update:{name:nm,fields:(fsTo(mv).mapValue||{}).fields||{}}})}
    if(r.ok){OBXR.sent++;OBXR.quota=0;if(o.c!='diag')OBXR.dirty=1;try{localStorage.setItem('mcobxrest',JSON.stringify({at:new Date().toISOString(),c:o.c,d:o.d,tr:o.tr,n:OBXR.sent}))}catch(_){}
     try{const m=o.c=='bookings'?((typeof B!='undefined'&&B.find(x=>x.id==o.d))||{}).no:'';typeof awDiag=='function'&&awDiag('obx.rest',o.c+'/'+o.d+(m?' '+m:''))}catch(_){}setTimeout(obxQuiet,4000);return true}
    if(r.status==429){OBXR.quota=Date.now();OBXR.next=Date.now()+10*60e3;return false}

@@ -40,26 +40,26 @@ test('stuck save: reads server copy, merges only this device\'s change, writes o
   A.equal(await obxRestTry(o), true);
   A.equal(calls.length, 2);
   A.match(calls[0][0], /projects\/marassi-app\/databases\/\(default\)\/documents\/costs\/exg$/);
-  A.equal(calls[1][1], 'PATCH');
-  A.match(calls[1][0], /\?currentDocument\.updateTime=2026-12-18T18%3A40%3A00\.123456Z$/);
-  A.deepStrictEqual(JSON.parse(JSON.parse(calls[1][2]).fields.j.stringValue), [{ id: 1, a: 11 }, { id: 3, a: 4 }, { id: 9, a: 7 }]);
+  A.equal(calls[1][1], 'POST'); A.match(calls[1][0], /projects\/marassi-app\/databases\/\(default\)\/documents:commit$/);
+  const w = JSON.parse(calls[1][2]).writes; A.equal(w.length, 1); A.deepStrictEqual(w[0].currentDocument, { updateTime: '2026-12-18T18:40:00.123456Z' }); A.equal(w[0].update.name, 'projects/marassi-app/databases/(default)/documents/costs/exg');
+  A.deepStrictEqual(JSON.parse(w[0].update.fields.j.stringValue), [{ id: 1, a: 11 }, { id: 3, a: 4 }, { id: 9, a: 7 }]);
 });
 
 test('someone saved in between → read again and merge again (no overwrite)', async () => {
   let n = 0; const seen = [];
   const { obxRestTry } = env(async (url, opt) => {
     if (!opt.method) { n++; return res(200, { fields: { x: { integerValue: String(n) } }, updateTime: 't' + n }); }
-    seen.push(url); return seen.length == 1 ? res(400, {}) : res(200, {});
+    seen.push(opt.body); return seen.length == 1 ? res(400, {}) : res(200, {});
   });
   A.equal(await obxRestTry({ c: 'diag', d: 'wapull_last', b: null, v: { r: 'nodesk' }, tr: 3 }), true);
-  A.equal(n, 2); A.match(seen[1], /updateTime=t2$/);
+  A.equal(n, 2); A.equal(JSON.parse(seen[1]).writes[0].currentDocument.updateTime, 't2');
 });
 
 test('new document uses «must not exist yet»; delete of a missing document counts as done', async () => {
   const urls = [];
-  const { obxRestTry } = env(async (url, opt) => { urls.push(opt.method || 'GET'); if (!opt.method) return res(404, {}); A.match(url, /exists=false$/); return res(200, {}); });
+  const { obxRestTry } = env(async (url, opt) => { urls.push(opt.method || 'GET'); if (!opt.method) return res(404, {}); A.deepStrictEqual(JSON.parse(opt.body).writes[0].currentDocument, { exists: false }); return res(200, {}); });
   A.equal(await obxRestTry({ c: 'diag', d: 'x', v: { a: 1 }, tr: 2 }), true);
-  A.deepStrictEqual(urls, ['GET', 'PATCH']);
+  A.deepStrictEqual(urls, ['GET', 'POST']);
   const e2 = env(async () => res(404, {}));
   A.equal(await e2.obxRestTry({ c: 'bookings', d: 'b1', del: true, tr: 2 }), true);
 });
