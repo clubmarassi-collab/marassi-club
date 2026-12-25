@@ -2777,13 +2777,6 @@ let[a,b,c2,d,e,f,g,h]=S;for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25
 [a,b,c2,d,e,f,g,h].forEach((v,i)=>S[i]=(S[i]+v)|0)}
 return S.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')}
 const sha=async s=>sha256([...new TextEncoder().encode('mc|'+s)]);
-function dayLedger(d){const ins=[],outs=[];
-B.forEach(b=>P(b).forEach(p=>{if(p.d!=d)return;if(p.sp&&p.spn&&+p.tot){const pk=[p.no,p.spn].sort().join('|');if(ins.some(x=>x.pk==pk))return;const ob=B.find(z=>z.id==p.sp);ins.push({pk,no:(p.no||'')+' + '+p.spn,who:b.gn,amt:+p.tot,mt:PAYM[p.mt]||'نقدي',ref:(b.no||'')+' + '+((ob&&ob.no)||'')+' (القاعتين)'});return}ins.push({no:p.no||'',who:b.gn,amt:+p.a||0,mt:PAYM[p.mt]||'نقدي',ref:b.no||''})}));
-OTH.forEach(o=>{if(o.d==d&&+o.a>0)ins.push({no:o.no||'',who:o.cat+(o.w?' – '+o.w:''),amt:+o.a||0,mt:PAYM[o.mt]||'نقدي',ref:o.ref||'إيراد تاني'})});
-LOC.forEach(l=>{if(l.st=='ملغي')return;(l.pays||[]).forEach(p=>{if(p.d==d)ins.push({no:p.no||'',who:l.gn+' (لوكيشن)',amt:+p.a||0,mt:PAYM[p.mt]||'نقدي',ref:l.no||'لوكيشن'})})});
-outsAll(d).forEach(e=>{if(e.d==d)outs.push({no:e.no||'',who:e.who,amt:+e.a||0,cat:e.cat,i:e.i||''})});
-return{ins,outs}}
-
 const nD=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}catch(e){return d}};
 const tkDone=k=>!!TSK[k];
 const tkSet=async(k,v)=>{if(v)TSK[k]={d:today(),u:ME.n||ROLEN[ME.role]||'المالك',ts:new Date().toISOString()};else delete TSK[k];await sv('tsk',TSK)};
