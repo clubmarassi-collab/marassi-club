@@ -9413,7 +9413,8 @@ const earOpen=()=>own()&&BR.open&&earSeen()&&!(EAR.nameOnly>Date.now());
 /* a voice has a pitch (75–400 Hz) that a hiss, a knock or paper doesn't */
 function earVoiced(p){let e=0;for(let i=0;i<400;i+=2)e+=p[i]*p[i];if(e<1e5)return false;let best=0;for(let l=40;l<=213;l+=2){let c=0,d=0;for(let i=0;i<400;i+=2){c+=p[i]*p[i+l];d+=p[i+l]*p[i+l]}const v=c/Math.sqrt(e*d+1);if(v>best)best=v}return best>.55}
 function earTalk(pcm,rms,fl){const R=EAR.ring=EAR.ring||[];R.push(pcm);if(R.length>32)R.shift();const H=EAR.vh=EAR.vh||[];H.push(rms>Math.max(.002,fl*2.5)&&earVoiced(pcm)?1:0);if(H.length>12)H.shift();
- if(H.reduce((a,b)=>a+b,0)<6||Date.now()<(EAR.next2||0))return false;const t=R.splice(0);EAR.vh=[];vDiag('ear-talk','');if(!navigator.onLine)return false;BR.call=true;V.gum=null;V.st=EAR.st;if(!lvCan()){core('listen');recStart();return true}lvStart(t,true);return true}
+ if(H.reduce((a,b)=>a+b,0)<6||Date.now()<(EAR.next2||0))return false;const nw=Date.now();EAR.t2=(EAR.t2||[]).filter(x=>nw-x<3600e3);
+ /* the free limit is his: with the screen open in a talking office the line opens by itself 40 times an hour at most, then it waits for the name until the hour frees up */if(EAR.t2.length>=40){EAR.nameOnly=EAR.t2[0]+3600e3;vDiag('ear-rest','talk 40/h');EAR.vh=[];return false}EAR.t2.push(nw);const t=R.splice(0);EAR.vh=[];vDiag('ear-talk','');if(!navigator.onLine)return false;BR.call=true;V.gum=null;V.st=EAR.st;if(!lvCan()){core('listen');recStart();return true}lvStart(t,true);return true}
 function earChunk(pcm,rms){if(!EAR.on)return;if(!own()){earOff();return}/* locked: closes at once */EAR.ca=Date.now();
  if(LV.on&&LV.auto&&!LV.mic){LV.pre.push(pcm);return}/* what he says right after the name, until the call's own mic is ready */
  if(earBusy()||LV.src.size){EAR.mute=Date.now()+900;return}if(Date.now()<(EAR.mute||0))return;if(EAR.mute){EAR.mute=0;EAR.w.postMessage({reset:1});EAR.ring=[];EAR.vh=[]}

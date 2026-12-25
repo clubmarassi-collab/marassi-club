@@ -143,3 +143,11 @@ test('brain screen open: he talks without the name; closed or hidden: only the n
 test('its own voice coming back is not a question', () => {
   const { br } = load(), { LV } = br.lv; LV.la = 'صرفنا النهارده تلات آلاف وخمسمية جنيه كهربا المكتب'; LV.et = Date.now(); assert.equal(br.lv.own('صرفنا النهارده تلات آلاف'), true); assert.equal(br.lv.own('مين عليه فلوس الأسبوع ده'), false); LV.et = Date.now() - 9000; assert.equal(br.lv.own('صرفنا النهارده تلات آلاف'), false);
 });
+
+test('brain screen open in a talking office: at most 40 openings an hour, then the name again', () => {
+  const src = E.match(/function earTalk\([\s\S]*?\n\}?(?=function earChunk)/)[0]; let now = 1e9, started = 0; const EAR = {}, log = [];
+  const f = new Function('EAR', 'Date', 'earVoiced', 'vDiag', 'navigator', 'BR', 'V', 'lvCan', 'lvStart', 'core', 'recStart', src + ';return earTalk')(EAR, { now: () => now }, () => true, (a, b) => log.push(a + ' ' + b), { onLine: true }, {}, {}, () => true, () => { started++ }, () => {}, () => {});
+  const talk = () => { for (let i = 0; i < 8; i++) if (f([], .1, .001)) return true; return false };
+  const t0 = now; for (let i = 0; i < 60; i++) { now += 30e3; talk() } assert.equal(started, 40); assert.ok(log.includes('ear-rest talk 40/h')); assert.equal(EAR.nameOnly, t0 + 30e3 + 3600e3);
+  now = EAR.nameOnly + 1; assert.equal(talk(), true, 'opens again once the hour frees up');
+});
