@@ -5628,10 +5628,11 @@ function dayFile(d){const y=addD(d,-1),/* saved times are UTC, so a Cairo day is
  live=B.filter(b=>b&&b.st!='ملغي'),disc=live.filter(b=>!b.free&&+b.disc>0&&on(b.discAt||b.cts)).map(b=>({t:on(b.discAt||b.cts),amount:dfN(b.disc),booking:dfNo(b.no),...(b.discAt?dfBy(b.discBy):{})})).sort(up),
  made=B.filter(b=>b&&on(b.cts)).map(b=>({t:on(b.cts),booking:dfNo(b.no),...dfBy(b.cu)})).sort(up),changes=dfChanges(on,N).sort(up),
  seen=new Set([...receipts,...disc,...made,...changes].flatMap(x=>[x.booking,x.booking2]).filter(Boolean)),bookings=B.filter(b=>b&&seen.has(dfNo(b.no))).map(b=>dfBook(b,N,on)).sort((a,b)=>a.booking<b.booking?-1:1),
+ /* what tomorrow's weddings need from the store: it is carried to the fridge the evening before */tomorrow=live.filter(b=>b.date==addD(d,1)).map(b=>({hall:dfHall(b.hall),booking:dfNo(b.no),from:dfHm(times(b.date,b.per)[0]),cans:needOf(b).can+MQ(b).o1+MQ(b).o2,water:needOf(b).water})),
  events=live.filter(b=>b.date==d).map(b=>{const q=MQ(b),tm=times(b.date,b.per),K=['m1','m2','m3','m4','m5'],n=K.reduce((s,k)=>s+q[k],0),v=K.reduce((s,k,i)=>s+q[k]*PO(b,k,+cP(b,'p'+(i+1))||0),0);
-  return{hall:dfHall(b.hall),booking:dfNo(b.no),from:dfHm(tm[0]),to:dfHm(tm[1]),guests:+b.guests||0,meals:dfMeals(b),cans:needOf(b).can+q.o1+q.o2,meal_price:n?Math.round(v/n):0,can_price:dfN(PO(b,'cans',+cP(b,'canSell')||0))}}),
+  return{hall:dfHall(b.hall),booking:dfNo(b.no),from:dfHm(tm[0]),to:dfHm(tm[1]),guests:+b.guests||0,meals:dfMeals(b),cans:needOf(b).can+q.o1+q.o2,meal_price:n?Math.round(v/n):0,can_price:dfN(PO(b,'cans',+cP(b,'canSell')||0)),water:needOf(b).water}}),
  halls=[...new Set(events.map(e=>e.hall))],wages=halls.map(h=>({role:'عمال اليومية',hall:h,count:EMP.filter(e=>e&&e.t=='d'&&!empOff(e,d)&&e.h&&dfHall(e.h)==h).reduce((s,e)=>s+(+e.c||1),0)})).filter(w=>w.count);
- return{day:d,receipts,discounts:disc,bookings_made:made,bookings,changes,quotes:[],events,wages,deliveries:[]}}
+ return{day:d,receipts,discounts:disc,bookings_made:made,bookings,changes,quotes:[],events,tomorrow,wages,deliveries:[]}}
 const dfOn=()=>{try{return localStorage.getItem('mcdayfile')=='1'}catch(_){return false}},dfCan=()=>!!(S.owner&&!OFF()&&window.__mcDesk&&wkOwnPc()&&DESK&&DESK.fs&&DESK.fs.writeFile),DFL={};
 async function dfRun(){try{if(!dfOn()||!dfCan()||!B||!B.length)return '';try{await DESK.fs.readFile(DFDIR+'/app/parts.json','utf8')}catch(_){return 'none'}
  const now=dfAt(new Date()).d,L=[addD(now,-1),now];await DESK.fs.mkdir(DFDIR+'/from-system',{recursive:true});

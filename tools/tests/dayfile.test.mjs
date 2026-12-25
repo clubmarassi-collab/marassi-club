@@ -63,7 +63,7 @@ test('no client name, phone, ID or note anywhere, even inside other fields', () 
   for (const bad of PERSONAL) assert.ok(!t.includes(bad), bad + ' in ' + t);
   assert.ok(!/\d{7}/.test(t.replace(/\d{4}-\d\d-\d\d/g, '')), 'no long number'); assert.equal(j.receipts.length, 5);
   const keys = new Set(); JSON.stringify(j, (k, v) => { if (k && isNaN(k)) keys.add(k); return v });
-  assert.deepEqual([...keys].sort(), ['amount', 'before_discount', 'booking', 'bookings', 'bookings_made', 'by', 'can_price', 'cans', 'changes', 'count', 'created', 'date', 'day', 'deliveries', 'deposit', 'discount', 'discounts', 'events', 'extras', 'field', 'from', 'gifts', 'guests', 'hall', 'item', 'kind', 'meal_price', 'meals', 'method', 'new', 'old', 'paid', 'period', 'price', 'qty', 'quotes', 'receipt', 'receipts', 'role', 'status', 't', 'to', 'type', 'wages']);
+  assert.deepEqual([...keys].sort(), ['amount', 'before_discount', 'booking', 'bookings', 'bookings_made', 'by', 'can_price', 'cans', 'changes', 'count', 'created', 'date', 'day', 'deliveries', 'deposit', 'discount', 'discounts', 'events', 'extras', 'field', 'from', 'gifts', 'guests', 'hall', 'item', 'kind', 'meal_price', 'meals', 'method', 'new', 'old', 'paid', 'period', 'price', 'qty', 'quotes', 'receipt', 'receipts', 'role', 'status', 't', 'to', 'tomorrow', 'type', 'wages', 'water']);
 });
 test('a booking made that day: date, hall, guests, meals, agreed price, deposit, discount, gifts and extras', () => {
   const r = rig(), b = bk(r.j(), 'MC-0901');
@@ -113,7 +113,8 @@ test('the owner\'s decisions: discount, gift and free price, with the result and
 });
 test('tonight\'s events keep the shape the camera program already reads', () => {
   const j = rig().j();
-  assert.deepEqual(j.events, [{ hall: 'مراسي', booking: 'MC-0902', from: '18:00', to: '22:00', guests: 320, meals: 310, cans: 250, meal_price: 68, can_price: 12 }, { hall: 'لامور', booking: 'LM-0904', from: '13:00', to: '17:00', guests: 80, meals: 80, cans: 80, meal_price: 60, can_price: 15 }]);
+  assert.deepEqual(j.events, [{ hall: 'مراسي', booking: 'MC-0902', from: '18:00', to: '22:00', guests: 320, meals: 310, cans: 250, meal_price: 68, can_price: 12, water: 42 }, { hall: 'لامور', booking: 'LM-0904', from: '13:00', to: '17:00', guests: 80, meals: 80, cans: 80, meal_price: 60, can_price: 15, water: 0 }]);
+  assert.deepEqual(rig().j('2026-12-23').tomorrow.map(e => [e.hall, e.booking, e.from, e.cans, e.water]), [['مراسي', 'MC-0902', '18:00', 250, 42], ['لامور', 'LM-0904', '13:00', 80, 0]]);
   assert.deepEqual(j.wages, [{ role: 'عمال اليومية', hall: 'مراسي', count: 3 }]);
 });
 test('after a price change an old booking keeps the price it was made at, here too', () => {
@@ -121,7 +122,7 @@ test('after a price change an old booking keeps the price it was made at, here t
   const ev = no => rig(up).j().events.find(e => e.booking == no); assert.equal(ev('MC-0902').meal_price, 68); assert.equal(ev('LM-0904').can_price, 15);
 });
 test('an empty day, and a booking with almost nothing in it', () => {
-  assert.deepEqual(rig().j('2026-11-01'), { day: '2026-11-01', receipts: [], discounts: [], bookings_made: [], bookings: [], changes: [], quotes: [], events: [], wages: [], deliveries: [] });
+  assert.deepEqual(rig().j('2026-11-01'), { day: '2026-11-01', receipts: [], discounts: [], bookings_made: [], bookings: [], changes: [], quotes: [], events: [], tomorrow: [], wages: [], deliveries: [] });
   const j = rig(d => { d.B.push({ id: 'z', no: 'MC-0999', cts: at('09:00') }) }).j(); assert.equal(bk(j, 'MC-0999').deposit, 0); assert.equal(bk(j, 'MC-0999').date, null);
 });
 test('writes today and yesterday in one local folder, and again only when something changed; the system\'s own data is untouched', async () => {
