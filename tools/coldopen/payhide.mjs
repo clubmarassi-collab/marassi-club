@@ -13,8 +13,8 @@ const bk = (id, no, hall, date) => ({ id, no, hall, date, per: 'e', st: 'مؤك�
 function sample() {
   return { cfg: { halls: { m: { p: 25000 }, l: { p: 15000 } }, open: { cash: 10000, cus: 0, insta: 0, wallet: 0, bank: 0 } }, B: [bk('b1', 'MC-9001', 'm', '2026-12-19'), bk('b2', 'LM-9001', 'l', '2026-12-20')],
     emp: [
-      { id: 'h1', n: 'موظف مخفي شهري', t: 'm', r: 7000, c: 1, h: '', hid: true, l: [pay(T, 500, 'V-9001', 'adv'), pay('2026-12-10', 700, 'V-9002', 'sal')] },
-      { id: 'h2', n: 'موظف مخفي يومي', t: 'd', r: 300, c: 1, h: '', hid: true, l: [pay('2026-12-19', 100, 'V-9003')] },
+      { id: 'h1', n: 'موظف مخفي شهري', t: 'm', r: 7000, c: 1, h: '', hid: true, l: [{ ...pay(T, 500, 'V-9001', 'adv'), fs: 1 }, { ...pay('2026-12-10', 700, 'V-9002', 'sal'), fs: 1 }] },
+      { id: 'h2', n: 'موظف مخفي يومي', t: 'd', r: 300, c: 1, h: '', hid: true, l: [{ ...pay('2026-12-19', 100, 'V-9003'), fs: 1 }] },
       { id: 'w1', n: 'ستاف تجربة', t: 'd', r: 200, c: 2, h: 'm', l: [pay('2026-12-19', 150, 'V-9004')] },
       { id: 'w2', n: 'شهري تجربة', t: 'm', r: 6000, c: 1, h: '', l: [pay('2026-12-10', 1000, 'V-9005', 'adv')] },
     ], exg: [{ id: 'e1', d: T, cat: 'أخرى', i: 'تجربة', a: 70, mt: 'cash', no: 'V-9006', u: 'تجربة', ts: NOW }], att: [{ id: 'a1', d: '2026-12-10', e: 'h1', in: '16:00' }, { id: 'a2', d: '2026-12-10', e: 'w2', in: '16:00' }] };
@@ -60,7 +60,7 @@ for (const role of ['acc', 'book']) {
   const a = await read(vary(load(), 73019, 1301), role), b = await read(vary(load(), 91057, 4703), role);
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
     n++; const A = String(a[k] ?? '').split('\n'), Bb = String(b[k] ?? '').split('\n'), df = A.map((x, i) => [A[i - 1], x, Bb[i]]).filter(z => z[1] !== z[2]);
-    const real = df.filter(z => !cash.test(z[0] + z[1])); if (df.length > real.length) cashSeen.add(k); // the cash in the accountant's own hand follows every cash payment
+    const real = df.filter(z => !process.env.DATA || !cash.test(z[0] + z[1])); if (df.length > real.length) cashSeen.add(k); // real data only: payments before 25/12/2026 were counted from the accountant's cash; since then they leave the office safe (fs)
     if (/ !$/.test(k) || A.length != Bb.length || real.length) bad.push(role + ': ' + k + (process.env.DATA ? ' → ' + JSON.stringify(df.slice(0, 4)) : ''));
     for (const v of nos) if (String(a[k]).includes(v)) bad.push(role + ': ' + k + ' shows voucher ' + v);
   }
