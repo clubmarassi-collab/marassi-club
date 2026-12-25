@@ -8,13 +8,21 @@ permissions:
   contents: read
   actions: read
 jobs:
-  ghear:
+  lab:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
+    strategy: { fail-fast: false, max-parallel: 3, matrix: { v: ["base"] } }
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: actions/download-artifact@v4
-        with: { name: gate, path: tools/jvlive/gate, run-id: 51780521830, github-token: "${{ github.token }}" }
+        with: { name: qs, path: tools/jvlive/out, run-id: 51776741799, github-token: "${{ github.token }}" }
       - working-directory: tools/jvlive
-        env: { GH: "${{ github.token }}" }
-        run: pip install -q sherpa-onnx numpy 2>&1 | tail -1; python3 -u gate-hear.py auto
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          timeout 240 npx playwright install --with-deps chromium >/dev/null
+          timeout 300 node lab.mjs ../../index-b.html "${{ matrix.v }}" "[[1,9],[1,9]]"
