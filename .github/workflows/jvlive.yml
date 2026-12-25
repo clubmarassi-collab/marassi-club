@@ -8,13 +8,43 @@ permissions:
   contents: read
   actions: read
 jobs:
+  say:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy: { fail-fast: false, max-parallel: 2, matrix: { include: [{ v: a, s: 3 }, { v: a, s: 4 }] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - working-directory: tools/jvlive
+        run: npm install --omit=dev --no-audit --no-fund >/dev/null && timeout 480 node amounts.mjs new ${{ matrix.v }} ${{ matrix.s }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'snd-${{ matrix.v }}${{ matrix.s }}', path: tools/jvlive/snd, retention-days: 1 }
+  ear2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'snd-*', merge-multiple: true, path: tools/jvlive/snd, run-id: 51744833071, github-token: '${{ github.token }}' }
+      - working-directory: tools/jvlive
+        run: npm install --omit=dev --no-audit --no-fund >/dev/null && node ear2.mjs a1_06 a1_11 a2_01 a2_03 a2_06 a2_11 b1_00 b1_01 b1_11 b2_01 b2_09 b2_11 b2_13
   hear:
+    needs: say
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { n: [a1, a2, b1, b2], k: [0, 1, 2] } }
+    strategy: { fail-fast: false, matrix: { n: [a3, a4], k: [0, 1, 2] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
-        with: { name: 'snd-${{ matrix.n }}', path: tools/jvlive/snd, run-id: 51744833071, github-token: '${{ github.token }}' }
+        with: { name: 'snd-${{ matrix.n }}', path: tools/jvlive/snd }
       - working-directory: tools/jvlive
         run: python3 -m pip install -q faster-whisper && python3 hear.py ${{ matrix.k }}
