@@ -27,9 +27,9 @@ test('owner only, screen only, paper fenced off, motion stops with Reduce Motion
   assert.ok(!/animation:/.test(css.slice(0, css.indexOf('prefers-reduced-motion:no-preference'))), 'no motion outside the guarded block');
 });
 
-test('owner look never stops while the window is visible (24/12 «لا متقفش خالص»): after 60 s without use it slows to ~5 fps; it stops only when hidden; clock keeps ticking', () => {
+test('owner look never stops while the window is visible (24/12 «لا متقفش خالص»): after 10 min without touch or talk it slows to ~5 fps; it stops only when hidden; clock keeps ticking', () => {
   const c = HTML.slice(HTML.indexOf('/*JV1 '), HTML.indexOf('/*JV1-END*/'));
-  assert.ok(c.includes('IDLE=60000'));
+  assert.ok(c.includes('IDLE=600000')); assert.ok(c.includes('window.__jvWake=wake'), 'talking to it counts as use');
   assert.match(c, /function frame\(t\)\{\/\*[^*]*\*\/if\(document\.hidden\)\{pt=0;if\(!slp\)\{slp=1;document\.documentElement\.classList\.add\('jvidle'\)\}return\}const calm=performance\.now\(\)-act>\(window\.__jvIdleMs\|\|IDLE\)&&!talking\(\);/, 'stops only when hidden');
   assert.match(c, /requestAnimationFrame\(frame\);if\(bigW&&pt&&t-pt<250\)iv\+=\(t-pt-iv\)\*\.04;pt=t;if\(t-last<\(calm\?200:/, 'idle: keeps drawing, about 5 frames a second');
   for (const k of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']) assert.ok(c.includes(`'${k}'`), 'back to full speed on ' + k);
@@ -48,7 +48,7 @@ test('the ball moves off buttons and figures without touching the place the owne
 
 test('moving hall pictures: small ones stay still; big ones stop with a hidden window, and for staff also with nobody at the screen', () => {
   const c = HTML.slice(HTML.indexOf('/*CALM'), HTML.indexOf('/*CALM-END*/')).replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.ok(/pauseAnimations\(\)/.test(c) && /unpauseAnimations\(\)/.test(c) && /document\.hidden/.test(c) && c.includes('IDLE=60000'));
+  assert.ok(/pauseAnimations\(\)/.test(c) && /unpauseAnimations\(\)/.test(c) && /document\.hidden/.test(c) && c.includes('IDLE=60000;'));
   assert.ok(/width<130/.test(c), 'list-size pictures stay still');
   assert.ok(!/localStorage|sessionStorage|\bput\(|\bsv\(|dbw\(|delete /.test(c));
   assert.ok(c.includes("const own=document.documentElement.classList.contains('jvx'),still=(calm&&!own)||document.hidden;"), 'owner look: idle does not stop them; staff: as before');

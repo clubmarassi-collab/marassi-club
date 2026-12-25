@@ -119,6 +119,13 @@ test('figures guard: off for now; when on, a name-call on an untouched device gi
   E1.act = Date.now(); assert.match(await on.br.lv.tool('find_bookings', { from: '2026-12-01', to: '2026-12-31' }), /مجموع الباقي عليهم: 20,000/, 'one touch lifts it'); E1.act = 0; LV.auto = false; assert.match(await on.br.lv.tool('find_bookings', { from: '2026-12-01', to: '2026-12-31' }), /20,000/, 'the mic button is a touch');
 });
 
+/* the real listening code with a made-up window, clock and room */
+function ears() {
+  const src = E.slice(E.indexOf('const earMin='), E.indexOf('/* a voice has a pitch (75')) + E.slice(E.indexOf('function earTalk('), E.indexOf('function earChunk(')), w = {}, EAR = {}, S = {}, BR = {}, V = {}, log = [];
+  const f = new Function('window', 'document', 'navigator', 'Date', 'own', 'EAR', 'BR', 'V', 'S', 'vDiag', 'earVoiced', 'lvCan', 'lvStart', 'recStart', src + ';return {talk:earTalk,open:earOpen}')({ get screenX() { return w.sx }, screenY: 0 }, { get hidden() { return w.hidden }, hasFocus: () => w.focus }, { userAgent: 'MarassiClub/1 Electron/39', onLine: true }, { now: () => w.now }, () => w.own, EAR, BR, V, S, (a, b) => log.push(a + ' ' + b), () => w.voiced, () => true, () => {}, () => {});
+  const reset = () => { for (const o of [EAR, BR, V]) for (const k in o) delete o[k]; Object.assign(w, { now: 1e9, sx: 0, hidden: false, focus: true, own: true, voiced: true }); log.length = 0; f.open() };
+  return { f, w, EAR, S, log, reset, talk: (rms, n = 12) => { for (let i = 0; i < n; i++) if (f.talk([], rms, .0001)) return true; return false } };
+}
 /* 25/12 (owner: «معلق و بيهنج جارفيز», «و ليه بيكتب الي بقوله انا قولت ميكتبش», «من غير ما اقول اسمه») */
 test('voice talk: no way of listening writes his words or the answer', () => {
   assert.equal((BR.match(/lshow\(/g) || []).length, 2, 'only its definition and a question he typed'); assert.match(BR, /function lvText\(q\)\{lhush\(\);ldone\(\);const it=litem\(\);it\.qh=false;lshow\(it\)/);
@@ -137,9 +144,41 @@ test('speech check on the device: a voice passes, hiss and a click do not', () =
 test('no freeze: one line at a time, every wait has an end, dead mic and dead speaker are seen', () => {
   assert.match(L, /function lvOpen\(first\)\{try\{LV\.ws&&LV\.ws\.close\(\)\}/); assert.match(L, /LV\.gen\+\+;try\{ws\.close\(\)\}catch\(_\)\{\}lvLost\(0,'timeout'\)/); assert.match(L, /if\(LV\.on&&LV\.gen==g\)lvOpen/); assert.match(L, /Promise\.race\(\[ltool\(/); assert.match(L, /'lv-stall','mic'/); assert.match(L, /'lv-stall','speaker /); assert.match(L, /'lv-stall','answer'/); assert.match(E, /'ear-stall'/); assert.match(E, /devicechange/); assert.match(BR, /srOk=\(\)=>.*Electron\|MarassiClub/);
 });
-test('brain screen open: he talks without the name; closed or hidden: only the name, on the device', () => {
-  assert.match(E, /earOpen=\(\)=>own\(\)&&BR\.open&&earSeen\(\)/); assert.match(E, /if\(document\.hidden\)return false;if\(!\/Electron\|MarassiClub\/\.test\(navigator\.userAgent\)\)return true;if\(document\.hasFocus\(\)\)/); assert.match(L, /if\(LV\.auto==2&&!earOpen\(\)\)return;/); assert.match(E, /if\(earOpen\(\)\)\{if\(earTalk\(pcm,rms,fl\)\)return\}else if\(EAR\.ring/); assert.match(L, /LV\.auto==2&&!earOpen\(\)&&!\(BR\.open&&!document\.hidden&&\(LV\.src\.size\|\|LV\.tool\)\)\)return lvEnd\(''\)/); assert.match(E, /EAR\.emp2>=5/); assert.match(BR, /document\.hidden&&LV\.on\)\{const ph=LV\.auto==2\|\|/);
+test('any screen in front of him: he talks without the name; hidden, minimised or another program for a minute: only the name', () => {
+  assert.match(L, /LV\.auto==2&&!earOpen\(\)&&!\(!document\.hidden&&\(LV\.src\.size\|\|LV\.tool\)\)\)return lvEnd\(''\)/); assert.match(L, /if\(LV\.auto==2&&!earOpen\(\)\)return;/); assert.match(E, /EAR\.emp2>=5/); assert.doesNotMatch(E, /BR\.open/, 'no special screen');
+  const X = ears(); for (const route of ['dashboard', 'bookings', 'expenses', 'more']) { X.reset(); X.S.route = route; assert.equal(X.talk(.003), true, route) }
+  X.reset(); X.w.focus = false; X.w.now += 20e3; assert.equal(X.talk(.003), true, '20 s in another program'); X.reset(); X.w.focus = false; X.w.now += 61e3; assert.equal(X.talk(.003), false); assert.ok(X.log.some(l => /^ear-skip focus/.test(l)));
+  X.reset(); X.w.sx = -32000; assert.equal(X.talk(.003), false, 'minimised'); X.reset(); X.w.hidden = true; assert.equal(X.talk(.003), false, 'hidden'); X.reset(); X.w.own = false; assert.equal(X.f.open(), false, 'locked'); assert.match(E, /return\}earSeen\(\);/, 'the last use is noted also when nobody talks'); assert.match(E, /addEventListener\('blur',\(\)=>\{EAR\.foc=Date\.now\(\)\}\)/);
+});
+test('his quiet phone mic opens it, also with half-second holes; hiss, knocks and typing do not', () => {
+  const X = ears(); X.reset(); assert.equal(X.talk(.0014, 6), true, 'peak 0.017 voice level'); X.reset(); let ok = false; for (let i = 0; i < 40 && !ok; i++) ok = X.f.talk([], i % 16 < 6 ? .003 : .0001, .0001); assert.equal(ok, true, 'holes');
+  X.reset(); X.w.voiced = false; assert.equal(X.talk(.05, 60), false, 'no pitch: hiss, fan, paper'); X.reset(); for (let i = 0; i < 60; i++) assert.equal(X.f.talk([], i % 20 ? .0001 : .2, .0001), false, 'knocks');
+  X.reset(); X.EAR.kd = X.w.now - 500; assert.equal(X.talk(.003), false, 'typing'); X.w.now += 2500; assert.equal(X.talk(.003), true); X.reset(); assert.equal(X.talk(.0008, 40), false); assert.ok(X.log.some(l => /^ear-skip quiet/.test(l))); assert.equal(X.log.filter(l => /skip/.test(l)).length, 1, 'one word in 30 s at most');
+});
+test('a quiet mic: the whole sentence is brought up by the same amount, the first word too', () => {
+  const { br } = load(), { LV } = br.lv; LV.pk = .0045; const o = br.lv.amp(Int16Array.from([100, -100, 3000])); assert.ok(o[0] > 1400 && o[0] < 1700); assert.equal(o[1], -o[0]); assert.equal(o[2], 32767); LV.pk = .09; const p = Int16Array.from([5]); assert.equal(br.lv.amp(p), p, 'a normal mic is left alone');
+  assert.match(L, /if\(tail\)LV\.pre=tail\.map\(lamp\)/); assert.match(E, /LV\.pre\.push\(lamp\(pcm\)\)/); assert.match(L, /pk:tail\?EAR\.pk\|\|0:0/);
+});
+test('the line never closes on a word he has just started, and hears him right after a quiet close', () => {
+  assert.match(L, /if\(LV\.auto&&LV\.ready&&\(now-LV\.quiet>2500\|\|now-LV\.last>45e3\)/); assert.match(E, /EAR\.mute=n\+\(LV\.src\.size\|\|BR\.speaking\|\|V\.ctx\|\|LV\.say\|\|n<\(LV\.et\|\|0\)\+1200\?900:1\)/);
+});
+test('staying silent is not counted as an answer', () => {
+  assert.match(L, /if\(it\.nos\)return;if\(\/\^\\s\*<\\s\*no\\b\/i/); assert.match(L, /LV\.src\.size&&!\(LV\.it&&LV\.it\.nos\)\|\|LV\.tool/);
+});
+test('a talk that ended wrongly never leaves it deaf', () => {
+  const F = E.match(/function earFree\(\)\{[\s\S]*?\n(?=function earTick)/)[0]; let now = 1e9; const BR = { call: true }, V = {}, LV = {}, EAR = {}, log = []; const f = new Function('Date', 'BR', 'V', 'LV', 'EAR', 'earBusy', 'vDiag', 'lsayEnd', 'recStop', F + ';return earFree')({ now: () => now }, BR, V, LV, EAR, () => LV.on || !!LV.say || BR.call || BR.speaking || !!V.ctx, a => log.push(a), () => { LV.say = '' }, () => { V.ctx = null });
+  for (let i = 0; i < 25; i++) { f(); now += 2000 } assert.equal(BR.call, false); assert.deepEqual(log, ['ear-free']); BR.speaking = true; for (let i = 0; i < 20; i++) { f(); now += 2000 } assert.equal(BR.speaking, true, 'a long answer is left alone'); LV.on = true; BR.speaking = false; BR.call = true; for (let i = 0; i < 60; i++) { f(); now += 2000 } assert.equal(BR.call, true, 'a live call is not touched');
+});
+test('the line lost in a talk that opened by itself: one question the older way, then it listens again', () => {
+  assert.match(L, /LV\.off=Date\.now\(\)\+\(quota\?300e3:20e3\)/); assert.match(L, /if\(au\)\{V\.auto=1;EAR\.next2=Date\.now\(\)\+4e3\}BR\.call=!au;/); assert.match(BR, /const au=V\.auto;V\.auto=0;/);
+});
+test('answering never pulls the screen from something he is typing, and the listening sign does not restyle the page', () => {
+  assert.match(L, /if\(\/\^open_\/\.test\(n\)&&LV\.auto==2&&!BR\.open\)/); assert.match(L, /ما تفتحش شاشة ولا شباك غير لو طلب بنفسه/); assert.doesNotMatch(HTML, /jvhear/); assert.match(HTML, /#view \.jvcore\.hear::after/);
 });
 test('its own voice coming back is not a question', () => {
   const { br } = load(), { LV } = br.lv; LV.la = 'صرفنا النهارده تلات آلاف وخمسمية جنيه كهربا المكتب'; LV.et = Date.now(); assert.equal(br.lv.own('صرفنا النهارده تلات آلاف'), true); assert.equal(br.lv.own('مين عليه فلوس الأسبوع ده'), false); LV.et = Date.now() - 9000; assert.equal(br.lv.own('صرفنا النهارده تلات آلاف'), false);
+});
+
+test('a talking office: at most 40 openings an hour that were not for it, then the name again; answered ones do not count', () => {
+  const X = ears(); X.reset(); let n = 0; for (let i = 0; i < 60; i++) { X.w.now += 30e3; if (X.talk(.003)) n++ } assert.equal(n, 40); assert.ok(X.log.some(l => /^ear-skip limit/.test(l))); X.w.now += 3600e3; assert.equal(X.talk(.003), true); assert.match(E, /else if\(EAR\.t2\)EAR\.t2\.pop\(\);return\}/);
 });
