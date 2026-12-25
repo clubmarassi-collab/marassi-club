@@ -8,25 +8,10 @@ permissions:
   contents: read
   actions: read
 jobs:
-  say:
+  lab:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - working-directory: tools/jvlive
-        run: npm install --omit=dev --no-audit --no-fund >/dev/null && node speed-say.mjs
-      - uses: actions/upload-artifact@v4
-        with: { name: qs, path: tools/jvlive/out, retention-days: 1 }
-  speed:
-    needs: say
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy: { fail-fast: false, max-parallel: 3, matrix: { k: [0, 1, 2], n: [100, 500] } }
+    timeout-minutes: 10
+    strategy: { fail-fast: false, max-parallel: 3, matrix: { v: ["base,l1", "s300,l1s300", "m300,l1m300", "s400,g4s300"] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -35,9 +20,9 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: actions/download-artifact@v4
-        with: { name: qs, path: tools/jvlive/out }
+        with: { name: qs, path: tools/jvlive/out, run-id: 51776741799, github-token: "${{ github.token }}" }
       - working-directory: tools/jvlive
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
           timeout 240 npx playwright install --with-deps chromium >/dev/null
-          timeout 420 node speed.mjs ../../index.html ${{ matrix.k }} ${{ matrix.n }} 4
+          timeout 300 node lab.mjs ../../index.html "${{ matrix.v }}" "[[0,1],[0,2],[0,4],[1,2],[1,9],[2,4],[0,5],[1,7],[0,4,600],[1,2,600],[1,9,600],[2,4,600]]"
