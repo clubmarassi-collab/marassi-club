@@ -1,0 +1,23 @@
+name: Probe Dec 25 (read-only, codes and counts only)
+on:
+  push:
+    branches: [claude/probe-1225]
+    paths: ['tools/probe/**', '.github/workflows/probe1225.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Probe
+        working-directory: tools/probe
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null 2>&1
+          node probe.mjs
