@@ -6,6 +6,7 @@ on:
     paths: ['tools/jvlive/**', 'index.html', 'index-b.html', '.github/workflows/jvlive.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   wake:
     runs-on: ubuntu-24.04
@@ -18,6 +19,8 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: actions/download-artifact@v4
+        with: { name: talk, path: tools/jvlive/w, run-id: 51736800154, github-token: '${{ github.token }}' }
       - working-directory: tools/jvlive
         run: |
           npm install --omit=dev --no-audit --no-fund >/dev/null
