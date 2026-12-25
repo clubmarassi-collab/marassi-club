@@ -190,6 +190,6 @@ test('opened by talk: sound waits for its first word, and sound without words is
   set(2); hold('a'); hold('b'); assert.equal(LV.played, 0); said('صرفنا'); assert.equal(LV.played, 2); hold('c'); assert.equal(LV.played, 3, 'then straight through');
   set(2); hold('a'); said('<no speech>'); hold('b'); assert.equal(LV.played, 0); assert.equal(LV.hq.length, 0, 'silence stays silent');
   set(2); hold('a'); said('...'); hold('b'); assert.equal(LV.played, 0); assert.equal(LV.hqt, -1);
-  set(2); hold('a'); T.slice(-1)[0](); assert.equal(LV.played, 1, 'words that never come: plays after 0.7 s'); set(1); hold('a'); assert.equal(LV.played, 1, 'a call he opened himself is not held');
+  set(2); hold('a'); T.slice(-1)[0](); assert.equal(LV.played, 1, 'still talking, words late: plays after 0.7 s'); set(2); hold('a'); LV.hqe = 1; T.slice(-1)[0](); assert.equal(LV.played, 0, 'the turn is over and no word came: not played'); set(2); hold('a'); said('To ensure compliance, no'); assert.equal(LV.played, 0); set(1); hold('a'); assert.equal(LV.played, 1, 'a call he opened himself is not held');
   assert.match(L, /if\(LV\.hqt==-1\)lfree\(false\);LV\.hqo=0;LV\.hqe=1/);
 });
