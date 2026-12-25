@@ -8,14 +8,9 @@ permissions:
   contents: read
   actions: read
 jobs:
-  speed:
+  gsay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        r: [[b,0,100,4],[b,1,100,4],[b,2,100,4],[b,0,500,4],[b,1,500,4],[b,2,500,4],[b,0,100,1],[b,1,100,1],[b,2,100,1],[a,0,100,1],[a,1,100,1],[a,2,100,1],[b,0,1000,4],[b,1,1000,4]]
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -23,29 +18,18 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - uses: actions/download-artifact@v4
-        with: { name: qs, path: tools/jvlive/out, run-id: 51776741799, github-token: "${{ github.token }}" }
       - working-directory: tools/jvlive
-        run: |
-          npm install --omit=dev --no-audit --no-fund >/dev/null
-          timeout 240 npx playwright install --with-deps chromium >/dev/null
-          P=../../index.html; [ "${{ matrix.r[0] }}" = b ] && P=../../index-b.html
-          timeout 420 node speed.mjs $P ${{ matrix.r[1] }} ${{ matrix.r[2] }} ${{ matrix.r[3] }}
-  lab:
+        run: npm install --omit=dev --no-audit --no-fund >/dev/null && node gate-say.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: gate, path: tools/jvlive/gate, retention-days: 2 }
+  ghear:
+    needs: gsay
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    strategy: { fail-fast: false, max-parallel: 3, matrix: { v: ["base,s700"] } }
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: actions/download-artifact@v4
-        with: { name: qs, path: tools/jvlive/out, run-id: 51776741799, github-token: "${{ github.token }}" }
+        with: { name: gate, path: tools/jvlive/gate }
       - working-directory: tools/jvlive
-        run: |
-          npm install --omit=dev --no-audit --no-fund >/dev/null
-          timeout 240 npx playwright install --with-deps chromium >/dev/null
-          timeout 300 node lab.mjs ../../index.html "${{ matrix.v }}" "[[2,0],[2,3],[2,9],[0,3],[2,0,0,1],[2,3,0,1],[2,9,0,1],[0,3,0,1],[0,1],[0,4],[1,2]]"
+        env: { GH: "${{ github.token }}" }
+        run: pip install -q sherpa-onnx numpy 2>&1 | tail -1; python3 -u gate-hear.py auto
