@@ -4513,7 +4513,8 @@ async function wizSubmit(){const w=S.wiz;if(w.saving)return;
   /*SRVNO2 2026-12-23: the booking, contract and receipt numbers of a new booking come from the counter on the server (one transaction each), like payments. No answer → nothing is saved and the booking waits on the screen; a retry reuses what was already taken.*/
   const wn=()=>{w._nums={no:x.no,cno:x.cno,p:(x.pays||[]).filter(p=>p&&!p.sp).map(p=>p.no)}};
   if(!x.no){const hh=x.hall||'m';if(db&&typeof db.tx=='function'&&!OFF()){try{x.no=await srvBkNo(hh)}catch(_){wn();w._why='';wizWait(w);return}}else x.no=(hh=='l'?'LM-':'MC-')+String(Math.max(0,...B.filter(o=>(o.hall||'m')==hh).map(o=>+String(o.no||'').slice(3)||0))+1).padStart(4,'0')}
-  if(!x.cts){x.cts=new Date().toISOString();x.cu=meName()}
+  /*CTSFIX1 2026-12-25: «made at» and «made by» are written once, when the booking is new. An edit used to write them on an old booking that had none, which moved it onto today's prices and the new season and named the editor as its maker.*/
+  if(!x.cts&&!saved){x.cts=new Date().toISOString();x.cu=meName()}
   if(!x.cno){try{x.cno=rcNo('c',await srvNo('c'))}catch(_){wn();w._why='';wizWait(w);return}}wn();
   const pairBack=!saved&&x.pair?B.find(o=>o.id==x.pair):null;
   if(!S.owner&&!saved)x.freeReq=false;if(!S.owner&&!saved){const mx=discMx(x);if(+x.disc>mx){x.discReq=+x.disc;}else delete x.discReq}if(x.free){x.freeReq=false;x.freeBy='المالك'}if(!S.owner&&!x.freeReq&&!saved)delete x.freeWhy;
