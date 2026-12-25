@@ -30,7 +30,7 @@ test('live call: everything sent to Google passes the privacy scrub', () => {
 });
 test('live call: opens windows filled in, never saves', async () => {
   const { br, calls } = load(); const r = await br.lv.tool('open_form', { kind: 'expense', amount: 500, note: 'نور' }); assert.match(r, /لسه مفيش حاجة اتسجلت/); await br.lv.tool('open_form', { kind: 'payment', amount: 100, booking: 'MC-0018' }); assert.deepEqual(calls, ['expModal', 'payModal bMC-0018']);
-  assert.doesNotMatch(L, /\bsv\(|\bsave\(|sendWa|waSend|\.delete\(\)/); assert.equal((L.replace(E, '').match(/\.set\(/g) || []).length, 1, 'only his voice/language choice beside the key');
+  assert.doesNotMatch(L, /\bsv\(|\bsave\(|sendWa|waSend|\.delete\(\)/); assert.equal((L.replace(E, '').replace(GT, '').match(/\.set\(/g) || []).length, 1, 'only his voice/language choice beside the key');
 });
 test('live call: free line only, gold only when asked, no film voice', () => {
   const { br } = load(); const s = br.lv.sys(), t = JSON.stringify(br.lv.tools()); assert.doesNotMatch(t, /googleSearch/); assert.match(s, /ما تفتحش كلام في الدهب والدولار/); assert.match(s, /تقلد صوت ممثل/); assert.match(L, /const LMOD='gemini-3\.8-live'/);
@@ -93,6 +93,7 @@ test('all records: a hall price inside a season is the season\'s own, else the n
 });
 /* JVEAR1 (24/12/2026, «خليه شغال علي طول انه يسمع من غير ما ادوس حاجه» + «و ميكتبش انا بقوله ايه» + «و لا يكتبلي») */
 const E = HTML.slice(HTML.indexOf('/*JVEAR1'), HTML.indexOf('/*JVEAR1-END*/'));
+const GT = HTML.slice(HTML.indexOf('/*JVGATE1'), HTML.indexOf('/*JVGATE1-END*/')); /* its own tests: jvgate.test.mjs */
 test('name listening: owner only, on his own devices by itself, closes at once when he locks', () => {
   const { br, store } = load(); assert.equal(br.ear.pref(), false); store.mc2trust = '1'; assert.equal(br.ear.pref(), true); store.mcEar = '0'; assert.equal(br.ear.pref(), false);
   assert.match(E, /earWant=\(\)=>own\(\)&&earPref\(\)/); assert.match(E, /function earChunk\(pcm,rms\)\{if\(!EAR\.on\)return;if\(!own\(\)\)\{earOff\(\);return\}/); assert.match(E, /function earTick\(\)\{if\(!own\(\)\)\{if\(EAR\.on\)earOff\(\);return\}/); assert.match(E, /earPhone\(\)&&document\.hidden&&EAR\.on\)earOff/);
@@ -123,10 +124,10 @@ test('figures guard: off for now; when on, a name-call on an untouched device gi
 
 /* the real listening code with a made-up window, clock and room */
 function ears() {
-  const src = E.slice(E.indexOf('const earMin='), E.indexOf('/* a voice has a pitch (75')) + E.slice(E.indexOf('function earTalk('), E.indexOf('function earChunk(')), w = {}, EAR = {}, S = {}, BR = {}, V = {}, log = [];
-  const f = new Function('window', 'document', 'navigator', 'Date', 'own', 'EAR', 'BR', 'V', 'S', 'vDiag', 'earVoiced', 'lvCan', 'lvStart', 'recStart', 'ltalk', src + ';return {talk:earTalk,open:earOpen}')({ get screenX() { return w.sx }, screenY: 0 }, { get hidden() { return w.hidden }, hasFocus: () => w.focus }, { userAgent: 'MarassiClub/1 Electron/39', onLine: true }, { now: () => w.now }, () => w.own, EAR, BR, V, S, (a, b) => log.push(a + ' ' + b), () => w.voiced, () => true, () => {}, () => {}, () => {});
-  const reset = () => { for (const o of [EAR, BR, V]) for (const k in o) delete o[k]; Object.assign(w, { now: 1e9, sx: 0, hidden: false, focus: true, own: true, voiced: true }); log.length = 0; f.open() };
-  return { f, w, EAR, S, log, reset, talk: (rms, n = 12) => { for (let i = 0; i < n; i++) if (f.talk([], rms, .0001)) return true; return false } };
+  const src = E.slice(E.indexOf('const earMin='), E.indexOf('/* a voice has a pitch (75')) + E.slice(E.indexOf('function earTalk('), E.indexOf('function earChunk(')), w = {}, JG = {}, EAR = {}, S = {}, BR = {}, V = {}, log = [];
+  const f = new Function('window', 'document', 'navigator', 'Date', 'own', 'EAR', 'BR', 'V', 'S', 'vDiag', 'earVoiced', 'lvCan', 'lvStart', 'recStart', 'ltalk', 'JG', 'jgUp', src + ';return {talk:earTalk,open:earOpen}')({ get screenX() { return w.sx }, screenY: 0 }, { get hidden() { return w.hidden }, hasFocus: () => w.focus }, { userAgent: 'MarassiClub/1 Electron/39', onLine: true }, { now: () => w.now }, () => w.own, EAR, BR, V, S, (a, b) => log.push(a + ' ' + b), () => w.voiced, () => true, () => {}, () => {}, () => {}, JG, () => w.ears);
+  const reset = () => { for (const o of [EAR, BR, V]) for (const k in o) delete o[k]; Object.assign(w, { now: 1e9, sx: 0, hidden: false, focus: true, own: true, voiced: true, ears: true }); JG.on = false; log.length = 0; f.open() };
+  return { f, w, JG, EAR, S, log, reset, talk: (rms, n = 12) => { for (let i = 0; i < n; i++) if (f.talk([], rms, .0001)) return true; return false } };
 }
 /* 25/12 (owner: «معلق و بيهنج جارفيز», «و ليه بيكتب الي بقوله انا قولت ميكتبش», «من غير ما اقول اسمه») */
 test('voice talk: no way of listening writes his words or the answer', () => {
@@ -184,6 +185,7 @@ test('its own voice coming back is not a question', () => {
 
 test('a talking office: at most 40 openings an hour that were not for it, then the name again; answered ones do not count', () => {
   const X = ears(); X.reset(); let n = 0; for (let i = 0; i < 60; i++) { X.w.now += 30e3; if (X.talk(.003)) n++ } assert.equal(n, 40); assert.ok(X.log.some(l => /^ear-skip limit/.test(l))); X.w.now += 3600e3; assert.equal(X.talk(.003), true); assert.match(E, /else if\(EAR\.t2\)EAR\.t2\.pop\(\);return\}/);
+  X.reset(); X.JG.on = true; n = 0; for (let i = 0; i < 60; i++) { X.w.now += 30e3; if (X.talk(.003)) n++ } assert.equal(n, 60, 'judged on this PC first: it goes on listening'); assert.equal(X.EAR.t2.length, 40); assert.equal(X.JG.full, true, 'and past the limit the line waits for a question'); X.w.ears = false; X.w.now += 30e3; assert.equal(X.talk(.003), false, 'no ears on this PC: only the name'); assert.ok(X.log.some(l => /^ear-skip ears/.test(l)));
 });
 
 test('opened by talk: sound waits for its first word, and sound without words is never played', () => {
@@ -198,7 +200,7 @@ test('opened by talk: sound waits for its first word, and sound without words is
 
 test('he cuts in while it talks: the first word goes with the rest, its own sound does not', () => {
   const src = L.slice(L.indexOf('function lfloor('), L.indexOf('/* its own answer coming back')), sent = []; let now = 1e9;
-  const LV = { on: true, auto: 2, ready: true, src: { size: 1 }, got: 0, nf: .0002, pk: .02, ws: {} }, f = new Function('LV', 'Date', 'own', 'earOpen', 'lvEnd', 'lvSet', 'laud', 'lsend', src + ';return lchunk')(LV, { now: () => now }, () => true, () => true, () => {}, () => {}, u => sent.push(u[0]), () => {});
+  const LV = { on: true, auto: 2, ready: true, src: { size: 1 }, got: 0, nf: .0002, pk: .02, ws: {} }, f = new Function('LV', 'Date', 'own', 'earOpen', 'lvEnd', 'lvSet', 'laud', 'lsend', 'JG', src + ';return lchunk')(LV, { now: () => now }, () => true, () => true, () => {}, () => {}, u => sent.push(u[0]), () => {}, { on: false });
   const go = (n, rms, tag) => { for (let i = 0; i < n; i++) { now += 40; f(Int16Array.from([tag]), rms) } };
   go(60, .001, 1); assert.equal(sent.filter(x => x).length, 0, 'echo is not sent'); const at = sent.length; go(8, .02, 100); const got = sent.slice(at).filter(x => x >= 100); assert.equal(got.length, 8, 'every piece of his word: ' + got.length);
 });
