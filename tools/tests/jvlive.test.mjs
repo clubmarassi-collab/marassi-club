@@ -4,14 +4,15 @@ import assert from 'node:assert/strict';
 import { HTML, PXNOW } from './lib.mjs';
 const a = HTML.indexOf('/*JVLIVE1'), b = HTML.indexOf('/* ---------- asking: the real AI first', a), L = HTML.slice(a, b), BR = HTML.slice(HTML.indexOf('/*BRAIN1'), HTML.indexOf('/*BRAIN1-END*/'));
 const bk = o => ({ id: 'b' + o.no, gn: 'أحمد سعيد الششتاوي', bn: 'منى علي', gp: '01012345678', hall: 'm', per: 'e', st: 'مؤكد', t: 30000, pays: [{ d: '2026-12-01', a: 10000 }], ...o });
-function load(owner = true, over = {}) {
+const loadWith = src => load(true, {}, src);
+function load(owner = true, over = {}, src = BR) {
   const window = {}, store = {}, calls = [];
   const document = { addEventListener() {}, getElementById: () => null, querySelector: () => null, createElement: () => ({ style: {}, setAttribute() {}, remove() {}, classList: { toggle() {} } }), head: { appendChild() {} }, body: { appendChild() {} }, activeElement: null, documentElement: { style: {} } };
   const B = [bk({ no: 'MC-0018', date: '2026-12-24' }), bk({ no: 'LM-0007', hall: 'l', date: '2026-12-25', t: 17000, gn: 'كريم حسن', pays: [{ d: '2026-12-02', a: 17000 }] }), bk({ no: 'MC-0030', date: '2027-01-07', t: 28000 }), bk({ no: 'MC-0001', date: '2026-12-22', st: 'ملغي' })];
   const env = { S: { owner, logs: [] }, B, CFG: {}, EMP: [], SUP: [], EXG: [{ d: '2026-12-05', a: 7000, cat: 'صيانة' }], ATT: [], HALLS: { m: { n: 'Marassi Club', p: 25000 }, l: { n: 'Lamour', p: 15000 } }, total: b => b.t, paid: b => b.pays.reduce((x, p) => x + p.a, 0), today: () => '2026-12-24', addD: (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }, wdOf: () => 'الخميس', money: x => x + ' ج', ntM: x => (+x || 0).toLocaleString('en-US'), esc: String, pendOwn: () => false, toast() {}, go: r => calls.push('go ' + r), openBooking() {}, sv: async (...x) => calls.push('SAVE ' + x[0]), lg() {}, expModal: () => calls.push('expModal'), othModal() {}, payModal: id => calls.push('payModal ' + id), startWiz() {},
     auditSummary: ym => ({ mb: B.filter(b => b.date.startsWith(ym)), rv: 1000, dd: 0, sal: 0, gx: 0, el: 0, fx: 0, smf: 0, ck: 0, oi: 0, net: 0, byCat: {}, tIn: 0, tOut: 0 }), dc: () => 0, trzTotal: () => 80000, chBal: () => 50000, CH: ['cash'], PAYM: { cash: 'نقدي' }, sbT: () => 0, dueOf: () => '2026-12-04', insAll: () => [{ d: '2026-12-24', a: 500, who: 'أحمد سعيد الششتاوي', mt: 'cash' }], outsAll: () => [], auditIssues: () => [], perN: () => '', tHM: () => '', revRows: () => [], ADS: [], loanBal: () => 0, NAVALL: [['bookings', 'book', 'الحجوزات', 't'], ['sep']], DT: String,
     navigator: { onLine: true, userAgent: 'x' }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v) } }, document, window, setInterval() {}, setTimeout() {}, ...over };
-  const k = Object.keys(env); new Function(...k, PXNOW + 'const empOff=(e,d)=>(e.off||[]).some(o=>o.d==d);' + BR)(...k.map(x => env[x])); return { br: window.__brain, calls, store };
+  const k = Object.keys(env); new Function(...k, PXNOW + 'const empOff=(e,d)=>(e.off||[]).some(o=>o.d==d);' + src)(...k.map(x => env[x])); return { br: window.__brain, calls, store };
 }
 test('live call: owner only, and every way out closes the mic', () => {
   assert.ok(a > 0 && b > a); assert.match(L, /if\(!LV\.on\|\|!own\(\)\)\{if\(LV\.on\)lvEnd\(''\);return\}/); assert.match(L, /if\(!own\(\)\)return lvEnd\(''\)/); assert.match(L, /pagehide/); assert.match(L, /visibilitychange/); assert.match(L, /600e3\)lvEnd/);
@@ -99,9 +100,46 @@ test('name listening: nothing leaves the device before the name', () => {
   const W = new Function('return ' + E.match(/const EARW=("(?:[^"\\]|\\.)*")/)[1])(); new Function(W); assert.doesNotMatch(W, /fetch|WebSocket|importScripts|indexedDB/);
 });
 test('name listening: loads after the first screen, and a noisy room cannot spend the free limit', () => {
-  assert.match(E, /setInterval\(earTick,2000\);earTick\(\)\},8000\)/); assert.match(E, /EAR\.n\.length>=30/); assert.match(E, /EAR\.empty>=5\?1800e3/); assert.match(L, /LV\.auto&&\(Date\.now\(\)-LV\.last>/); assert.match(L, />25000\)\)return lvEnd\(''\)/);
+  assert.match(E, /setInterval\(earTick,2000\);earTick\(\)\},8000\)/); assert.match(E, /EAR\.n\.length>=30/); assert.match(E, /EAR\.empty>=5\?1800e3/); assert.match(L, /now-LV\.last>\(LV\.hd/); assert.match(L, /now-A>40000\|\|\(LV\.na\|\|0\)>=4\)return lvEnd\(''\)/);
 });
 test('name listening: his call comes before the waiting welcome, and Jarvis never answers in a third language', () => { assert.match(E, /H\.waiting\(\)\)H\.cancel\(\)/); assert.match(HTML, /waiting:\(\)=>!!PEND,cancel:/); assert.match(L, /لو سمعت لغة تانية يبقى السمع غلط/) });
 test('voice talk is not written: his words and the answer stay off the screen and out of the list', () => {
-  assert.match(L, /lv:true,qh:true\};LV\.it=it;/); assert.doesNotMatch(L.slice(L.indexOf('function litem'), L.indexOf('function lheard')), /BR\.log\.push/); assert.match(BR, /if\(voice&&!hrd&&it\.a\)\{lshow\(it\)/); assert.match(L, /vDiag\('lv-fix','n'\+bad\.length\)/); assert.doesNotMatch(BR, /vDiag\([^;]{0,60}(it\.q|it\.ai|bad\.join|un\.join)/);
+  assert.match(L, /lv:true,qh:true\};LV\.it=it;/); assert.doesNotMatch(L.slice(L.indexOf('function litem'), L.indexOf('function lheard')), /BR\.log\.push/); assert.match(BR, /if\(voice&&!hrd&&it\.a\)lnosound\(1\)/); assert.match(L, /vDiag\('lv-fix','n'\+bad\.length\)/); assert.doesNotMatch(BR, /vDiag\([^;]{0,60}(it\.q|it\.ai|bad\.join|un\.join)/);
+});
+test('name listening: a trusted device keeps it after the owner locks; an untouched device never turns it on', () => {
+  const { br, store } = load(); br.ear.tick(); assert.equal(store.mcEar, undefined); store.mc2trust = '1'; br.ear.tick(); assert.equal(store.mcEar, '1'); delete store.mc2trust; assert.equal(br.ear.pref(), true);
+  const b = load(); b.store.mc2trust = '1'; b.store.mcEar = '0'; b.br.ear.tick(); assert.equal(b.store.mcEar, '0', 'his own off stays off');
+  const c = load(false); c.store.mc2trust = '1'; c.br.ear.tick(); assert.equal(c.store.mcEar, undefined, 'nothing is remembered while the owner account is closed');
+});
+test('figures guard: off for now; when on, a name-call on an untouched device gives no figures', async () => {
+  const G = /const EARG=(\d+),/; assert.equal(+BR.match(G)[1], 0);
+  const on = loadWith(BR.replace(G, 'const EARG=10,')), LV = on.br.lv.LV, E1 = on.br.ear.EAR; LV.auto = true; E1.act = Date.now() - 11 * 60e3;
+  for (const [n, a] of [['hall_data', { section: 'numbers' }], ['money_period', { from: '2026-12-01', to: '2026-12-31' }], ['person_account', { name: 'x' }], ['booking_details', { number: 'MC-0018' }], ['search_money', {}], ['records', { kind: 'prices' }], ['open_screen', { screen: 'expenses' }], ['find_bookings', { owes_only: true }]]) { const r = await on.br.lv.tool(n, a); assert.match(r, /المس الشاشة/, n); assert.doesNotMatch(r, /\d,\d{3}/, n) }
+  const w = await on.br.lv.tool('find_bookings', { from: '2026-12-01', to: '2026-12-31' }); assert.match(w, /عدد الأفراح: 2/); assert.doesNotMatch(w, /\d,\d{3}|جنيه|الباقي/);
+  E1.act = Date.now(); assert.match(await on.br.lv.tool('find_bookings', { from: '2026-12-01', to: '2026-12-31' }), /مجموع الباقي عليهم: 20,000/, 'one touch lifts it'); E1.act = 0; LV.auto = false; assert.match(await on.br.lv.tool('find_bookings', { from: '2026-12-01', to: '2026-12-31' }), /20,000/, 'the mic button is a touch');
+});
+
+/* 25/12 (owner: «معلق و بيهنج جارفيز», «و ليه بيكتب الي بقوله انا قولت ميكتبش», «من غير ما اقول اسمه») */
+test('voice talk: no way of listening writes his words or the answer', () => {
+  assert.equal((BR.match(/lshow\(/g) || []).length, 2, 'only its definition and a question he typed'); assert.match(BR, /function lvText\(q\)\{lhush\(\);ldone\(\);const it=litem\(\);it\.qh=false;lshow\(it\)/);
+  const h = BR.match(/function hint\([^\n]*/)[0]; assert.doesNotMatch(h, /placeholder=t/); const d = BR.match(/function dictate\(\)\{[^\n]*/)[0]; assert.doesNotMatch(d, /focus|\.value=/);
+  const sr = BR.slice(BR.indexOf('function srListen'), BR.indexOf('async function hear') > BR.indexOf('function srListen') ? BR.indexOf('async function hear') : BR.indexOf('function srListen') + 4500); assert.doesNotMatch(sr, /i\.value=\(/); assert.match(L, /<span class="sr"><\/span>/);
+});
+test('constant phone-mic noise is not talk: nothing is sent, his voice still is, and the line is not kept busy', () => {
+  const { br } = load(); const f = br.lv.floor, o = {}; let nf; for (let i = 0; i < 200; i++) nf = f(o, .02 + .002 * Math.sin(i)); assert.ok(nf > .017 && nf < .0225, 'learns the hiss'); assert.ok(.021 < nf * 2, 'the hiss stays below the bar'); assert.ok(.08 > nf * 2, 'his voice passes');
+  for (let i = 0; i < 100; i++) nf = f(o, i % 5 < 3 ? .12 : .02); assert.ok(nf < .03, 'long talk does not become the floor');
+  assert.match(L, /audioStreamEnd:true/); assert.match(L, /START_SENSITIVITY_HIGH/); assert.match(L, /now-LV\.gs<1200\)laud\(new Int16Array\(640\)\)/);
+});
+test('speech check on the device: a voice passes, hiss and a click do not', () => {
+  const { br } = load(), v = br.ear.voiced, mk = g => Int16Array.from({ length: 640 }, (_, i) => g(i)); assert.equal(v(mk(i => 4000 * Math.sin(2 * Math.PI * 140 * i / 16000) + 2000 * Math.sin(2 * Math.PI * 280 * i / 16000))), true);
+  let hits = 0, r = 7; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647 - .5 }; for (let k = 0; k < 100; k++) if (v(mk(() => 4000 * rnd()))) hits++; assert.ok(hits < 5, 'hiss ' + hits); assert.equal(v(mk(i => i == 300 ? 20000 : 0)), false);
+});
+test('no freeze: one line at a time, every wait has an end, dead mic and dead speaker are seen', () => {
+  assert.match(L, /function lvOpen\(first\)\{try\{LV\.ws&&LV\.ws\.close\(\)\}/); assert.match(L, /LV\.gen\+\+;try\{ws\.close\(\)\}catch\(_\)\{\}lvLost\(0,'timeout'\)/); assert.match(L, /if\(LV\.on&&LV\.gen==g\)lvOpen/); assert.match(L, /Promise\.race\(\[ltool\(/); assert.match(L, /'lv-stall','mic'/); assert.match(L, /'lv-stall','speaker /); assert.match(L, /'lv-stall','answer'/); assert.match(E, /'ear-stall'/); assert.match(E, /devicechange/); assert.match(BR, /srOk=\(\)=>.*Electron\|MarassiClub/);
+});
+test('brain screen open: he talks without the name; closed or hidden: only the name, on the device', () => {
+  assert.match(E, /earOpen=\(\)=>own\(\)&&BR\.open&&!document\.hidden/); assert.match(E, /if\(earOpen\(\)\)\{if\(earTalk\(pcm,rms,fl\)\)return\}else if\(EAR\.ring/); assert.match(L, /LV\.auto==2&&!earOpen\(\)\)return lvEnd\(''\)/); assert.match(E, /EAR\.emp2>=5/); assert.match(BR, /document\.hidden&&LV\.on\)\{const ph=LV\.auto==2\|\|/);
+});
+test('its own voice coming back is not a question', () => {
+  const { br } = load(), { LV } = br.lv; LV.la = 'صرفنا النهارده تلات آلاف وخمسمية جنيه كهربا المكتب'; LV.et = Date.now(); assert.equal(br.lv.own('صرفنا النهارده تلات آلاف'), true); assert.equal(br.lv.own('مين عليه فلوس الأسبوع ده'), false); LV.et = Date.now() - 9000; assert.equal(br.lv.own('صرفنا النهارده تلات آلاف'), false);
 });
