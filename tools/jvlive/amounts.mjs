@@ -31,7 +31,7 @@ function split(t) { const L = []; let r = t; const p = [30000, 20000, 15000, 100
 const N1 = 'مجدي هاني سمير وائل ماجد رامي شادي عادل'.split(' '), C1 = ['مرتبات', 'صيانة', 'كهربا', 'نضافة', 'دفعة لمورد', 'مطبخ', 'ورد', 'نقل'];
 const CASES = Array.from({ length: 15 }, (_, i) => [big(i + SEED), big(i + SEED + 1)]);
 const envOf = ([x, y]) => ({ ...STF, EXG: [], insAll: () => split(x).map((a, i) => ({ d: '2026-12-' + String(2 + i * 2).padStart(2, '0'), a, who: N1[i % 8], cat: 'دفعة حجز', mt: i % 2 ? 'cash' : 'insta' })), outsAll: () => split(y).map((a, i) => ({ d: '2026-12-' + String(3 + i * 2).padStart(2, '0'), a, who: C1[i % 8], cat: C1[i % 8], mt: 'cash' })) });
-const wording = (br, t) => { const w = br.lv.num(t); return VAR == 'a' ? w : w.replace(/\d{1,3}(?:,\d{3})+ \(([^)]*)\)/g, '$1') };
+const wording = (br, t) => { const w = br.lv.num(t); if (VAR == 'a') return w; const RX = /(\d{1,3}(?:,\d{3})+) \(([^)]*)\)/g; if (VAR == 'b') return w.replace(RX, '$2'); if (VAR == 'c') return w.replace(RX, '$1'); return w.replace(RX, (m, d) => { const v = +d.replace(/,/g, ''), k = Math.floor(v / 1000), r = v % 1000; return v >= 1e6 ? d : k + ' ' + (k <= 10 ? 'آلاف' : 'ألف') + (r ? ' و' + r : '') }) };
 if (DRY) { const { br } = load(true, envOf(CASES[0])); const r = String(await br.lv.tool('money_period', { from: '2026-12-01', to: '2026-12-24' })); console.log(CASES[0], wording(br, r).slice(0, 900)); process.exit(0) }
 K = await (await import('./key.mjs')).key(); mkdirSync('snd', { recursive: true });
 const Q = ['من أول الشهر لحد النهارده إحنا دخلنا كام وصرفنا كام؟', 'دخل كام الشهر ده واتصرف كام، والفرق بينهم كام؟'];
