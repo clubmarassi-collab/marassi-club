@@ -2514,6 +2514,9 @@ function empDayAlloc(e,out){const T=today(),seen={},W=B.filter(b=>b.st!='ملغ�
  const U=(e.l||[]).filter(x=>!x.bid&&(x.k||'day')=='day').sort((a,c)=>a.d<c.d?-1:a.d>c.d?1:0).map(x=>({x,r:+x.a||0}));
  U.forEach(u=>{const w=W.find(b=>b.date==u.x.d);if(!w)return;const g=Math.min(u.r,eDue(e,w.date)-m[w.id]);if(g>0){m[w.id]+=g;u.r-=g}});
  U.forEach(u=>{let r=u.r;for(const b of W){if(r<0.5||b.date>u.x.d)break;const g=Math.min(r,eDue(e,b.date)-m[b.id]);if(g>0){m[b.id]+=g;r-=g}}u.r=r});
+ /*WAGEFWD1 (waits for the owner): a day wage paid up to 3 days BEFORE a wedding, with nothing older left to cover, is that wedding's wage (paid ahead), not an extra day. Before, it stayed «extra» in the month's net while the wedding still charged its full wage.*/
+ {const seen2={},W2=B.filter(b=>b.st!='ملغي'&&!empOff(e,b.date)&&(!e.h||(b.hall||'m')==e.h)).sort((a,c)=>a.date<c.date?-1:a.date>c.date?1:String(a.no||'')<String(c.no||'')?-1:1).filter(b=>e.h?true:(seen2[b.date]?false:(seen2[b.date]=1))),fw={};
+  U.forEach(u=>{if(u.r<0.5)return;const lim=new Date(Date.parse(u.x.d+'T12:00:00Z')+3*864e5).toISOString().slice(0,10);for(const b of W2){if(u.r<0.5||b.date>lim)break;if(b.date<=u.x.d)continue;const used=(b.id in m?m[b.id]:0)+(fw[b.id]||0),g=Math.min(u.r,eDue(e,b.date)-used);if(g>0){if(b.id in m)m[b.id]+=g;else fw[b.id]=(fw[b.id]||0)+g;u.r-=g}}})}
  /*out: money paid to him that no wedding day takes (extra days)*/if(out){U.forEach(u=>{if(u.r>0.5)out.push({x:u.x,a:u.r})});(e.l||[]).forEach(x=>{if(!x.bid&&x.k&&!['day','bon','adv'].includes(x.k))out.push({x,a:+x.a||0})})}return m}
 /*EMPOFF1: «مالوش حاجة لحد النهارده» closes, as not worked, every past day of a day worker that still has nothing paid on it. No payment, no cash; reversible.*/
 function empClrDays(e){const T=today(),M=empDayAlloc(e),seen={};return B.filter(b=>b&&b.id in M&&b.date<T&&M[b.id]<0.5&&eDue(e,b.date)>0.5).map(b=>b.date).filter(d=>seen[d]?false:(seen[d]=1)).sort()}
