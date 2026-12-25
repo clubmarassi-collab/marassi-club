@@ -242,3 +242,17 @@ test('long talk that is not for it gets no answer; his own questions, also a lon
   set('ومحدش بيرد علينا طيب صرفنا كام النهارده؟'); speak(0, 15000); speak(16200, 18000); assert.equal(long(), false, 'a pause, then a short question'); set('وبعدين سابني ومشي'); speak(0, 15000); speak(16200, 18000); assert.equal(long(), true, 'a pause, then not a question');
   set('صرفنا كام النهارده؟'); speak(0, 20000); speak(23000, 25000); assert.equal(long(), false, 'quiet 3 s: a new talk'); set('كلام كتير'); speak(0, 20000); LV.auto = 0; assert.equal(long(), false, 'a call he opened with the button is not limited');
 });
+/* 25/12/2026: heard once on the test line: «تلاتين ألف وتلتمية وسبعتاشر ألف» for 317,000. It passed the self-check because 317,000 + 30,000 (two real figures) is 347,000 */
+test('self-check: a number with «ألف» twice is corrected aloud, two real figures one after the other are not', () => {
+  const src = BR.replace("lsay('[مراجعة تلقائية، مش كلام المالك: قلت '", "LV.FX=bad;lsay('[مراجعة تلقائية، مش كلام المالك: قلت '").replace('num:lsaynum,', 'num:lsaynum,chk:lcheck,'), { br } = loadWith(src), { LV, chk } = br.lv;
+  const run = (ai, T) => { LV.on = true; LV.fixing = null; LV.FX = null; LV.tat = Date.now(); LV.tnum = new Set(T); chk({ q: 'دخلنا كام وصرفنا كام؟', ai, t0: Date.now() }); return LV.FX };
+  const T = [317000, 30000, 33625, 15000, 283375];
+  assert.deepEqual(run('من أول الشهر لحد النهارده إحنا دخلنا تلاتين ألف وتلتمية وسبعتاشر ألف جنيه، وصرفنا تلاتة وتلاتين ألف وستمية وخمسة وعشرين جنيه', T), [347000]);
+  assert.deepEqual(run('دخلنا تلاتين ألف وتلتمية وتسعتاشر ألف جنيه', T), [349000]);
+  assert.deepEqual(run('صرفنا مية وتمانية وتسعين ألف وسبعمية وخمسة وستين جنيه', [193765, 98765, 100000]), [198765]);
+  for (const ok of ['دخلنا تلتمية وسبعتاشر ألف جنيه، وصرفنا تلاتة وتلاتين ألف وستمية وخمسة وعشرين جنيه، والفرق ميتين وتلاتة وتمانين ألف وتلتمية وخمسة وسبعين جنيه', 'دفع تلاتين ألف جنيه وخمستاشر ألف جنيه', 'دفع تلاتين ألف، وخمستاشر ألف', 'دخلنا 317,000 (تلتمية وسبعتاشر ألف) جنيه', 'دخلنا ٣١٧ ألف جنيه، وصرفنا 33 ألف و625 جنيه', 'You took in 317,000 pounds, sir']) assert.equal(run(ok, T), null, ok);
+});
+test('money: the difference between what came in and what went out comes ready from the app', async () => {
+  const E = { ...STF, EXG: [], insAll: () => [{ d: '2026-12-02', a: 145000, who: 'مجدي', mt: 'cash' }], outsAll: () => [{ d: '2026-12-03', a: 429400, cat: 'صيانة', who: 'صيانة', mt: 'cash' }] }, { br } = load(true, E), t = (n, a) => br.lv.tool(n, a);
+  assert.match(await t('money_period', { from: '2026-12-01', to: '2026-12-24' }), /دخل: 145,000 ج[\s\S]*اتصرف: 429,400 ج[\s\S]*الفرق بينهم: 284,400 ج، اتصرف أكتر من اللي دخل/); assert.match(await t('hall_data', { section: 'numbers' }), /الفرق بينهم: 284,400 ج/); assert.match(br.lv.sys(), /ما تحسبهمش من دماغك/);
+});
