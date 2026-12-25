@@ -162,8 +162,9 @@ test('a quiet mic: the whole sentence is brought up by the same amount, the firs
 test('the line never closes on a word he has just started, and hears him right after a quiet close', () => {
   assert.match(L, /if\(LV\.auto&&LV\.ready&&\(now-LV\.quiet>2500\|\|now-LV\.last>45e3\)/); assert.match(E, /EAR\.mute=n\+\(LV\.src\.size\|\|BR\.speaking\|\|V\.ctx\|\|LV\.say\|\|n<\(LV\.et\|\|0\)\+1200\?900:1\)/);
 });
-test('staying silent is not counted as an answer', () => {
-  assert.match(L, /if\(it\.nos\)return;if\(\/\^\\s\*<\\s\*no\\b\/i/); assert.match(L, /LV\.src\.size&&!\(LV\.it&&LV\.it\.nos\)\|\|LV\.tool/);
+test('staying silent is not counted as an answer, and it never greets', () => {
+  const { br } = load(), { LV } = br.lv, S = br.lv.said; const run = (...x) => { LV.it = null; x.forEach(t => S(t)); return LV.it }; assert.equal(run('...', ' ').ai, ''); const n = run('<no ', 'speech>{pause***'); assert.equal(n.ai, ''); assert.equal(run('<', 'no speech>').nos, 1); assert.equal(run('صرفنا', ' تلاتة').ai, 'صرفنا تلاتة');
+  assert.match(L, /LV\.src\.size&&!\(LV\.it&&LV\.it\.nos\)\|\|LV\.tool/); assert.match(L, /ما ترحّبش وما تعرّفش نفسك أبدًا/);
 });
 test('a talk that ended wrongly never leaves it deaf', () => {
   const F = E.match(/function earFree\(\)\{[\s\S]*?\n(?=function earTick)/)[0]; let now = 1e9; const BR = { call: true }, V = {}, LV = {}, EAR = {}, log = []; const f = new Function('Date', 'BR', 'V', 'LV', 'EAR', 'earBusy', 'vDiag', 'lsayEnd', 'recStop', F + ';return earFree')({ now: () => now }, BR, V, LV, EAR, () => LV.on || !!LV.say || BR.call || BR.speaking || !!V.ctx, a => log.push(a), () => { LV.say = '' }, () => { V.ctx = null });
@@ -181,4 +182,14 @@ test('its own voice coming back is not a question', () => {
 
 test('a talking office: at most 40 openings an hour that were not for it, then the name again; answered ones do not count', () => {
   const X = ears(); X.reset(); let n = 0; for (let i = 0; i < 60; i++) { X.w.now += 30e3; if (X.talk(.003)) n++ } assert.equal(n, 40); assert.ok(X.log.some(l => /^ear-skip limit/.test(l))); X.w.now += 3600e3; assert.equal(X.talk(.003), true); assert.match(E, /else if\(EAR\.t2\)EAR\.t2\.pop\(\);return\}/);
+});
+
+test('opened by talk: sound waits for its first word, and sound without words is never played', () => {
+  let T = []; const { br } = load(true, { setTimeout: f => T.push(f), clearTimeout: i => { if (i > 0) T[i - 1] = null } }, BR.replace('function lplay(d,mt){', 'function lplay(d,mt){LV.played=(LV.played||0)+1;return;').replace('function lbar(){', 'function lbar(){return;')), { LV, hold, free, said } = br.lv;
+  const set = a => { free(false); Object.assign(LV, { on: true, auto: a, it: null, played: 0, hqo: 0, hq: [] }); T = [] }, fire = () => { const q = T; T = []; q.forEach(f => f && f()) };
+  set(2); hold('a'); hold('b'); assert.equal(LV.played, 0); said('صرفنا'); assert.equal(LV.played, 2); hold('c'); assert.equal(LV.played, 3, 'then straight through');
+  set(2); hold('a'); said('<no speech>'); hold('b'); assert.equal(LV.played, 0); assert.equal(LV.hq.length, 0, 'silence stays silent');
+  set(2); hold('a'); said('...'); hold('b'); assert.equal(LV.played, 0); assert.equal(LV.hqt, -1);
+  set(2); hold('a'); T.slice(-1)[0](); assert.equal(LV.played, 1, 'words that never come: plays after 0.7 s'); set(1); hold('a'); assert.equal(LV.played, 1, 'a call he opened himself is not held');
+  assert.match(L, /if\(LV\.hqt==-1\)lfree\(false\);LV\.hqo=0;LV\.hqe=1/);
 });
