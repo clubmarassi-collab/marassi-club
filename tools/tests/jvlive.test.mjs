@@ -1,7 +1,7 @@
 // JVLIVE1 (24/12/2026): the owner's live voice call with the brain. Owner only, reads only, nothing private leaves, the mic always closes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML, PXNOW } from './lib.mjs';
+import { HTML, PXNOW, between, line } from './lib.mjs';
 const a = HTML.indexOf('/*JVLIVE1'), b = HTML.indexOf('/* ---------- asking: the real AI first', a), L = HTML.slice(a, b), BR = HTML.slice(HTML.indexOf('/*BRAIN1'), HTML.indexOf('/*BRAIN1-END*/'));
 const bk = o => ({ id: 'b' + o.no, gn: 'أحمد سعيد الششتاوي', bn: 'منى علي', gp: '01012345678', hall: 'm', per: 'e', st: 'مؤكد', t: 30000, pays: [{ d: '2026-12-01', a: 10000 }], ...o });
 const loadWith = src => load(true, {}, src);
@@ -199,4 +199,37 @@ test('he cuts in while it talks: the first word goes with the rest, its own soun
   const LV = { on: true, auto: 2, ready: true, src: { size: 1 }, got: 0, nf: .0002, pk: .02, ws: {} }, f = new Function('LV', 'Date', 'own', 'earOpen', 'lvEnd', 'lvSet', 'laud', 'lsend', src + ';return lchunk')(LV, { now: () => now }, () => true, () => true, () => {}, () => {}, u => sent.push(u[0]), () => {});
   const go = (n, rms, tag) => { for (let i = 0; i < n; i++) { now += 40; f(Int16Array.from([tag]), rms) } };
   go(60, .001, 1); assert.equal(sent.filter(x => x).length, 0, 'echo is not sent'); const at = sent.length; go(8, .02, 100); const got = sent.slice(at).filter(x => x >= 100); assert.equal(got.length, 8, 'every piece of his word: ' + got.length);
+});
+/* 25/12/2026: «ليه كام» for a supplier = what the suppliers screen says is left for the month, and an older account paid this month is named apart. The screen's own functions run here; names and amounts are made up */
+const SM = new Function('supAcc', 'SUP', line('const supBefore=') + '\n' + between('const supMonAll=', 'a.d>c.d?1:0)}};') + '\n' + between('const supMonTab=', 'none:L.filter(z=>!on(z)).map(z=>z.n)}};') + '\n' + line('const supPayFor=') + '\nreturn {supMonAll,supMonTab,supPayFor}');
+const wd = (id, date, amt) => ({ b: { id, date }, amt, done: date <= '2026-12-24' });
+const DEC = ['2026-12-03', '2026-12-10', '2026-12-17'], LATE = ['2026-12-27', '2026-12-29', '2026-12-31'];
+function supEnv(sup, rows) { const f = SM(x => rows[x.id] || [], sup), old = x => (x.l || []).filter(e => e.k == 'p' && !e.ln).reduce((t, e) => t + e.a, 0); return { f, env: { ...STF, SUP: sup, ...f, supKind: x => x.kind || 'svc', supSoon: x => (rows[x.id] || []).filter(z => !z.done).reduce((t, z) => t + z.amt, 0), supPay: old, supLoan: x => (x.l || []).filter(e => e.k == 'p' && e.ln).reduce((t, e) => t + e.a, 0), sbT: x => f.supMonAll(x, '2026-12').now } } }
+const DJ = (o = {}) => ({ id: 'djm', n: 'دي جي مراسي', d: 'دي جي', l: [{ k: 'b', ob: 1, a: 2300, d: '2026-11-30', i: 'رصيد سابق' }, { k: 'p', a: 2300, d: '2026-12-05' }], ...o }), DJL = { id: 'djl', n: 'دي جي لامور', d: 'دي جي', l: [{ k: 'p', a: 500, d: '2026-12-20' }] };
+const ask = async (sup, rows, name, m = 'person_account') => { const { f, env } = supEnv(sup, rows), { br } = load(true, env); return { br, f, r: await br.lv.tool(m, m == 'person_account' ? { name } : name) } };
+test('supplier: November paid in December is never taken off December, held or still coming', async () => {
+  for (const D of [DEC, LATE]) { const { r, br } = await ask([DJ(), DJL], { djm: D.map((d, i) => wd('w' + i, d, 900)), djl: [wd('q', DEC[0], 900)] }, 'دي جي مراسي');
+    assert.match(r, /رد «ليه كام»: «دي جي مراسي ليه 2700 ج لآخر ديسمبر، والـ 2300 ج اللي خدهم كانوا حساب قديم»/); assert.match(r, /رد «واخد كام»: «لسه ما خدش حاجة من حساب ديسمبر، وخد 2300 ج كانوا حساب قديم»/); assert.match(r, /واخد من حساب ديسمبر 0 ج\. ناقص له لآخر ديسمبر 2700 ج/);
+    assert.match(r, D == LATE ? /عن 3 فرح لسه جاي[\s\S]*المستحق له النهارده [^:]*: 0 ج/ : /المستحق له النهارده [^:]*: 2700 ج/); assert.match(r, /رصيد قديم ليه 2300/); assert.doesNotMatch(r, /مشتريات|لامور/); assert.match(r, /حساب شهر نوفمبر كله: ليه 2300 ج[^\n]*اتقفل في ديسمبر/);
+    assert.match(br.answer('دي جي مراسي ليه كام').say, /^دي جي مراسي ليه 2700 ج لآخر ديسمبر، والـ 2300 ج اللي خدهم كانوا حساب قديم/) }
+});
+test('supplier: over-paid, part-paid, goods, loan and a payment that covers two accounts all equal the card', async () => {
+  const goods = { id: 'g', n: 'جزارة المثال', kind: 'goods', mode: 'buy', l: [{ k: 'b', a: 5000, d: '2026-11-20' }, { k: 'p', a: 6000, d: '2026-12-02' }, { k: 'b', a: 4000, d: '2026-12-12' }, { k: 'p', ln: 1, a: 700, d: '2026-12-13' }] };
+  const C = [[DJL, [], /واخد زيادة 500 ج/], [DJ({ l: [{ k: 'b', ob: 1, a: 2300, d: '2026-11-30' }, { k: 'p', a: 1000, d: '2026-12-05' }] }), DEC, /اتدفع له في ديسمبر 1000 ج\. ناقص له لآخر ديسمبر 4000 ج/], [goods, [], /واخد من حساب ديسمبر 1000 ج\. ناقص له لآخر ديسمبر 3000 ج\. وغير كده خد 5000 ج/], [DJ({ l: [{ k: 'p', a: 2300, d: '2026-12-05' }] }), LATE, /واخد من حساب ديسمبر 2300 ج\. ناقص له لآخر ديسمبر 400 ج/]];
+  for (const [s, D, re] of C) { const rows = { [s.id]: D.map((d, i) => wd('w' + i, d, 900)) }, { r, f } = await ask([s], rows, s.n), v = f.supMonAll(s, '2026-12'); assert.match(r, re); assert.match(r, new RegExp('ليه ' + (v.all + v.buy) + ' ج')); assert.ok(r.includes(v.left < 0 ? 'واخد زيادة ' + -v.left : 'ناقص له لآخر ديسمبر ' + v.left)); if (v.left > 0) assert.match(r, new RegExp('ليه ' + v.left + ' ج لآخر ديسمبر')) }
+  const { r } = await ask([goods], {}, 'جزارة المثال'); assert.match(r, /سلفة لسه عليه [^:]*: 700 ج/); assert.match(r, /دفعة ليه 6000 ج \(منهم 5000 ج لحساب قديم من قبل ديسمبر\)/); assert.match(r, /مشتريات/);
+});
+test('supplier: the two DJs are never mixed, whatever way the name is said', async () => {
+  const sup = [DJ(), DJL, { id: 'ph', n: 'مصور المثال', d: 'مراسي ولامور', l: [] }];
+  for (const q of ['دي جي مراسي', 'الدي جي بتاع مراسي', 'ديجي مراسي', 'دي جيه مراسي', 'DJ مراسي', 'dj marassi', 'دى جى مراسى']) { const { r } = await ask(sup, {}, q); assert.match(r, /المورد: دي جي مراسي/, q); assert.doesNotMatch(r, /المورد: (دي جي لامور|مصور)/, q) }
+  const l = (await ask(sup, {}, 'DJ lamour')).r; assert.match(l, /المورد: دي جي لامور/); assert.doesNotMatch(l, /المورد: دي جي مراسي/); assert.match((await ask(sup, {}, 'الدي جي')).r, /فيه 2 بالاسم ده/);
+});
+test('supplier: the summary and the money search say the same', async () => {
+  const rows = { djm: LATE.map((d, i) => wd('w' + i, d, 900)) }, s = await ask([DJ(), DJL], rows, { section: 'suppliers' }, 'hall_data'); assert.match(s.r, /دي جي مراسي \| 2700 \| 0 \| 2300 \| 2700 \| 0 \| 0 \|/); assert.ok(s.r.includes('الناقص لكل الموردين لآخر ديسمبر: ' + s.f.supMonTab('2026-12').T.left));
+  const { env } = supEnv([DJ(), DJL], rows), { br } = load(true, { ...env, outsAll: () => [{ d: '2026-12-05', a: 2300, cat: 'دفعة لمورد', who: 'دي جي مراسي', mt: 'cash', _r: ['sup', 'djm', 1] }] }), m = await br.lv.tool('search_money', { text: 'دي جي مراسي' }); assert.match(m, /رصيد قديم متسجل/); assert.match(m, /2300 ج[^\n]*لحساب قديم من قبل ديسمبر|لحساب قديم من قبل ديسمبر[^\n]*2300 ج/); assert.match(m, /ناقص له لآخر ديسمبر 2700 ج/); assert.doesNotMatch(m, /مشتريات/);
+  assert.match(br.lv.sys(), /ممنوع تقول «ملهوش فلوس» طول ما الناقص أكبر من صفر/);
+});
+test('employee: a November salary and advance handed over in December stay on November', async () => {
+  const E1 = { id: 'x', n: 'سعاد', t: 'm', r: 5000, l: [{ d: '2026-12-03', a: 4600, k: 'sal', m: '2026-11' }, { d: '2026-12-02', a: 400, k: 'adv', m: '2026-11' }, { d: '2026-12-15', a: 500, k: 'adv', m: '2026-12' }] }, { br } = load(true, { ...STF, EMP: [E1] }), r = await br.lv.tool('person_account', { name: 'سعاد' });
+  assert.match(r, /شهر ديسمبر \(الشهر الحالي\): [^\n]*سلف: 1 بمجموع 500 [^\n]*إجمالي اللي اتصرف من حساب الشهر: 500 ج[^\n]*الباقي: 4500 ج/); assert.match(r, /شهر نوفمبر: [^\n]*إجمالي اللي اتصرف من حساب الشهر: 5000 ج[^\n]*الباقي: 0 ج/); assert.match(r, /4600 ج \(محسوبة على شهر نوفمبر\)/);
 });
