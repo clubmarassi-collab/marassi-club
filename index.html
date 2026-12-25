@@ -2710,7 +2710,7 @@ const byNew=(a,c)=>(String(c.d||'')+String(c.ts||'')).localeCompare(String(a.d||
 const cxBks=cx=>!cx?[]:Array.isArray(cx.bks)?cx.bks:+cx.back?[{d:cx.d,a:+cx.back,mt:cx.mt,no:cx.no,ts:cx.ts,u:cx.u}]:[];
 /*PAYHIDE1 owner 24/12/2026: «غاده متعرفش انا بدفع كام لنسمه» — the hide mark only worked on the staff screen; the day list, the attendance paper and the old vouchers still showed it. What a hidden employee is paid is the owner's only, everywhere: seeEmp for the person, outsSee for lists and totals on staff screens. Balances still count every payment (outsAll). */
 const seeEmp=e=>S.owner||!(e&&e.hid),outsSee=()=>S.owner?outsAll():outsAll().filter(x=>!x.hid);
-function outsAll(upto){return memK('oa',upto||'',()=>outsAll0(upto)).slice()}
+function outsAll(upto){return typeof memK=='function'?memK('oa',upto||'',()=>outsAll0(upto)).slice():outsAll0(upto)}
 function outsAll0(upto){const r=[];const ok=d=>!upto||(d&&d<=upto);
  SUP.forEach(x=>(x.l||[]).forEach((e,ei)=>{if(e.k=='p'&&e.mt!='loan'&&ok(e.d))r.push({_r:['sup',x.id,ei],d:e.d,mt:e.mt||'cash',a:+e.a||0,who:x.n,cat:e.k=='p'&&e.lnd?'خصم سلفة':'دفعة لمورد',no:e.no||'',ts:e.ts||'',u:e.u||'',i:e.i||'',bid:e.bid||''})}));
  EMP.forEach(x=>(x.l||[]).forEach((e,ei)=>{if(ok(e.d)&&e.mt!='loan')r.push({_r:['emp',x.id,ei],d:e.d,mt:e.mt||'cash',a:+e.a||0,who:x.n,cat:x.t=='m'?'مرتب شهري':'يومية',no:e.no||'',ts:e.ts||'',u:e.u||'',hid:!!x.hid,bid:e.bid||'',fs:e.fs?1:0,i:({sal:'مرتب',adv:'سلفة',day:'يومية فرح',bon:'زيادة / مكافأة'}[e.k]||'')+(e.m?' عن شهر '+mLbl(e.m):'')+(e.i?' · '+e.i:'')})}));
@@ -9307,8 +9307,8 @@ const lsay=t=>lsend({clientContent:{turns:[{role:'user',parts:[{text:t}]}],turnC
 const LSTOP='كفاية بحث للسؤال ده. رد دلوقتي بصوتك من اللي قدامك. لو مش لاقيه قول بصيت على إيه، واسأله يعيد الاسم أو السؤال.';
 /* how long since his last word, for the device log (a time only) */
 const lago=()=>{const d=Date.now()-(TK.l||0);return d<60e3?' @'+d:''};
-/* he waits a second and a half and nothing has come: one short word instead of silence. Just after a search the answer itself is about to start, so it gets 0.8 s first */
-function lslow(g){clearTimeout(LV.sw);const n=Date.now(),b=n-(TK.l||0)<3000?TK.l:n,go=()=>{if(!LV.on||LV.gen!=g||LV.sf||LV.src.size||(LV.hq&&LV.hq.length))return;const it=LV.it;if(it&&(it.ai||it.nos||it.fin)||llong()||!LV.tq)return;const t=Date.now(),w=LV.tool?0:Math.min(800-(t-(LV.tat||0)),b+2200-t);if(w>0){LV.sw=setTimeout(go,w);return}LV.sf=1;if(lclip('w'))vDiag('lv-wait',lago())};LV.sw=setTimeout(go,Math.max(0,b+1500-n))}
+/* he waits a second and a half and nothing has come: one short word instead of silence. Just after a search the answer itself is about to start, so it gets a second first */
+function lslow(g){clearTimeout(LV.sw);const n=Date.now(),b=n-(TK.l||0)<3000?TK.l:n,go=()=>{if(!LV.on||LV.gen!=g||LV.sf||LV.src.size||(LV.hq&&LV.hq.length))return;const it=LV.it;if(it&&(it.ai||it.nos||it.fin)||llong()||!LV.tq)return;const t=Date.now(),w=LV.tool?0:Math.min(1000-(t-(LV.tat||0)),b+2400-t);if(w>0){LV.sw=setTimeout(go,w);return}LV.sf=1;if(lclip('w'))vDiag('lv-wait',lago())};LV.sw=setTimeout(go,Math.max(0,b+1500-n))}
 /* the few words it says by itself, ready on this device in his chosen voice (ear/say.json, mu-law) */
 const SAYV='7f6d9cc114656f3b9e4c7b432449fa87fdd8ecd3',SAYH='1d0a204bf7ac8d5c33badd24d8527eae39b92377e2a6465ad71fe1818616118d';
 async function lsayLoad(){if(LV.sy||LV.sg)return;LV.sg=1;try{const r=await fetch('https://cdn.jsdelivr.net/gh/clubmarassi-collab/marassi-club@'+SAYV+'/ear/say.json',{cache:'force-cache'}),b=await r.arrayBuffer(),d=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(z=>z.toString(16).padStart(2,'0')).join('');if(r.ok&&d==SAYH)LV.sy=JSON.parse(new TextDecoder().decode(b))}catch(_){}setTimeout(()=>{LV.sg=0},60e3)}
