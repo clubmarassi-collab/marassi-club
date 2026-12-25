@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { HTML } from './lib.mjs';
 const grab = (start) => { const i = HTML.indexOf(start); assert.ok(i >= 0, start); let j = HTML.indexOf(';', i); return HTML.slice(i, j + 1); };
 const src = ['const ownOut=', 'const empFs=', 'const fsOut=', 'const cusHand=', 'const cusSweep=', 'const cusOpen='].map(grab).join('\n');
-const mk = (EXG, EMP = []) => new Function('EXG', 'EMP', 'CUS', 'CFG', 'chIn', 'chOut', src + '\nconst cusBal=u=>cusOpen()+chIn("cash",u)-chOut("cash",u)+cusHand(u)-cusSweep(u)+fsOut(u)+ownOut(u);\nconst drawerCash=u=>(+((CFG.open||{}).cash)||0)+cusSweep(u)-cusHand(u)-fsOut(u);\nreturn {cusBal,drawerCash,ownOut};')(
+const mk = (EXG, EMP = []) => new Function('EXG', 'EMP', 'CUS', 'CFG', 'chIn', 'chOut', 'const B=[];' + src + '\nconst cusBal=u=>cusOpen()+chIn("cash",u)-chOut("cash",u)+cusHand(u)-cusSweep(u)+fsOut(u)+ownOut(u);\nconst drawerCash=u=>(+((CFG.open||{}).cash)||0)+cusSweep(u)-cusHand(u)-fsOut(u);\nreturn {cusBal,drawerCash,ownOut};')(
   EXG, EMP, [], { open: {} }, () => 0, () => EXG.concat(EMP.flatMap((e) => e.l)).filter((e) => (e.mt || 'cash') === 'cash').reduce((t, e) => t + e.a, 0));
 test('owner-paid cash expense: accountant and office safe stay at zero, the expense still counts', () => {
   const r = mk([{ d: '2026-12-23', a: 1500, mt: 'cash', own: 1 }]);
