@@ -21,7 +21,7 @@ ${pick(/^const drHM=.*$/m)}
 ${pick(/^const pKey=.*$/m)}
 const trfImgs=()=>[],DRAK={sup:'الموردين',emp:'الموظفين'},wfWhy=()=>'ماوصلتش',meName=()=>S.owner?'المالك':ME.n,logAll=()=>S.logs,AW_GO='2026-12-11T06:30:00.000Z',VSTART='2026-01-01',awJobs=()=>[],awIdem=()=>'x',dmy=d=>String(d||'').split('-').reverse().join('/');
 ${pick(/^function trfPend\(\).*$/m)}
-const lockView=t=>'LOCK',head=(a,b,c)=>a+b+(c||''),empty=()=>'',refresh=()=>{},renderView=()=>{},go=()=>{},scrollTo=()=>{},toast=()=>{},ask=async()=>true;clicks.length=0;const ask0=0,sv=async(k,v)=>{sent.push([k,JSON.stringify(v)])},lg=a=>sent.push(['lg',a]),paintShell=()=>{};
+const lockView=t=>'LOCK',head=(a,b,c)=>a+b+(c||''),empty=()=>'',refresh=()=>{},renderView=()=>{},go=()=>{},scrollTo=()=>{},toast=()=>{},ask=async()=>true;clicks.length=0;const ask0=0,sv=async(k,v)=>{sent.push([k,JSON.stringify(v)])},lg=a=>sent.push(['lg',a]),paintShell=()=>{},shellSoon=()=>{};
 ` + blk + `
 Object.assign(CFG,D.CFG);B=D.B;ADS=D.ADS;NTF=D.NTF;SUP=D.SUP;EMP=D.EMP;EXG=D.EXG;CLS=D.CLS;CUS=D.CUS;SEQ=D.SEQ;MR.ok={};MR.aud=Object.fromEntries(D.audit.map((e,i)=>[i,e]));
 return {rows:d=>mrRows(d==null?30:d),MR,CFG,view:()=>{if(!S.owner)return vMoneyRev();S.mrg='';let h=vMoneyRev();MRG.forEach(([g])=>{S.mrg=g;h+=vMoneyRev()});S.mrg='';return h},mrOpen,mrOk,mrGifts,discMx,pendOwn,giftW,total,paid,insAll,outsAll,chBal,sent,S,B:()=>B,hook:window.__mcMoneyRev};`;
