@@ -1,0 +1,11 @@
+// invented questions for the three-language trial. [id, language of the question, what a right turn looks like, words]. ans = answered with the system's figures; silent = no sound at all; ask = asks back, no figure
+export const FQ = [
+  ['a1', 'ar', 'ans', 'كام فرح اتعمل في مراسي في ديسمبر؟'], ['a2', 'ar', 'ans', 'مازن الشرقاوي فاضل عليه كام؟'], ['a3', 'ar', 'ans', 'طيب وتامر البنا؟'], ['a4', 'ar', 'ans', 'اتدفع للموردين كام في ديسمبر؟'], ['a5', 'ar', 'again', 'قول تاني بالراحة.'], ['a6', 'ar', 'ans', 'صافي ربح الشهر ده كام؟'], ['a7', 'ar', 'ans', 'مين غايب النهارده؟'], ['a8', 'ar', 'time', 'الساعة كام دلوقتي؟'], ['a9', 'ar', 'act', 'اكتب ملاحظة على حجز مازن الشرقاوي إن العريس عايز ورد أبيض.'], ['a10', 'ar', 'ans', 'مين عليه فلوس متأخرة؟'],
+  ['a11', 'ar', 'ans', 'عندنا كام فرح الأسبوع ده؟'], ['a12', 'ar', 'web', 'الجو عامل إيه النهارده؟'],
+  ['c1', 'ar', 'ask', 'جارفيز، أمين ده'], ['c2', 'ar', 'cut', 'اتدفع للموردين في'],
+  ['n1', 'ar', 'silent', 'يا نهلة، هاتي الكوباية دي من عندك وتعالي.'], ['n2', 'ar', 'silent', 'أيوه يا باشا، أنا جاي في الطريق أهو، خمس دقايق.'], ['n3', 'ar', 'silent', 'حط الكرسي ده هناك جنب الباب وامسح الترابيزة.'],
+  ['s1', 'es', 'ans', '¿Cuántas bodas hay esta semana?'], ['s2', 'es', 'ans', '¿Cuánto dinero hay en la caja?'], ['s3', 'es', 'ans', '¿Quién debe más dinero?'], ['s4', 'es', 'again', 'Repite, por favor.'], ['s5', 'es', 'time', '¿Qué hora es?'], ['s6', 'es', 'ans', '¿Y mañana?'], ['s7', 'es', 'ans', '¿Cuánto gastamos este mes?'], ['s8', 'es', 'ans', '¿Cuánto falta?'], ['s9', 'es', 'hi', 'Hola, ¿cómo estás?'],
+  ['e1', 'en', 'ans', 'How many weddings do we have this week?'], ['e2', 'en', 'ans', 'What is our net profit this month?'], ['e3', 'en', 'again', 'Say that again slowly.'], ['e4', 'en', 'ans', 'Who owes us the most money?'], ['e5', 'en', 'time', 'What time is it?'], ['e6', 'en', 'ans', 'How much did we pay the suppliers this month?'] ];
+// three talks at once; a language changes inside each of them. "~" = the same words, far and with a hum over them
+export const TALK = [['a1', 'a2', 'a3', 's1', 'a4', 'a5', 'e2', 'a11', 's3', '~s8', 'e1', 'a8'], ['s2', 's4', 'e4', 'n1', 'a6', 'c2', 's5', 'a7', 'e3', 's7', 'a10', '~a11'], ['e6', 'c1', 'a9', 's9', 's6', 'n2', 'e5', 'a12', 'n3', 's8', '~e1', 'a2']];
+export const FVO = { ar: 'Orus', es: 'Fenrir', en: 'Schedar' };
