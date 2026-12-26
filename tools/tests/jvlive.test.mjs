@@ -104,7 +104,7 @@ test('name listening: nothing leaves the device before the name', () => {
 test('name listening: loads after the first screen, and a noisy room cannot spend the free limit', () => {
   assert.match(E, /setInterval\(earTick,2000\);earTick\(\)\},8000\)/); assert.match(E, /EAR\.n\.length>=30/); assert.match(E, /EAR\.empty>=5\?1800e3/); assert.match(L, /now-LV\.last>\(LV\.hd/); assert.match(L, /now-A>40000\|\|\(LV\.na\|\|0\)>=4\)return lvEnd\(''\)/);
 });
-test('name listening: his call comes before the waiting welcome, and Jarvis never answers in a third language', () => { assert.match(E, /H\.waiting\(\)\)H\.cancel\(\)/); assert.match(HTML, /waiting:\(\)=>!!PEND,cancel:/); assert.match(L, /لو سمعت لغة تانية يبقى السمع غلط/) });
+test('name listening: his call comes before the waiting welcome, and Jarvis never answers in a third language', () => { assert.match(E, /H\.waiting\(\)\)H\.cancel\(\)/); assert.match(HTML, /waiting:\(\)=>!!PEND,cancel:/); assert.match(L, /لو لغة تانية خالص يبقى السمع غلط/) });
 test('voice talk is not written: his words and the answer stay off the screen and out of the list', () => {
   assert.match(L, /lv:true,qh:true\};LV\.it=it;/); assert.doesNotMatch(L.slice(L.indexOf('function litem'), L.indexOf('function lheard')), /BR\.log\.push/); assert.match(BR, /if\(voice&&!hrd&&it\.a\)lnosound\(1\)/); assert.match(L, /vDiag\('lv-fix','n'\+bad\.length\)/); assert.doesNotMatch(BR, /vDiag\([^;]{0,60}(it\.q|it\.ai|bad\.join|un\.join)/);
 });
@@ -266,7 +266,7 @@ test('one section asked for: only that section is worked out, word for word the 
   let n = 0; const X = load(true, { ...STF, auditIssues: () => { n++; return [] }, auditSummary: () => { throw Error('not for suppliers') } }).br; assert.match(await X.lv.tool('hall_data', { section: 'suppliers' }), /الموردين/); assert.equal(n, 0, 'the accounts check is not run for the suppliers section');
 });
 test('three rounds of searching at most for one question; the count is its own and starts again with the next one', () => {
-  assert.match(L, /if\(rd&&rn>3\)\{vDiag\('lv-tool',f\.name\+' stop'\);return \{id:f\.id,name:f\.name,response:\{result:LSTOP\}\}\}/); assert.match(L, /if\(c\.turnComplete\)\{LV\.tq=0;/); assert.match(L, /if\(c\.interrupted\)\{LV\.tq=0;/); assert.doesNotMatch(L, /LV\.rn/, 'rn is the room-noise counter'); assert.match(load().br.lv.sys(), /جرّب مرة واحدة كمان بس/);
+  assert.match(L, /if\(rd&&rn>3\)\{vDiag\('lv-tool',f\.name\+' stop'\);return \{id:f\.id,name:f\.name,response:\{result:LSTOP\}\}\}/); assert.match(L, /if\(c\.turnComplete\)\{LV\.tq=0;/); assert.match(L, /if\(c\.interrupted&&!fr\)\{LV\.tq=0;/); assert.doesNotMatch(L, /LV\.rn/, 'rn is the room-noise counter'); assert.match(load().br.lv.sys(), /جرّب مرة واحدة كمان بس/);
 });
 test('silence while it searches: a ready word after 1.5 s, once, never over an answer', () => {
   assert.match(L, /LV\.sw=setTimeout\(go,Math\.max\(0,b\+1500-n\)\)/); assert.match(L, /it&&\(it\.ai\|\|it\.nos\|\|it\.fin\)\|\|llong\(\)/); const J = JSON.parse(readFileSync(new URL('../../ear/say.json', import.meta.url))); assert.equal(createHash('sha256').update(readFileSync(new URL('../../ear/say.json', import.meta.url))).digest('hex'), L.match(/SAYH='([0-9a-f]{64})'/)[1]);
