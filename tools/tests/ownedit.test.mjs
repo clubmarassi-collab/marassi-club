@@ -40,8 +40,8 @@ test('the edit sends nothing (no WhatsApp call) and the ✏️ button shows for 
 });
 test('deleting income, expenses, electricity, supplier lines and monthly-item payments is owner-only, hidden for staff, and logged with the old line', () => {
   for (const k of ['exprm', 'othrm', 'elcrm', 'suprm', 'fixrm']) {
-    const i = HTML.indexOf("case '" + k + "':"); assert.ok(i > 0, k); assert.match(HTML.slice(i, i + 120), /if\(!S\.owner\)\{toast\('الحذف للمالك بس',true\);break\}/, k);
+    const i = HTML.indexOf("case '" + k + "':"); assert.ok(i > 0, k); assert.match(HTML.slice(i, i + 60), /^case '\w+':await delRow\('\w+',/, k + ' goes through the one delete road');
     const b = HTML.indexOf('data-act="' + k + '"'); assert.ok(HTML.slice(b - 260, b).includes('${S.owner?`<button class="ib" '), k + ' button');
   }
-  for (const k of ['exprm', 'othrm', 'elcrm']) { const i = HTML.indexOf("case '" + k + "':"); assert.ok(HTML.slice(i, i + 700).includes("lg('🗑️ المالك مسح"), k + ' logged') }
+  const d = HTML.indexOf('async function delRow('), D = HTML.slice(d, d + 1900); assert.match(D, /^async function delRow\(k,id,i,s\)\{if\(!S\.owner\)\{toast\('الحذف للمالك بس',true\);return false\}/); assert.ok(D.includes("lg('🗑️ المالك مسح"), 'logged');
 });
