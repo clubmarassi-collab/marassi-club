@@ -6935,7 +6935,10 @@ const smKey=z=>z.d+'|'+z.h,smTxt=z=>z.it.map(([n,q,u])=>(q==1?n:fmtq(q)+' '+n)+(
 const smDay=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}catch(e){return d}};
 /*MONGONE1 2026-12-26: a supplier whose ONLY day of the month was cancelled has no rows left, so he was skipped and never told. He is told when every coming day already sent to him was cancelled after MONGONE_GO (set to the time this goes live: older cancellations were told by phone and send nothing) */
 const MONGONE_GO='2026-12-25T23:48:00.000Z';
-const monGone=(prev,T)=>{const L=prev&&prev.rows?prev.rows.filter(z=>String(z.d||'')>=T):[];return L.length>0&&L.every(z=>B.some(b=>b&&b.st=='ملغي'&&b.cx&&String(b.cx.ts||'')>=MONGONE_GO&&b.date==z.d&&HALLS[b.hall||'m'].n+(b.per=='d'?' – نهاري':'')==z.h))};
+/*ONEDAY1 2026-12-26: the same silence happened when the booking is alive but his items were taken off it, or it moved to another month. He is told when the change was saved after ONEDAY_GO and after the last order sent to him (older changes send nothing) */
+const ONEDAY_GO='2026-12-26T08:00:00.000Z';
+const monGone=(prev,T)=>{const L=prev&&prev.rows?prev.rows.filter(z=>String(z.d||'')>=T):[],at=(b,d,z)=>d==z.d&&HALLS[b.hall||'m'].n+(b.per=='d'?' – نهاري':'')==z.h,since=String(prev&&prev.ts||'')>ONEDAY_GO?String(prev.ts):ONEDAY_GO;
+ return L.length>0&&L.every(z=>B.some(b=>b&&(b.st=='ملغي'?b.cx&&String(b.cx.ts||'')>=MONGONE_GO&&at(b,b.date,z):(b.amd||[]).some(a=>a&&String(a.ts||'')>since&&(at(b,b.date,z)||(a.meta||[]).some(m=>m&&m[0]=='تاريخ الفرح'&&at(b,m[1],z)))))))};
 /* fingerprint of a supplier order: only days from T on (what still matters to him), day + hall + his items */
 function supHash(rows,T){const t=(rows||[]).filter(z=>String(z.d||'')>=T).map(z=>smKey(z)+'='+smTxt(z)).sort().join('\n');let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return h.toString(16)+'.'+t.length}
 function monDiff(prev,rows){if(!prev||!prev.rows)return[];const P={},N={},out=[];prev.rows.forEach(z=>P[smKey(z)]=z);rows.forEach(z=>N[smKey(z)]=z);
