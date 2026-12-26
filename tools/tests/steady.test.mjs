@@ -23,3 +23,8 @@ test('«مراجعة الفلوس»: same rows, worked out again only when somet
   const m = at('function mrRows(days){', 'function mrRows0('); for (const k of ['DVER', 'B,', 'S.logs', 'NTF', 'CLS', 'CUS', 'EXG', 'HOME', 'SUP', 'OTH', 'LOC', 'CFG', 'MR.aud', '6e4']) assert.ok(m.includes(k), k);
   assert.match(at('function refresh(){', '\n'), /DVER\+\+/); assert.match(HTML, /\.mrr\{content-visibility:auto/);
 });
+test('nothing else writes inside the menu, the bar or their foot, so «unchanged» is never a stale state; the owner lock draws at once', () => {
+  const own = HTML.slice(HTML.indexOf('/*JV1-END*/') < 0 ? 0 : 0); const W = own.match(/(?:getElementById\('(?:nav|sfoot|brand)'\)|\$\('#(?:nav|sfoot|brand)[^']*'\)|querySelector(?:All)?\('(?:#nav|#sfoot|#brand|\.sync)[^']*'\))[^;]{0,40}(?:innerHTML|outerHTML|textContent|insertAdj|appendChild|\.remove\()/g); assert.equal(W, null);
+  assert.equal((HTML.match(/querySelector\('#top [^']*'\)/g) || []).length, 1, 'the bell only'); assert.match(HTML, /shPut\('#sfoot',[^\n]*syncHTML\(\)/);
+  assert.match(at("case 'olock':{", 'break}'), /go\('dashboard'\);paintShell\(\);renderView\(\)/); assert.match(at("if(k=='mrok'){", 'return}'), /MR\.memo=null/);
+});

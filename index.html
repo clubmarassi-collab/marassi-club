@@ -5246,7 +5246,7 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
  if(k=='mrd'){MR.d=+a.dataset.d||0;MR.pick=1;renderView();return}if(k=='mrg'){S.mrg=a.dataset.g||'';renderView();scrollTo(0,0);return}if(k=='mrall'){MR.all=MR.all?0:1;renderView();return}
  if(k=='mrgo'){const d=a.dataset.d;if(d){if(a.dataset.r=='treasury')S.acc.trd=d;if(a.dataset.r=='dayrep')S.drd=d}go(a.dataset.r);return}
  if(S.readonly)return;
- if(k=='mrok'){const on=!mrOk(a.dataset.k);a.disabled=true;try{await mrOkSet(a.dataset.k,on)}catch(_){a.disabled=false;toast('ما اتحفظتش — جرب تاني',true);return}renderView(true);return}
+ if(k=='mrok'){MR.memo=null;const on=!mrOk(a.dataset.k);a.disabled=true;try{await mrOkSet(a.dataset.k,on)}catch(_){a.disabled=false;toast('ما اتحفظتش — جرب تاني',true);return}renderView(true);return}
  if(k=='mrsw'){const f=a.dataset.k,g=f=='giftAll';if(!['discAll','giftAll'].includes(f))return;const on=!CFG[f];if(!await ask(on?(g?'كل هدية تستنى موافقتك؟':'كل خصم يستنى موافقتك؟'):'ترجع زي الأول؟',on?'من دلوقتي على الحجوزات الجديدة: العقد مش هيطلع ولا هيتبعت للعميل غير لما توافق. لو اتأخرت، العميل هيستنى.':'الموظفين يرجعوا يشتغلوا بالقواعد القديمة.',on?'تشغيل':'إيقاف','btn-p'))return;CFG[f]=on?1:0;await sv('cfg',CFG);lg((on?'المالك شغل':'المالك قفل')+' موافقة '+(g?'الهدايا':'الخصومات'));renderView()}});
 /* the number beside the screen's name; first counted 45 s after opening so the first open does no extra work */
 function mrCount(){try{if(!S.owner||!S.ready||document.hidden||S.route=='new')return;const go1=()=>{const n=mrOpen().length;if(n!==MR.n||!MR.did){MR.n=n;MR.did=1;shellSoon()}};if(MR.ok)go1();else mrOkLoad().then(go1)}catch(_){}}
