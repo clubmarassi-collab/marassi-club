@@ -102,9 +102,9 @@ test('name listening: nothing leaves the device before the name', () => {
   const W = new Function('return ' + E.match(/const EARW=("(?:[^"\\]|\\.)*")/)[1])(); new Function(W); assert.doesNotMatch(W, /fetch|WebSocket|importScripts|indexedDB/);
 });
 test('name listening: loads after the first screen, and a noisy room cannot spend the free limit', () => {
-  assert.match(E, /setInterval\(earTick,2000\);earTick\(\)\},8000\)/); assert.match(E, /EAR\.n\.length>=30/); assert.match(E, /EAR\.empty>=5\?1800e3/); assert.match(L, /now-LV\.last>\(LV\.hd/); assert.match(L, /now-A>40000\|\|\(LV\.na\|\|0\)>=4\)return lvEnd\(''\)/);
+  assert.match(E, /setInterval\(earTick,2000\);earTick\(\)\},8000\)/); assert.match(E, /EAR\.n\.length>=\(hushed\(\)\?60:30\)/); assert.match(E, /EAR\.empty>=5\?1800e3/); assert.match(L, /now-LV\.last>\(LV\.hd/); assert.match(L, /now-A>40000\|\|\(LV\.na\|\|0\)>=4\)return lvEnd\(''\)/);
 });
-test('name listening: his call comes before the waiting welcome, and Jarvis never answers in a third language', () => { assert.match(E, /H\.waiting\(\)\)H\.cancel\(\)/); assert.match(HTML, /waiting:\(\)=>!!PEND,cancel:/); assert.match(L, /لو سمعت لغة تانية يبقى السمع غلط/) });
+test('name listening: his call comes before the waiting welcome, and Jarvis never answers in a third language', () => { assert.match(E, /H\.waiting\(\)\)H\.cancel\(\)/); assert.match(HTML, /waiting:\(\)=>!!PEND,cancel:/); assert.match(L, /لو لغة تانية خالص يبقى السمع غلط/) });
 test('voice talk is not written: his words and the answer stay off the screen and out of the list', () => {
   assert.match(L, /lv:true,qh:true\};LV\.it=it;/); assert.doesNotMatch(L.slice(L.indexOf('function litem'), L.indexOf('function lheard')), /BR\.log\.push/); assert.match(BR, /if\(voice&&!hrd&&it\.a\)lnosound\(1\)/); assert.match(L, /vDiag\('lv-fix','n'\+bad\.length\)/); assert.doesNotMatch(BR, /vDiag\([^;]{0,60}(it\.q|it\.ai|bad\.join|un\.join)/);
 });
@@ -124,7 +124,7 @@ test('figures guard: off for now; when on, a name-call on an untouched device gi
 /* the real listening code with a made-up window, clock and room */
 function ears() {
   const src = E.slice(E.indexOf('const earMin='), E.indexOf('/* a voice has a pitch (75')) + E.slice(E.indexOf('function earTalk('), E.indexOf('function earChunk(')), w = {}, EAR = {}, S = {}, BR = {}, V = {}, log = [];
-  const f = new Function('window', 'document', 'navigator', 'Date', 'own', 'EAR', 'BR', 'V', 'S', 'vDiag', 'earVoiced', 'lvCan', 'lvStart', 'recStart', 'ltalk', src + ';return {talk:earTalk,open:earOpen}')({ get screenX() { return w.sx }, screenY: 0 }, { get hidden() { return w.hidden }, hasFocus: () => w.focus }, { userAgent: 'MarassiClub/1 Electron/39', onLine: true }, { now: () => w.now }, () => w.own, EAR, BR, V, S, (a, b) => log.push(a + ' ' + b), () => w.voiced, () => true, () => {}, () => {}, () => {});
+  const f = new Function('window', 'document', 'navigator', 'Date', 'own', 'EAR', 'BR', 'V', 'S', 'vDiag', 'earVoiced', 'lvCan', 'lvStart', 'recStart', 'ltalk', 'const hushed=()=>!!EAR.quietTest;' + src + ';return {talk:earTalk,open:earOpen}')({ get screenX() { return w.sx }, screenY: 0 }, { get hidden() { return w.hidden }, hasFocus: () => w.focus }, { userAgent: 'MarassiClub/1 Electron/39', onLine: true }, { now: () => w.now }, () => w.own, EAR, BR, V, S, (a, b) => log.push(a + ' ' + b), () => w.voiced, () => true, () => {}, () => {}, () => {});
   const reset = () => { for (const o of [EAR, BR, V]) for (const k in o) delete o[k]; Object.assign(w, { now: 1e9, sx: 0, hidden: false, focus: true, own: true, voiced: true }); log.length = 0; f.open() };
   return { f, w, EAR, S, log, reset, talk: (rms, n = 12) => { for (let i = 0; i < n; i++) if (f.talk([], rms, .0001)) return true; return false } };
 }
@@ -266,7 +266,7 @@ test('one section asked for: only that section is worked out, word for word the 
   let n = 0; const X = load(true, { ...STF, auditIssues: () => { n++; return [] }, auditSummary: () => { throw Error('not for suppliers') } }).br; assert.match(await X.lv.tool('hall_data', { section: 'suppliers' }), /الموردين/); assert.equal(n, 0, 'the accounts check is not run for the suppliers section');
 });
 test('three rounds of searching at most for one question; the count is its own and starts again with the next one', () => {
-  assert.match(L, /if\(rd&&rn>3\)\{vDiag\('lv-tool',f\.name\+' stop'\);return \{id:f\.id,name:f\.name,response:\{result:LSTOP\}\}\}/); assert.match(L, /if\(c\.turnComplete\)\{LV\.tq=0;/); assert.match(L, /if\(c\.interrupted\)\{LV\.tq=0;/); assert.doesNotMatch(L, /LV\.rn/, 'rn is the room-noise counter'); assert.match(load().br.lv.sys(), /جرّب مرة واحدة كمان بس/);
+  assert.match(L, /if\(rd&&rn>3\)\{vDiag\('lv-tool',f\.name\+' stop'\);return \{id:f\.id,name:f\.name,response:\{result:LSTOP\}\}\}/); assert.match(L, /if\(c\.turnComplete\)\{LV\.tq=0;/); assert.match(L, /if\(c\.interrupted&&!fr\)\{LV\.tq=0;/); assert.doesNotMatch(L, /LV\.rn/, 'rn is the room-noise counter'); assert.match(load().br.lv.sys(), /جرّب مرة واحدة كمان بس/);
 });
 test('silence while it searches: a ready word after 1.5 s, once, never over an answer', () => {
   assert.match(L, /LV\.sw=setTimeout\(go,Math\.max\(0,b\+1500-n\)\)/); assert.match(L, /it&&\(it\.ai\|\|it\.nos\|\|it\.fin\)\|\|llong\(\)/); const J = JSON.parse(readFileSync(new URL('../../ear/say.json', import.meta.url))); assert.equal(createHash('sha256').update(readFileSync(new URL('../../ear/say.json', import.meta.url))).digest('hex'), L.match(/SAYH='([0-9a-f]{64})'/)[1]);
