@@ -31,7 +31,7 @@ test('owner look never stops while the window is visible (24/12 «لا متقف�
   const c = HTML.slice(HTML.indexOf('/*JV1 '), HTML.indexOf('/*JV1-END*/'));
   assert.ok(c.includes('IDLE=600000')); assert.ok(c.includes('window.__jvWake=wake'), 'talking to it counts as use');
   assert.match(c, /function frame\(t\)\{\/\*[^*]*\*\/if\(document\.hidden\)\{pt=0;if\(!slp\)\{slp=1;document\.documentElement\.classList\.add\('jvidle'\)\}return\}const calm=performance\.now\(\)-act>\(window\.__jvIdleMs\|\|IDLE\)&&!talking\(\);/, 'stops only when hidden');
-  assert.match(c, /requestAnimationFrame\(frame\);if\(bigW&&pt&&t-pt<250\)iv\+=\(t-pt-iv\)\*\.04;pt=t;if\(t-last<\(calm\?200:/, 'idle: keeps drawing, about 5 frames a second');
+  assert.match(c, /requestAnimationFrame\(frame\);\/\*STEADY1[^*]*\*\/if\(dr\)\{/, 'the next picture is always asked for'); assert.match(c, /pt=t;if\(t<nx\)return;if\(t-last<\(calm\?200:/, 'idle: keeps drawing, about 5 frames a second'); assert.match(c, /nx=dc>24\?t\+Math\.min\(450,/, 'a slow device: the wait between pictures has a limit, so it never stops');
   for (const k of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']) assert.ok(c.includes(`'${k}'`), 'back to full speed on ' + k);
   assert.ok(/listen\|think\|talk/.test(c.slice(c.indexOf('talking='))));
   assert.ok(/setInterval\(\(\)=>\{if\(!slp\)return;const k=document\.getElementById\('jvclk'\)/.test(c), 'clock still ticks');
