@@ -75,6 +75,7 @@ test('wired: tool, typed questions, record kind, and the no-accusing rule in the
 test('typed questions carry the rule too, and «not recorded» may be said without looking again', () => {
   const sys = cut('const SYS=()=>[', '].join('); assert.match(sys, /ما تذكرش اسم ولا وظيفة حد جنب الفرق/); const g = HTML.slice(HTML.indexOf('function lgate('), HTML.indexOf('function lgate(') + 9000); assert.match(g, /مش بتتسجل\/\.test\(N\(a\)\)&&!lnums\(a\)\.length\)return 'play'/);
 });
+test('a closing with a difference is told without who closed the day', () => assert.match(HTML, /\.some\(v=>Math\.abs\(\+v\|\|0\)>0\.5\)\?'':by\(x\)\),20\)/));
 test('a fixed week runs Saturday to Friday', () => {
   const f = (T, p) => new Function('today', 'addD', 'S', 'ds', 'pad', cut('function apRange(){', '\nfunction vAnl(') + ';return apRange()')(() => T, (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }, { acc: { ap: p } });
   assert.deepEqual(f('2026-12-24', 'wk'), ['2026-12-19', '2026-12-24']); assert.deepEqual(f('2026-12-25', 'pw'), ['2026-12-12', '2026-12-18']); assert.deepEqual(f('2026-12-26', 'wk'), ['2026-12-26', '2026-12-26']); assert.deepEqual(f('2026-12-26', 'pw'), ['2026-12-19', '2026-12-25']); assert.deepEqual(f('2026-12-24', 'w'), ['2026-12-18', '2026-12-24']);
