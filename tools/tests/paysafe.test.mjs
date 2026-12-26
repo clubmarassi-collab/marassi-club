@@ -6,7 +6,7 @@ import { HTML } from './lib.mjs';
 const seg = (a, b) => { const i = HTML.indexOf(a); assert.ok(i >= 0, a); return HTML.slice(i, HTML.indexOf(b, i)); };
 const pre = seg('const lastCls=', 'function insAll(');
 const ins = seg('function insAll(upto)', '\nconst chIn=');
-const mk = (CLS, B) => new Function('CLS', 'B', 'OTH', 'LOC', 'P', pre + ins + '\nreturn {lastCls,oldPayD,insAll};')(CLS, B, [], [], (b) => b.pays || []);
+const mk = (CLS, B, now = '2026-12-23') => new Function('CLS', 'B', 'OTH', 'LOC', 'P', 'today', pre + ins + '\nreturn {lastCls,oldPayD,insAll};')(CLS, B, [], [], (b) => b.pays || [], () => now);
 test('a payment dated on or before the last closed day is "old"', () => {
   const r = mk([{ d: '2026-12-18' }, { d: '2026-12-22' }], []);
   assert.equal(r.lastCls(), '2026-12-22'); assert.equal(r.oldPayD('2026-11-20'), true); assert.equal(r.oldPayD('2026-12-22'), true); assert.equal(r.oldPayD('2026-12-23'), false);
@@ -37,4 +37,14 @@ test('the server counter never goes backwards and skips numbers already on a boo
   const B = [{ pays: [{ no: 'R-00205' }] }];
   const f = new Function('db', 'SEQ', 'B', 'P', 'rcNo', 'seqNeed', 'nextNo', 'localStorage', sn + '\nreturn srvNo;')(db, { i: 3 }, B, (b) => b.pays || [], (k, n) => 'R-' + String(n).padStart(5, '0'), async () => {}, async () => -1, { setItem() {} });
   assert.equal(await f('i'), 206); assert.equal(JSON.parse(docs['costs/seq'].j).i, 206); assert.equal(await f('i'), 207);
+});
+// SAMEDAY1 (2026-12-26): the day's closing was saved in the morning, then every payment dated that same day was refused.
+test('a payment dated today is accepted after today was closed; earlier days stay the owner\'s only', () => {
+  const r = mk([{ d: '2026-12-24' }, { d: '2026-12-26' }], [], '2026-12-26');
+  assert.equal(r.oldPayD('2026-12-26'), false); assert.equal(r.oldPayD('2026-12-25'), true); assert.equal(r.oldPayD('2026-12-24'), true);
+  assert.equal(mk([{ d: '2026-12-26' }], [], '2026-12-27').oldPayD('2026-12-26'), true);
+});
+test('today\'s payment after the closing enters the cash of the day', () => {
+  const r = mk([{ d: '2026-12-26' }], [{ id: 'b', pays: [{ d: '2026-12-26', a: 3000, mt: 'cash' }] }], '2026-12-26');
+  assert.equal(r.insAll('2026-12-26').reduce((t, x) => t + x.a, 0), 3000);
 });
