@@ -1,0 +1,25 @@
+name: Day check
+# READ-ONLY: encrypted snapshot of payment channels (no data in clear).
+on:
+  push:
+    branches: [claude/project-thread-4buym8]
+    paths: ['tools/day26/**', '.github/workflows/day26.yml']
+permissions:
+  contents: read
+jobs:
+  day26:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Snapshot
+        working-directory: tools/day26
+        run: |
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          node dump.mjs > res.txt
+          echo "BEGIN-SNAP"; fold -w 20000 res.txt; echo; echo "END-SNAP"
