@@ -19,7 +19,7 @@ ${pick(/^const DT=t=>.*$/m)}
 ${line('const clsWhy=')}
 ${pick(/^const drHM=.*$/m)}
 ${pick(/^const pKey=.*$/m)}
-const trfImgs=()=>[],DRAK={sup:'الموردين',emp:'الموظفين'},wfWhy=()=>'ماوصلتش',meName=()=>S.owner?'المالك':ME.n,logAll=()=>S.logs,AW_GO='2026-12-11T06:30:00.000Z',VSTART='2026-01-01',awJobs=()=>[],awIdem=()=>'x',dmy=d=>String(d||'').split('-').reverse().join('/');
+const trfImgs=()=>[],scanHas=()=>true,DRAK={sup:'الموردين',emp:'الموظفين'},wfWhy=()=>'ماوصلتش',meName=()=>S.owner?'المالك':ME.n,logAll=()=>S.logs,AW_GO='2026-12-11T06:30:00.000Z',VSTART='2026-01-01',awJobs=()=>[],awIdem=()=>'x',dmy=d=>String(d||'').split('-').reverse().join('/');
 ${pick(/^function trfPend\(\).*$/m)}
 const lockView=t=>'LOCK',head=(a,b,c)=>a+b+(c||''),empty=()=>'',refresh=()=>{},renderView=()=>{},go=()=>{},scrollTo=()=>{},toast=()=>{},ask=async()=>true;clicks.length=0;const ask0=0,sv=async(k,v)=>{sent.push([k,JSON.stringify(v)])},lg=a=>sent.push(['lg',a]),paintShell=()=>{},shellSoon=()=>{};
 ` + blk + `
