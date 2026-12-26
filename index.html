@@ -6941,7 +6941,10 @@ const smKey=z=>z.d+'|'+z.h,smTxt=z=>z.it.map(([n,q,u])=>(q==1?n:fmtq(q)+' '+n)+(
 const smDay=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}catch(e){return d}};
 /*MONGONE1 2026-12-26: a supplier whose ONLY day of the month was cancelled has no rows left, so he was skipped and never told. He is told when every coming day already sent to him was cancelled after MONGONE_GO (set to the time this goes live: older cancellations were told by phone and send nothing) */
 const MONGONE_GO='2026-12-25T23:48:00.000Z';
-const monGone=(prev,T)=>{const L=prev&&prev.rows?prev.rows.filter(z=>String(z.d||'')>=T):[];return L.length>0&&L.every(z=>B.some(b=>b&&b.st=='ملغي'&&b.cx&&String(b.cx.ts||'')>=MONGONE_GO&&b.date==z.d&&HALLS[b.hall||'m'].n+(b.per=='d'?' – نهاري':'')==z.h))};
+/*ONEDAY1 2026-12-26: the same silence happened when the booking is alive but his items were taken off it, or it moved to another month. He is told when the change was saved after ONEDAY_GO and after the last order sent to him (older changes send nothing) */
+const ONEDAY_GO='2026-12-26T08:00:00.000Z';
+const monGone=(prev,T)=>{const L=prev&&prev.rows?prev.rows.filter(z=>String(z.d||'')>=T):[],at=(b,d,z)=>d==z.d&&HALLS[b.hall||'m'].n+(b.per=='d'?' – نهاري':'')==z.h,since=String(prev&&prev.ts||'')>ONEDAY_GO?String(prev.ts):ONEDAY_GO;
+ return L.length>0&&L.every(z=>B.some(b=>b&&(b.st=='ملغي'?b.cx&&String(b.cx.ts||'')>=MONGONE_GO&&at(b,b.date,z):(b.amd||[]).some(a=>a&&String(a.ts||'')>since&&(at(b,b.date,z)||(a.meta||[]).some(m=>m&&m[0]=='تاريخ الفرح'&&at(b,m[1],z)))))))};
 /* fingerprint of a supplier order: only days from T on (what still matters to him), day + hall + his items */
 function supHash(rows,T){const t=(rows||[]).filter(z=>String(z.d||'')>=T).map(z=>smKey(z)+'='+smTxt(z)).sort().join('\n');let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return h.toString(16)+'.'+t.length}
 function monDiff(prev,rows){if(!prev||!prev.rows)return[];const P={},N={},out=[];prev.rows.forEach(z=>P[smKey(z)]=z);rows.forEach(z=>N[smKey(z)]=z);
@@ -8373,6 +8376,11 @@ function wpTrfNear(T){const N=[];B.forEach(b=>{if(b.st=='ملغي')return;P(b).f
  if(N.length!=1)return null;return{b:N[0].b,p:N[0].p,why:'الدفعة الوحيدة اللي اتسجلت في نفس وقت الصورة (فرق '+Math.round(N[0].dt/1000)+' ثانية)'}}
 /* photos that already waited in «محتاجة ربط» get the same check again (every 5 min on the owner PC) */
 let WPRL=0;const WPOCRT=new Set();   // photos the reader already tried (SCN is replaced on every server update, so the mark can't live on the photo)
+/*METER1 2026-12-26 (hang.json of the owner's PC: up to 6 s of stops from this reader): the waiting meter photos were read again every time the program opened, while he was working. Now the number seen in a photo is kept on this PC (mcocr1) and never read twice, and reading starts only when nobody touched the PC for 2 minutes and stops when somebody comes back */
+const wpRest=()=>new Promise(r=>setTimeout(r,150)),wpFree=async()=>await pcIdleS()>=WP_IDLE,OCRK='mcocr1';
+const ocrMem=()=>{try{const o=JSON.parse(localStorage.getItem(OCRK)||'{}');return o&&typeof o=='object'&&!Array.isArray(o)?o:{}}catch(_){return {}}};
+async function wpDigitsOnce(id,data){const m=ocrMem();if(id in m)return m[id]||null;if(!await wpFree())return undefined;let v;try{v=await wpOcrDigits(data,wpFree)}catch(e){const w=String(e&&e.message||e);if(w=='in use')return undefined;wpLocal('ocr','err '+w);return null/* not kept: tried again when the program opens, as before */}
+ const n=ocrMem();n[id]=v||'';const k=Object.keys(n);if(k.length>400)k.slice(0,k.length-400).forEach(z=>delete n[z]);try{localStorage.setItem(OCRK,JSON.stringify(n))}catch(_){}return v}
 async function wpRelink(){if(Date.now()-WPRL<5*60000||!db||!S.authReady)return;WPRL=Date.now();let pc='';try{pc=localStorage.getItem('mcpcname')||''}catch(_){}if(pc!=WP_PC)return;
   try{const id='true_120363405573539672@g.us_A578575A3975A4FACCC3102AC64AF85D_211527240040605@lid',x=SCN[id];if(x&&!localStorage.getItem('mcfix22crop')&&DESK&&DESK.childProcess){localStorage.setItem('mcfix22crop','1');   // 22/12 one-time: the crop kept the cloth, not the card
    const o=await DESK.childProcess.exec('powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand '+psEnc("$f=Join-Path $env:LOCALAPPDATA 'Marassi-wa-fast\\media\\wa_5227df97b4ba7dcc9130.jpg';if(Test-Path $f){[Convert]::ToBase64String([IO.File]::ReadAllBytes($f))}"),{timeout:60000});const b=String(o&&o.stdout||'').replace(/\s/g,'');let ok=false;
@@ -8389,9 +8397,10 @@ async function wpRelink(){if(Date.now()-WPRL<5*60000||!db||!S.authReady)return;W
   const up={...x};delete up.id;delete up.wk;Object.assign(up,{t:'بطاقة العريس — '+r.b.no,r:r.b.no,why:r.why});delete up.k;
   try{await chain('scan'+x.id,()=>db.doc('scans/'+x.id).set(up));SCN[x.id]={...up,id:x.id};lg('🪪 بطاقة العريس اتحطت لوحدها على '+r.b.no+' — '+r.why,r.b.no)}catch(_){}}
  for(const x of Object.values(SCN)){if(!x||x.k!='wain'||x.wk!='elc'||!x.data||WPOCRT.has(x.id))continue;   // meter photos: free local reader, once per photo
-  const cap=wpNorm(x.wc);let mtr=mtrOf(cap),r=null;WPOCRT.add(x.id);
-  if(mtr)r=await wpOcrMeter(x.data,mtr,cap,x.d);
-  else{const day=ELC.filter(e=>e.d==x.d&&+e.r>0);if(!day.length)continue;let dg=null;try{dg=await wpOcrDigits(x.data)}catch(_){}if(!dg)continue;   // no caption: same number as a reading saved that day → that meter's photo
+  const cap=wpNorm(x.wc);let mtr=mtrOf(cap),r=null;const day=mtr?[]:ELC.filter(e=>e.d==x.d&&+e.r>0);if(!mtr&&!day.length){WPOCRT.add(x.id);continue}
+  const dg=await wpDigitsOnce(x.id,x.data);if(dg===undefined)break;WPOCRT.add(x.id);if(!dg)continue;   // undefined = the PC is in use: the rest wait for the next round
+  if(mtr)r=await wpOcrMeter(x.data,mtr,cap,x.d,dg);
+  else{   // no caption: same number as a reading saved that day → that meter's photo
    const hit=day.filter(e=>[0,1,2,3].some(k=>Math.abs(+dg/Math.pow(10,k)-e.r)<0.001));if(hit.length!=1)continue;mtr=hit[0].mtr;r=+hit[0].r}
   if(!r)continue;
   const up={...x};delete up.id;delete up.why;delete up.wk;delete up.ocrT;Object.assign(up,{k:'elc',t:'قراءة '+METERS[mtr]+' — '+r,r:'كهرباء'});
@@ -8445,8 +8454,8 @@ const ocrDg=T=>new Set(T.map(t=>t.replace(/[\s.,]/g,'').replace(/[Ss]/g,'5').rep
    so a longer number that ends with what the other looks saw wins (owner 18/12: Marassi 1474.800 was saved as 474.8).
    The LCD decimal point is not read: each meter always shows the same number of decimals (MTR_DEC); a lost leading 1 is tried on a big drop.
    A result that dropped >60% below the last reading waits for review instead of being saved (a rise is a recharge). */
-async function wpOcrDigits(data){const im=await ocrImg(data),V=[];
- for(const src of [data,ocrPrep(im,false),ocrPrep(im,true),ocrLcd(im,2,25),ocrLcd(im,3,25)]){V.push(src?ocrDg(await ocrTexts(src)):new Set())}
+async function wpOcrDigits(data,free){const im=await ocrImg(data),V=[];/*METER1: one look at a time, with a rest between them; the five pictures used to be made in one go and the screen stood still. free = somebody came back to the PC: stop, it is read later */
+ for(const mk of [()=>data,()=>ocrPrep(im,false),()=>ocrPrep(im,true),()=>ocrLcd(im,2,25),()=>ocrLcd(im,3,25)]){if(free&&!await free())throw new Error('in use');const src=mk();await wpRest();V.push(src?ocrDg(await ocrTexts(src)):new Set());await wpRest()}
  const all=[...new Set(V.flatMap(x=>[...x]))];let best=null,bs=0;
  for(const c of all){const sc=V.filter(x=>[...x].some(t=>c.endsWith(t))).length;if(sc>bs||(sc==bs&&best&&c.length>best.length)){best=c;bs=sc}}
  wpLocal('ocr','digits '+V.map(x=>[...x].join('/')||'-').join(' | ')+' → '+(best||'-')+' ×'+bs);return bs>=2?best:null}
@@ -8459,7 +8468,7 @@ function wpMtrPlace(best,mtr,cap,d){const dec=MTR_DEC[mtr]!=null?MTR_DEC[mtr]:2,
  if(v<last*0.4&&best.length<7){const v1=Math.round(+('1'+best)/Math.pow(10,dec)*1000)/1000;if(v1<=last*1.02)return v1}   // the thin leading 1 wasn't seen
  const rech=/شحن/.test(String(cap||''))||ELC.some(x=>x.mtr==mtr&&x.d==d&&+x.a>0);
  if(v>last*1.02&&!rech){wpLocal('ocr','meter '+mtr+' rise '+v+' vs '+last+' no recharge');return null}return v}
-async function wpOcrMeter(data,mtr,cap,d){try{const best=await wpOcrDigits(data);return best?wpMtrPlace(best,mtr,cap,d):null}catch(e){wpLocal('ocr','meter err '+(e&&e.message||e));return null}}
+async function wpOcrMeter(data,mtr,cap,d,dg){try{const best=dg!==undefined?dg:await wpOcrDigits(data);return best?wpMtrPlace(best,mtr,cap,d):null}catch(e){wpLocal('ocr','meter err '+(e&&e.message||e));return null}}
 /* عداد ← الكهربا: العداد من الكلام اللي مع الصورة (لامور/مراسي/المكتب)، والقراية من الصورة. شحن فلوس مش بيتسجّل لوحده أبدًا */
 async function wpElc(it,data){const cap=wpNorm(it.caption);let mtr=mtrOf(cap);
  const v=await wpAsk('دي صورة من جروب كروت شحن الكهربا في قاعة أفراح'+(mtr?' — '+METERS[mtr]:'')+'. لو دي شاشة عداد كهرباء مسبق الدفع اقرا الرقم الظاهر بالظبط. رجّع JSON بس: {"kind":"meter" لو شاشة عداد أو "receipt" لو إيصال/كارت شحن أو "other","value": الرقم أو null,"clear": true/false}',data);
