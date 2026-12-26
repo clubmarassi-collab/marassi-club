@@ -102,7 +102,7 @@ test('name listening: nothing leaves the device before the name', () => {
   const W = new Function('return ' + E.match(/const EARW=("(?:[^"\\]|\\.)*")/)[1])(); new Function(W); assert.doesNotMatch(W, /fetch|WebSocket|importScripts|indexedDB/);
 });
 test('name listening: loads after the first screen, and a noisy room cannot spend the free limit', () => {
-  assert.match(E, /setInterval\(earTick,2000\);earTick\(\)\},8000\)/); assert.match(E, /EAR\.n\.length>=30/); assert.match(E, /EAR\.empty>=5\?1800e3/); assert.match(L, /now-LV\.last>\(LV\.hd/); assert.match(L, /now-A>40000\|\|\(LV\.na\|\|0\)>=4\)return lvEnd\(''\)/);
+  assert.match(E, /setInterval\(earTick,2000\);earTick\(\)\},8000\)/); assert.match(E, /EAR\.n\.length>=\(hushed\(\)\?60:30\)/); assert.match(E, /EAR\.empty>=5\?1800e3/); assert.match(L, /now-LV\.last>\(LV\.hd/); assert.match(L, /now-A>40000\|\|\(LV\.na\|\|0\)>=4\)return lvEnd\(''\)/);
 });
 test('name listening: his call comes before the waiting welcome, and Jarvis never answers in a third language', () => { assert.match(E, /H\.waiting\(\)\)H\.cancel\(\)/); assert.match(HTML, /waiting:\(\)=>!!PEND,cancel:/); assert.match(L, /لو لغة تانية خالص يبقى السمع غلط/) });
 test('voice talk is not written: his words and the answer stay off the screen and out of the list', () => {
