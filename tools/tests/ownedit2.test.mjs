@@ -25,7 +25,7 @@ test('a closed day: old and new difference per closing, and the change is put ba
   assert.equal(f('2026-12-23', '2026-12-23', () => {}, () => {}), '', 'after the last closing: nothing to show');
 });
 test('transfers: delete is owner-only and logged; ✏️ beside transfers, home safe, fixed items, safe book and client payments are owner-only', () => {
-  assert.match(HTML, /case 'trfrm':\{if\(!S\.owner\)\{toast\('الحذف للمالك بس',true\);break\}/);
+  assert.match(HTML, /case 'trfrm':await delRow\('trf','',i\);break;/); assert.match(HTML, /async function delRow\(k,id,i,s\)\{if\(!S\.owner\)\{toast\('الحذف للمالك بس',true\);return false\}/);
   for (const k of ['trf', 'home', 'fix', 'cus', 'pay']) assert.match(HTML, new RegExp('S\\.owner\\?`<button class="ib" data-act="oed" data-k="' + k + '"'));
   assert.match(HTML, /function oedB\(r,pr\)\{if\(!r\|\|!S\.owner\|\|pr\)return ''/);
 });
