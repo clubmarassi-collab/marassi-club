@@ -1,0 +1,4 @@
+// 2026-12-26 owner: clients kept ringing the transfers number printed at the foot of every contract and receipt. The foot keeps the paper number and the «check the amount» line, with no number.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { HTML } from './lib.mjs';
+test('the foot of the papers: paper number, copy number, check the amount, and no phone number', () => { const L = HTML.split('\n').filter(l => l.includes('عزيزي العميل: اتأكد')); assert.equal(L.length, 1); assert.match(L[0], /مستند رقم .*نسخة رقم .*هو نفس المبلغ اللي دفعته بالظبط\.<\/div>'/); assert.doesNotMatch(L[0], /CFG\.tel|CFG\.wa|كلّم إدارة القاعة/) });
+test('the approved transfers number stays in its own box and in the contract clause', () => { assert.match(HTML, /function payBox\(\)\{const n=CFG\.tel/); assert.match(HTML, /حصريًا على الرقم المعتمد: <b>\$\{LTR\(CFG\.tel/) });
