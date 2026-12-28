@@ -35,12 +35,14 @@ test('staff cannot save an edit; nothing changes when nothing changed; a deleted
 });
 test('the edit sends nothing (no WhatsApp call) and the ✏️ button shows for the owner only on every money list', () => {
   assert.ok(!/waApiPost|awTick|supApiTick/.test(src));
-  for (const k of ['exg', 'oth', 'elc', 'emp', 'sup']) assert.ok(HTML.includes('${S.owner?`<button class="ib" data-act="oed" data-k="' + k + '"'), k);
+  for (const k of ['oth', 'elc', 'emp', 'sup']) assert.ok(HTML.includes('${S.owner?`<button class="ib" data-act="oed" data-k="' + k + '"'), k);
+  assert.match(HTML, /function oedB\(r,pr\)\{if\(!r\|\|!S\.owner\|\|pr\)return ''/, 'the expenses page and the treasury use the owner-only pencil');
   assert.match(HTML, /case 'oed':oedModal\(a\.dataset\.k,id,i\);break;/); assert.match(HTML, /case 'oedf':\{if\(!await oedSave\(f\)\)btn\.disabled=false;break\}/);
 });
 test('deleting income, expenses, electricity, supplier lines and monthly-item payments is owner-only, hidden for staff, and logged with the old line', () => {
   for (const k of ['exprm', 'othrm', 'elcrm', 'suprm', 'fixrm']) {
     const i = HTML.indexOf("case '" + k + "':"); assert.ok(i > 0, k); assert.match(HTML.slice(i, i + 60), /^case '\w+':await delRow\('\w+',/, k + ' goes through the one delete road');
+    if (k == 'exprm') continue; /* since ALLOUT1 an expense is deleted from its edit window */
     const b = HTML.indexOf('data-act="' + k + '"'); assert.ok(HTML.slice(b - 260, b).includes('${S.owner?`<button class="ib" '), k + ' button');
   }
   const d = HTML.indexOf('async function delRow('), D = HTML.slice(d, d + 1900); assert.match(D, /^async function delRow\(k,id,i,s\)\{if\(!S\.owner\)\{toast\('الحذف للمالك بس',true\);return false\}/); assert.ok(D.includes("lg('🗑️ المالك مسح"), 'logged');
