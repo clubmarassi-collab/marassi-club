@@ -18,9 +18,9 @@ test('an old payment counts for the client but never enters the cash movements (
 });
 test('staff are stopped from old dates; the owner gets the opening-balance mark', () => {
   const w = seg('async function wizSubmit()', '/*DQG3*/');
-  assert.ok(/od\.length&&!S\.owner\)\{w\.saving=false;toast\('⛔ تاريخ الدفعة/.test(w)); assert.ok(w.includes('od.forEach(pp=>{pp.pre=1})'));
+  assert.ok(/od\.length&&!S\.owner\)\{w\.saving=false;toast\('⛔ تاريخ الدفعة/.test(w)); assert.ok(w.includes('od.forEach(pp=>{if(prePayD(pp.d))pp.pre=1})'));
   const f = seg("if(f.id==='payf')", "if(f.id==='addf')");
-  assert.equal((f.match(/oldPayD\(pd\)&&!S\.owner/g) || []).length, 2); assert.ok(f.includes('if(oldPayD(np.d))np.pre=1')); assert.ok(f.includes('pre=oldPayD(d)?{pre:1}:{}'));
+  assert.equal((f.match(/oldPayD\(pd\)&&!S\.owner/g) || []).length, 2); assert.ok(f.includes('if(prePayD(np.d))np.pre=1')); assert.ok(f.includes('pre=prePayD(d)?{pre:1}:{}'));
 });
 test('a payment is shown, numbered and printed only after the server took it', () => {
   const f = seg("if(f.id==='payf')", "if(f.id==='addf')");
