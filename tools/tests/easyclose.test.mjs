@@ -4,16 +4,16 @@ import assert from 'node:assert/strict';
 import { HTML, between, line } from './lib.mjs';
 const biz = between('const HALLS={m:', 'const attDays=').slice(0, -'const attDays='.length);
 const blk = between('let CLST=0,CLSFRESH=0', "setInterval(()=>{try{if(S&&S.owner&&S.ready&&!OBX.length)clsKick()").replace(/setInterval\(\(\)=>\{try[^]*$/, '');
-const auto = between('/* EASYCLOSE owner', 'setInterval(()=>{clsAuto()},60e3);').replace('setInterval(()=>{clsAuto()},60e3);', '').replaceAll('Date.now()', 'st.now');
+const auto = between('/*CLSFIX1 owner', 'setInterval(()=>{clsAuto()},60e3);').replace('setInterval(()=>{clsAuto()},60e3);', '').replaceAll('Date.now()', 'st.now');
 const save = between(" case 'clsf':{", 'money(Math.abs(n-v)));break}');
 const D = '2026-12-15', N1 = '2026-12-16';
 function rig(now, o = {}) {
   const st = { sv: 0, lg: [], toast: [], now: +new Date(now), ...o };
-  return new Function('st', `const mLbl=m=>m,refW=x=>x,dmy=d=>String(d||'').split('-').reverse().join('/'),LS={get:(k,d)=>d,set(){}},S={owner:st.owner!==false,ready:true,acc:{trd:'${D}'}},db={},window={},me=()=>'المالك',meName=()=>'المالك',toast=(t)=>st.toast.push(t),sv=async()=>{st.sv++},lg=(a)=>st.lg.push(a),bellCheck=()=>{},awDiag=(a,b)=>{throw new Error(b)},setTimeout=()=>0,clearTimeout=()=>{},setInterval=()=>0,addEventListener=()=>{};let OBX=[],MREPSAVED=0;${biz}
+  return new Function('st', `const mLbl=m=>m,refW=x=>x,dmy=d=>String(d||'').split('-').reverse().join('/'),LS={get:(k,d)=>d,set(){}},S={owner:st.owner!==false,ready:true,acc:{trd:'${D}'}},db={},window={},me=()=>'المالك',meName=()=>'المالك',toast=(t)=>st.toast.push(t),sv=async()=>{st.sv++},lg=(a)=>st.lg.push(a),bellCheck=()=>{},awDiag=(a,b)=>{throw new Error(b)},setTimeout=()=>0,clearTimeout=()=>{},setInterval=()=>0,addEventListener=()=>{};let OBX=[],MREPSAVED=0;const renderView=()=>{},ask=async(h,p)=>{st.ask=p;if(st.during)st.during();return st.yes!==false};${biz}
 ${blk}
 ${auto}
 CLSFRESH=st.now-120e3;CFG.open={cash:1000,cus:0};B=[{id:'b1',no:'LM-9001',hall:'l',date:'2027-04-16',gn:'س',pays:[]}];
-return {st,S,sync:clsSync,due:clsDue,auto:clsAuto,CLS:()=>CLS,B:()=>B,CFG,OBX,setFresh:v=>CLSFRESH=v,old:oldPayD,pre:prePayD,cl:(d,x)=>CLS.push({d,v:2,c:{cash:chBal('cash',d)},sys:{cash:chBal('cash',d)},df:{cash:0},ts:d,h:[],...x}),save:async(o)=>{const fd=new Map(Object.entries(o)),btn={};switch('clsf'){${save}}return CLS.find(x=>x.d==S.acc.trd)}}`)(st);
+return {st,S,sync:clsSync,moved:clsMoved,fix:clsFix,due:clsDue,auto:clsAuto,CLS:()=>CLS,B:()=>B,CFG,OBX,setFresh:v=>CLSFRESH=v,old:oldPayD,pre:prePayD,cl:(d,x)=>CLS.push({d,v:2,c:{cash:chBal('cash',d)},sys:{cash:chBal('cash',d)},df:{cash:0},ts:d,h:[],...x}),save:async(o)=>{const fd=new Map(Object.entries(o)),btn={};switch('clsf'){${save}}return CLS.find(x=>x.d==S.acc.trd)}}`)(st);
 }
 test('nothing closes before noon of the next day; at noon it does, once', async () => {
   let a = rig(N1 + 'T11:59:00'); a.cl('2026-12-14'); await a.auto(); assert.equal(a.CLS().length, 1);
@@ -50,4 +50,24 @@ test('closing an auto day by hand makes it counted', async () => {
 test('late owner payment: into its own day when nobody counted, into the opening balance when somebody did', async () => {
   const a = rig(N1 + 'T13:00:00'); a.cl('2026-12-14'); await a.auto(); assert.equal(a.old(D), true, 'staff still refused'); assert.equal(a.pre(D), false); assert.equal(a.pre('2026-12-14'), true);
   await a.save({}); assert.equal(a.pre(D), true);
+});
+
+test('one button brings the closed days to the new figure; his own counted difference stays; uncounted days are left', async () => {
+  const D3 = '2026-12-18', a = rig('2026-12-20T09:00:00'), H = v => [{ ts: '1', why: 'حفظ الإقفال', ch: { cash: [null, v] } }];
+  a.cl('2026-12-14', { h: H(1000) }); a.cl(D, { c: { cash: 950 }, df: { cash: -50 }, h: H(950) }); a.cl(N1, { h: H(1000) }); a.cl(D3, { auto: 1 });
+  assert.equal(a.moved().length, 0, 'a counted difference alone is not a change');
+  a.B()[0].pays.push({ a: 500, mt: 'cash', d: D, no: 'R-1' });
+  const want = [[D, 950, 1450], [N1, 1000, 1500]], got = () => a.moved().map(x => [x.d, x.m.cash.from, x.m.cash.to]);
+  assert.deepEqual(got(), want, 'before the check has run'); await a.sync(); assert.deepEqual(got(), want, 'and after it');
+  a.B()[0].pays.push({ a: 100, mt: 'cash', d: N1, no: 'R-2' }); await a.sync(); assert.deepEqual(got(), [[D, 950, 1450], [N1, 1000, 1600]], 'two changes add up');
+  const n = a.st.sv; a.st.yes = false; await a.fix(); assert.equal(a.st.sv, n); assert.match(a.st.ask, /كان 950.*وهيبقى 1,450/);
+  a.st.yes = true; a.st.during = () => { a.B()[0].pays.push({ a: 7, mt: 'cash', d: D, no: 'R-3' }); a.st.during = null }; await a.fix(); assert.equal(a.st.sv, n, 'changed while asking: nothing saved'); a.B()[0].pays.pop();
+  await a.fix(); assert.equal(a.st.sv, n + 1); const c = d => a.CLS().find(x => x.d == d);
+  assert.deepEqual([c(D).c.cash, c(D).df.cash, c(N1).c.cash, c(N1).df.cash, c('2026-12-14').c.cash], [1450, -50, 1600, 0, 1000]); assert.deepEqual(c(D).h.at(-1).ch.cash, [950, 1450]);
+  assert.equal(a.moved().length, 0); const k = a.st.sv; await a.sync(); assert.equal(a.st.sv, k, 'the check finds nothing left');
+  a.S.owner = false; await a.fix(); assert.equal(a.st.sv, k);
+});
+test('a late entry that explains the difference he counted leaves the count alone', async () => {
+  const a = rig(N1 + 'T09:00:00'); a.cl(D, { c: { cash: 950 }, df: { cash: -50 }, h: [{ ts: '1', ch: { cash: [null, 950] } }] });
+  a.B()[0].pays.push({ a: -50, mt: 'cash', d: D, no: 'R-1' }); assert.equal(a.moved().length, 0); await a.sync(); assert.equal(a.moved().length, 0); assert.equal(a.CLS()[0].df.cash, 0);
 });
