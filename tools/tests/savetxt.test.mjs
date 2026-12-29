@@ -30,7 +30,7 @@ test('a save still waiting says so, even when a log line or another save went ou
 test('every «تم الحفظ» and «تم التسجيل» names the document it wrote', () => {
   assert.doesNotMatch(HTML, /toast\('تم (الحفظ|التسجيل)'\)/);
   const calls = HTML.match(/toast\(svTxt\('تم (الحفظ|التسجيل)',[^)]*\)\)/g);
-  assert.equal(calls.length, 13);
+  assert.equal(calls.length, 14);
   assert.match(HTML, /wst=1;await svStf\(\)\}[\s\S]{0,400}svTxt\('تم الحفظ','costs\/cus',wst&&'costs\/stf'\)/);
   assert.match(HTML, /svTxt\('تم التسجيل','bookings\/'\+b\.id\)/);
 });
