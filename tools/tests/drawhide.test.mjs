@@ -12,5 +12,5 @@ test('a payment carries the hidden mark and the place its cash left from', () =>
 });
 test('no staff press opens, pays or prints a hidden line, and paying it prints nothing by itself', () => {
   assert.match(HTML, /function fixPayModal\(i\)\{const x=FIX\[i\],hd=!accFix\(x\);if\(hd&&!S\.owner\)/); assert.match(HTML, /hd=!accFix\(x\);if\(hd&&!S\.owner\)break;/);
-  assert.match(HTML, /case 'fixv':\{const x=FIX\[i\],o=x\.l\[\+a\.dataset\.z\];if\(!S\.owner&&!accFix\(x\)\)break;/); assert.match(HTML, /if\(hd\)toast\('تم التسجيل'\);else printV\(/);
+  assert.match(HTML, /case 'fixv':\{const x=FIX\[i\],o=x\.l\[\+a\.dataset\.z\];if\(!S\.owner&&!accFix\(x\)\)break;/); assert.match(HTML, /if\(hd\)toast\(svTxt\('تم التسجيل','costs\/fix'\)\);else printV\(/);
 });
