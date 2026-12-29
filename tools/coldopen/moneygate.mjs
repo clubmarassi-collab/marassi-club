@@ -65,8 +65,9 @@ const WANT = D.real ? null : { // by hand, from the sample above
   total: { b1: 28000, b2: 16000, b3: 27000, b4: 27000, b5: 16500 },
   // b1: 100 cakes×8 + 100 cans×10 + 100 forks×0.3 = 1,830, staff 400 + 180; b2: 400 + 150 (the 180 worker is counted once that day); b3: 1,200 + 300 + 400 + 180; b4: 1,200 + 400 + 180
   dd: { '2026-12': 1830 + 400 + 180 + 400 + 150 + 1200 + 300 + 400 + 180 + 1200 + 400 + 180 },
-  // income 98,000 + 900 other + 600 photo + 1,000 kept; costs: salary 6,000, general 700 + 100, power 500, rent 2,500, supplier month 750, extras 150 + 300 + 200
-  net: { '2026-12': 98000 + 900 + 600 + 1000 - 6820 - 6000 - 800 - 500 - 2500 - 750 - 650, '2026-11': -8500 },
+  // income 98,000 + 900 other + 600 photo + 1,000 kept; costs: salary 6,000, general 700 + 100, power 500, rent 2,500, supplier month 750, extras 150 + 300 + 200,
+  // the 350 paid on the owner's monthly line (a cost since 29/12); the 30 of forks used is given back, since none were bought that month
+  net: { '2026-12': 98000 + 900 + 600 + 1000 - 6820 - 6000 - 800 - 500 - 2500 - 750 - 650 - 350 + 30, '2026-11': -8500 },
   sup: { s1: 400 - 250, s2: 1200 + 200 + 750 - 1000 },
 };
 
