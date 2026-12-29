@@ -19,7 +19,7 @@ function sample() {
       { id: 'w1', n: 'ستاف تجربة', t: 'd', r: 200, c: 2, h: 'm', l: [pay('2026-12-19', 150, 'V-9004')] },
       { id: 'w2', n: 'شهري تجربة', t: 'm', r: 6000, c: 1, h: '', l: [pay('2026-12-10', 1000, 'V-9005', 'adv')] },
     ], exg: [{ id: 'e1', d: T, cat: 'أخرى', i: 'تجربة', a: 70, mt: 'cash', no: 'V-9006', u: 'تجربة', ts: NOW }], fix: [
-      { id: 'f1', n: 'بند خاص تجربة', a: 5000, k: 'draw', l: [{ ...pay(T, 900, 'V-9007'), fs: 1 }, { ...pay('2026-12-10', 800, 'V-9008'), fs: 1 }] },
+      { id: 'f1', n: 'بند خاص تجربة', a: 5000, k: 'draw', l: [{ ...pay(T, 900, 'V-9007'), fs: 1 }, { ...pay('2026-12-10', 800, 'V-9008'), fs: 1 }, pay('2026-12-11', 333, 'V-9011'), { ...pay('2026-12-11', 444, 'V-9012'), mt: 'insta' }] }, { id: 'f5', n: 'رد فلوس حجز تجربة', a: 0, k: 'draw', l: [pay('2026-12-11', 222, 'V-9013')] },
       { id: 'f2', n: 'البيت تجربة', a: 0, k: 'draw', l: [pay(T, 60, 'V-9009')] }, { id: 'f3', n: 'صدقة تجربة', a: 0, k: 'draw', l: [pay(T, 40, 'V-9010')] }, { id: 'f4', n: 'إيجار تجربة', a: 100, k: 'exp', l: [] }], att: [{ id: 'a1', d: '2026-12-10', e: 'h1', in: '16:00' }, { id: 'a2', d: '2026-12-10', e: 'w2', in: '16:00' }] };
 }
 function real(file) {
@@ -46,7 +46,7 @@ async function read(D, role) {
     S.owner = false; S.asOwn = true; S.ready = true; S.authReady = true; S.mode = 'db'; ME = { n: 'تجربة', role }; paintShell();
     const w = ms => new Promise(r => setTimeout(r, ms)), o = {}, q = s => document.querySelector(s), keep = (k, el) => { if (el) o[k] = (el.innerText || '') + ' ' + [...el.querySelectorAll('input,select,textarea')].map(x => x.value).join('|') + ' ' + [...el.querySelectorAll('[title],[data-a],[placeholder]')].map(x => [x.title, x.dataset.a, x.placeholder].join(' ')).join('|') };
     const dg = (k, f) => { q('#modal').innerHTML = ''; q('#pr').innerHTML = ''; try { f() } catch (e) { o[k + ' !'] = String(e) } keep(k, q('#modal')); keep(k + ' (paper)', q('#pr')) }, press = (act, x) => { const b = document.createElement('button'); b.dataset.act = act; Object.assign(b.dataset, x || {}); q('#view').append(b); b.click(); b.remove() };
-    const pm = new Date(+YM.slice(0, 4), +YM.slice(5) - 2, 15).toLocaleDateString('en-CA').slice(0, 7), days = [...new Set(EMP.flatMap(e => (e.l || []).map(x => x.d)).concat(T))].sort();
+    const pm = new Date(+YM.slice(0, 4), +YM.slice(5) - 2, 15).toLocaleDateString('en-CA').slice(0, 7), days = [...new Set(EMP.concat(FIX).flatMap(e => (e.l || []).map(x => x.d)).concat(T))].sort();
     for (const r of ROUTES.filter(x => x && x != 'sep' && x != 'new')) for (const m of [YM, pm]) { S.acc.em = m; go(r); for (let i = 0; i < 40 && S.route != r; i++) await w(5); if (S.route != r) continue; renderView(); keep('screen ' + r + ' ' + m, q('#view')) }
     if (role == 'acc') { for (const d of days) dg('day list ' + d, () => moneyToday(d)); for (const m of [YM, pm]) dg('attendance paper ' + m, () => printAtt(m)) }
     for (const k of ['sup', 'emp', 'fix', 'bk']) dg('pick ' + k, () => moneyPick(k)); dg('money hub', () => moneyHub()); dg('day wages', () => wageBulk());
@@ -57,8 +57,8 @@ async function read(D, role) {
     o['tasks list'] = JSON.stringify(tasks().map(x => [x.t, x.s, x.amt])); return o }).toString(), { D, role, T, YM }]);
   await ctx.close(); return o;
 }
-const vary = (D, r, a) => { D.emp.filter(e => e.hid).forEach(e => { e.r = r; (e.l || []).forEach((x, i) => { x.a = a + i }) }); own(D).forEach(x => { x.a = r + 7; (x.l || []).forEach((y, i) => { y.a = a + 50 + i }) }); return D };
-const own = D => (D.fix || []).filter(x => x.acc == null ? x.k == 'draw' && !/البيت|الوالد|صدق|زكا|خير|تبرع/.test(x.n) : x.acc === false);
+const vary = (D, r, a) => { D.emp.filter(e => e.hid).forEach(e => { e.r = r; (e.l || []).forEach((x, i) => { x.a = a + i }) }); own(D).forEach(x => { x.a = r + 7; (x.l || []).forEach((y, i) => { if (y.fs || (y.mt || 'cash') != 'cash') y.a = a + 50 + i }) /* one that left the accountant's own cash is meant to show, without a name */ }); return D };
+const own = D => (D.fix || []).filter(x => x.acc == null ? x.k == 'draw' && !/البيت|الوالد|صدق|زكا|خير|تبرع|رد فلوس|حجز/.test(x.n) : x.acc === false);
 const cash = /النقدية لديكِ|الكاش اللي معاكي دلوقتي|المبلغ المراد توريده/, bad = []; let n = 0, cashSeen = new Set();
 const hidden = load().emp.filter(e => e.hid), lines = own(load()), nos = hidden.concat(lines).flatMap(e => (e.l || []).map(x => x.no)).filter(Boolean);
 for (const role of ['acc', 'book']) {
@@ -70,6 +70,7 @@ for (const role of ['acc', 'book']) {
     for (const v of nos) if (String(a[k]).includes(v)) bad.push(role + ': ' + k + ' shows voucher ' + v);
     for (const x of lines) if (String(a[k]).includes(x.n)) bad.push(role + ': ' + k + ' shows a hidden line');
   }
+  if (role == 'acc' && !process.env.DATA) { const t = String(a['day list 2026-12-11']); n++; if ((t.match(/حركة خاصة بالمالك/g) || []).length != 1 || !/−333/.test(t.replace(/[٬,\s]/g, '')) || !/رد فلوس حجز تجربة/.test(t) || Object.entries(a).some(([k, v]) => k != 'day list 2026-12-11' && v.includes('حركة خاصة بالمالك'))) bad.push('acc: the day of a hidden payment from her own cash does not show it once, unnamed → ' + t.slice(0, 600)) }
   if (process.env.SHOW) console.log(role, Object.keys(a).length, 'places');
 }
 await br.close(); srv.close();
