@@ -18,7 +18,7 @@ function rig({ commit = ['ok'], srv = [] } = {}) {
     srvNo: async () => { if (srv.length && srv.shift() === 'fail') throw new Error('x'); return 300 + ++st.nos }, rcNo: (k, n) => 'R-' + n, CH: ['cash'], meName: () => 'نسمة', P: (b) => b.pays || [],
     bkCommit: async (x) => { st.commits++; const r = commit.shift() || 'ok'; if (r === 'ok' || r === 'late') { env.B[0] = JSON.parse(JSON.stringify(x)) } return r === 'late' ? 'net' : r },
     BKM: {}, BKR: {}, BKERR: '', SVWHY: '', svOld: 'النت ضعيف والسيستم مش بيرد', put: async (x) => { st.put.push(x); env.B[0] = x }, lg: () => st.logs++, closeModal: () => {}, toast: (t) => st.toasts.push(t), openBooking: () => {},
-    printA: (b, i) => st.prints.push([b.no, i]), setTimeout: (fn) => fn(),
+    oncKeep: k => st.held && st.held.k == k ? st.held.v : null, oncHold: (k, v) => { st.held = v ? { k, v } : null; return v }, printA: (b, i) => st.prints.push([b.no, i]), setTimeout: (fn) => fn(),
   };
   const addDone = new Function(...Object.keys(env), seg('/*ADDOK1*/function addDone(', '\nasync function bkCommit') + ';return addDone')(...Object.values(env));
   const h = new Function(...Object.keys(env), 'addDone', PXNOW + 'return async function(f){' + body + '}')(...Object.values(env), addDone);
@@ -34,7 +34,7 @@ test('server took it → saved, one toast, one print of the new amendment', asyn
 test('server did not answer → nothing shown as saved, nothing printed, reason on the form', async () => {
   const { st, env, h, f } = rig({ commit: ['net'] });
   await h(f);
-  assert.equal(st.prints.length, 0); assert.equal(st.toasts.length, 0); assert.equal(st.logs, 0); assert.equal(env.B[0].amd.length, 0); assert.match(st.err, /لسه ما اتسجلتش/);
+  assert.equal(st.prints.length, 0); assert.equal(st.toasts.length, 0); assert.equal(st.logs, 0); assert.equal(env.B[0].amd.length, 0); assert.match(st.err, /لسه ما اتأكدناش إن الإضافة اتسجلت/);
 });
 test('first try reached the server but timed out here → the retry adds nothing twice and just finishes', async () => {
   const { st, env, h, f } = rig({ commit: ['late'] });
