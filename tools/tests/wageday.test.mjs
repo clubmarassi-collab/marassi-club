@@ -6,7 +6,7 @@ const cut = (a, b) => { const i = HTML.indexOf(a), j = HTML.indexOf(b, i); asser
 const SRC = PXNOW + '\n' + cut('const empOff=', '\n') + '\n' + cut('function empDayAlloc(e,out){', '/*WAGEDAY1-END*/') + '\nconst forM=x=>x.m||String(x.d||"").slice(0,7);\n' + cut('function empSum(e,ym){', '\nconst empDayLeft') + '\n' + cut('function empPayModal(', '\n');
 const w = (id, date, hall = 'm', x = {}) => ({ id, no: (hall == 'm' ? 'MC-' : 'LM-') + id, gn: 'تجربة ' + id, date, hall, st: 'مؤكد', ...x });
 function load(B, EMP, T = '2026-12-31', O = T) {
-  const o = {}; new Function('B', 'EMP', 'o', 'today', 'outD', `const esc=x=>String(x==null?'':x),money=a=>a+' ج',wdOf=()=>'يوم',document={addEventListener(){}},outDH=()=>'',mtSel=()=>'',mInp=()=>'',mDef=()=>'',toast=()=>{},seeEmp=()=>true,loanBal=e=>e.loan||0;let html='';const modal=h=>{html=h};
+  const o = {}; new Function('B', 'EMP', 'o', 'today', 'outD', `const esc=x=>String(x==null?'':x),money=a=>a+' ج',wdOf=()=>'يوم',document={addEventListener(){}},outDH=()=>'',mtSel=()=>'',mInp=()=>'',mDef=()=>'',toast=()=>{},seeEmp=()=>true,loanBal=e=>e.loan||0,sxBox=()=>'',sxSync=()=>{},mNm=m=>m,S={owner:true},$=()=>null;let html='';const modal=h=>{html=h};
 ${SRC};Object.assign(o,{empDayAlloc,empSum,empDayLeft,wgPlace,wgVal,wgLeft,wgWhy,wgTell,wgHint,wgOpts,empPayModal,html:()=>html})`)(B, EMP, o, () => T, () => O); return o }
 const emp = (l = [], x = {}) => ({ id: 'e', n: 'عامل تجربة', t: 'd', r: 250, c: 1, h: 'm', l, ...x });
 const sel = h => (h.match(/<option value="([^"]*)" selected>/g) || []).map(x => x.match(/"([^"]*)"/)[1]).filter(v => v !== 'day' && v !== 'cash').pop();

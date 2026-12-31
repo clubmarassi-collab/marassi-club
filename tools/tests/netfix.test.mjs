@@ -8,7 +8,7 @@ const inM = (d, ym) => String(d || '').slice(0, 7) == ym, forM = x => x.fm || St
 const PX = PXNOW.replace('gexOf=(x)=>!x.bid', 'px0=0');
 const run = (names, code, env) => { const e = { inM, forM, today: () => '2026-12-24', ...env }; return new Function(...Object.keys(e), PX + code + `;return {${names}}`)(...Object.values(e)) };
 const B = [{ id: 'a', no: 'M-1', date: '2026-12-10', hall: 'm' }, { id: 'b', no: 'M-2', date: '2026-12-15', hall: 'm' }, { id: 'x', no: 'M-3', date: '2026-12-20', hall: 'm', st: 'ملغي' }];
-const STAFF = line('const empOff=') + '\n' + fn('function empDayAlloc(e,out){', '\n/*EMPOFF1') + '\n';
+const STAFF = line('const empOff=') + '\n' + fn('function empDayAlloc(e,out){', '\n/*ONESTAFF1') + '\n';
 test('staff bonuses and extra days beyond the wedding wage are a cost of the month; the wage itself is not counted twice', () => {
   const EMP = [{ id: 'w', t: 'd', r: 200, c: 1, l: [{ d: '2026-12-10', a: 200, k: 'day', bid: 'a' }, { d: '2026-12-15', a: 200, k: 'day', bid: 'b' }, { d: '2026-12-18', a: 250, k: 'day' }, { d: '2026-12-15', a: 60, k: 'bon', bid: 'b' }] }, { id: 's', t: 'm', r: 6000, l: [{ d: '2026-12-05', a: 500, k: 'bon' }, { d: '2026-12-05', a: 6000, k: 'pay' }] }];
   const { staffX } = run('staffX', STAFF + line('const staffX='), { B, EMP });
@@ -37,7 +37,7 @@ test('cash moved to another channel leaves the accountant\'s cash, so safe + acc
 });
 test('an absent day is not due, and a bonus never pays part of a salary', () => {
   const e = { id: 'w', t: 'd', r: 200, c: 1, off: [{ d: '2026-12-10' }], l: [] };
-  const { empDayAlloc, pmDue } = run('empDayAlloc,pmDue', STAFF + line('const pmDue='), { B, esc: String, mLbl: String, money: String });
+  const { empDayAlloc, pmDue } = run('empDayAlloc,pmDue', STAFF + line('const pmDue='), { B, esc: String, mLbl: String, money: String, mslBtn: () => '' });
   assert.deepEqual(empDayAlloc(e), { b: 0 });
   const s = { id: 's', t: 'm', r: 6000, l: [{ d: '2026-12-05', a: 500, k: 'bon', fm: '2026-12' }, { d: '2026-12-30', a: 5000, k: 'pay', fm: '2026-12' }] };
   assert.match(pmDue(s, '2027-01'), /فاضل منه 1000/);
