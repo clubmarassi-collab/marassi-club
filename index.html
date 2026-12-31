@@ -2674,7 +2674,10 @@ const partRows=sid=>memK('pr',sid,()=>partRows0(sid)).slice(),partRows0=sid=>{co
  if(s)lkRows(s,b).forEach(z=>r.push({b,...z,amt:z.q*z.u,sh:0,done}));(b.extras||[]).forEach((x,i)=>{if(x.sp==sid&&+x.c)r.push({b,key:'x:'+i,n:x.t||'بند إضافي',q:1,u:+x.c,amt:+x.c,sh:0,done})})});return r};
 const isDay=(s,key)=>s.pay=='day'||(s.dayIts||[]).includes(key);
 const dayRows=(s,b)=>partRows(s.id).filter(z=>z.b.id==b.id&&isDay(s,z.key));
-const dayPaid=(s,b)=>{const own=(s.l||[]).filter(e=>e.k=='p'&&e.bid==b.id).reduce((t,e)=>t+(+e.a||0),0);if(s.pay!='day')return own;
+/* DAYLOOSE1 owner 31/12/2026 «ازاي مطلعلي اني مدفعتش 200 … و انا دفعهم»: a monthly-account supplier (the DJ) also has a part paid in cash on the wedding day (the mic). Entered from the supplier's account instead of «المهام» it carries no wedding, and the wedding stayed «unpaid». Such a payment counts for the wedding of the SAME date when it is EXACTLY what is still due there; each payment covers one wedding only. Shows paid/unpaid only: balances, safes and the entry itself don't change. */
+const dayLoose=(s,b,own)=>{const lp=(s.l||[]).filter(e=>e.k=='p'&&e.d==b.date&&!e.bid&&!e.ln&&!e.ob);if(!lp.length)return 0;const used=new Set(),W=[...new Set(partRows(s.id).filter(z=>z.b.date==b.date&&isDay(s,z.key)).map(z=>z.b))].sort((x,y)=>x.id<y.id?-1:1);
+ for(const w of W){const left=dayRows(s,w).reduce((t,z)=>t+z.amt,0)-(w.id==b.id?own:(s.l||[]).filter(e=>e.k=='p'&&e.bid==w.id).reduce((t,e)=>t+(+e.a||0),0)),e=left>0.5?lp.find(x=>!used.has(x)&&Math.abs((+x.a||0)-left)<0.5):null;if(e)used.add(e);if(w.id==b.id)return e?+e.a:0}return 0};
+const dayPaid=(s,b)=>{const own=(s.l||[]).filter(e=>e.k=='p'&&e.bid==b.id).reduce((t,e)=>t+(+e.a||0),0);if(s.pay!='day')return own+dayLoose(s,b,own);
  // مورد بيتحاسب يوم الفرح: الدفعات اللي مش مربوطة بفرح بتتوزع على أفراحه بالترتيب (أقدم فرح الأول، ومينفعش دفعة تغطي فرح بعد تاريخها)
  const T=today(),W=[...new Set(partRows(s.id).filter(z=>isDay(s,z.key)&&z.b.date<=T).map(z=>z.b))].sort((a,c)=>a.date<c.date?-1:a.date>c.date?1:0),m={};
  W.forEach(w=>{m[w.id]=(s.l||[]).filter(e=>e.k=='p'&&e.bid==w.id).reduce((t,e)=>t+(+e.a||0),0)});
