@@ -12,7 +12,7 @@ test('a payment carries the hidden mark and the place its cash left from', () =>
 });
 test('no staff press opens, pays or prints a hidden line, and paying it prints nothing by itself', () => {
   assert.match(HTML, /function fixPayModal\(i\)\{const x=FIX\[i\],hd=!accFix\(x\);if\(hd&&!S\.owner\)/); assert.match(HTML, /hd=!accFix\(x\);if\(hd&&!S\.owner\)break;/);
-  assert.match(HTML, /case 'fixv':\{const x=FIX\[i\],o=x\.l\[\+a\.dataset\.z\];if\(!S\.owner&&!accFix\(x\)\)break;/); assert.match(HTML, /toast\(svTxt\('تم التسجيل','costs\/fix'\)\);if\(!hd\)printV\(/);
+  assert.match(HTML, /case 'fixv':\{const x=FIX\[i\],o=x\.l\[\+a\.dataset\.z\];if\(!S\.owner&&!accFix\(x\)\)break;/); assert.match(HTML, /toast\(svTxt\('تم التسجيل','costs\/fix'\)\);if\(!hd\|\|f\.querySelector\('\[data-pr\]'\)\)printV\(/);
 });
 test('a hidden payment from the accountant\'s own cash is one unnamed row in her day; from the office safe or by transfer it is nothing', () => {
   const O = [{ d: '2026-12-11', mt: 'cash', a: 5, who: 'س', no: 'V-1', ts: 't', _r: ['fix', '0', 0] }, { d: '2026-12-11', mt: 'cash', a: 7, who: 'بند خاص', no: 'V-2', ts: 't', u: 'ي', i: 'استلمها ي', cat: 'ك', hid: true, _r: ['fix', '1', 0] }, { mt: 'cash', a: 8, hid: true, fs: 1, _r: ['fix', '1', 1] }, { mt: 'insta', a: 9, hid: true, _r: ['fix', '1', 2] }, { mt: 'cash', a: 10, hid: true, _r: ['emp', 'h', 0] }];
