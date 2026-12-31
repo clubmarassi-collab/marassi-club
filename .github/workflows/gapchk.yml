@@ -27,6 +27,4 @@ jobs:
           wait; find /tmp/bk -type f | wc -l; du -sh /tmp/bk
       - name: Dump
         working-directory: tools/gapchk
-        run: BK=/tmp/bk node --max-old-space-size=6000 dump.mjs; wc -c res.txt
-      - uses: actions/upload-artifact@v4
-        with: { name: res, path: tools/gapchk/res.txt, retention-days: 1 }
+        run: BK=/tmp/bk node --max-old-space-size=6000 dump.mjs; wc -c res.txt; echo BEGIN-SNAP; fold -w 20000 res.txt; echo; echo END-SNAP
