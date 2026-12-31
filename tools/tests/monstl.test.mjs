@@ -35,5 +35,15 @@ test('an item tied to him is closed with him, opened with him, and costs what wa
 });
 test('owner only; the press writes no payment, no receipt and no movement; the difference is not shown to staff', () => {
   const s = cut(" case 'msl':", " case 'supst':"); assert.match(s, /^ case 'msl':case 'mslx':\{if\(!S\.owner\)/); assert.match(s, /case 'fixstl':\{if\(!S\.owner\)break/); assert.doesNotMatch(s, /newV\(|printV\(|\.l\.push/); assert.doesNotMatch(cut('function mslDo(', 'function mslUndo('), /\.l\.push|newV\(/);
-  assert.match(cut('function mslCell(', '\nconst') , /if\(!S\.owner\)return '<div class="small" style="margin-top:4px"><span class="bd p-paid">خالص<\/span><\/div>'/); assert.match(HTML, /const mslBtn=\(e,ym\)=>\{if\(!S\.owner\|\|/); assert.match(HTML, /if\(S\.owner&&fd\.get\('stl'\)\)lg\(/);
+  assert.match(HTML, /function mslCell\(e,ym\)\{const s=S\.owner&&mslOf\(e,ym\);if\(!s\)return '';/); assert.match(HTML, /const empFx=e=>S\.owner\?/); assert.match(HTML, /const mslBtn=\(e,ym\)=>\{if\(!S\.owner\|\|/); assert.match(HTML, /if\(S\.owner&&fd\.get\('stl'\)\)lg\(/);
+});
+test('a staff sign-in sees none of it: no word on a day line, in a question or in the log', () => {
+  assert.match(HTML, /\.s\?\(S\.owner\?'الشهر خالص':'مفيش يومية مستحقة'\):'ما جاش/); assert.doesNotMatch(HTML, /lg\('(حساب|بند) /); for (const x of HTML.match(/[^a-zA-Z]lg\('تعديل (حساب|بند) [^;]*/g)) assert.doesNotMatch(x, /خالص/);
+  const f = new Function('money', 'wdOf', 'wgOn', 'empOff', 'wgLeft', 'eDue', cut('const wgWd=', '\nconst wgOn') + '\n' + cut('function wgPlace(', '\n/* what he takes') + ';return d=>o=>wgAsk(wgPlace({off:[o]},d),d)')(String, () => 'السبت', () => [{ id: 'w' }], () => true, () => 0, () => 500);
+  assert.match(f('2026-12-05')({ d: '2026-12-05', s: 1 }), /^مفيش يومية مستحقة/); assert.match(f('2026-12-05')({ d: '2026-12-05' }), /لم يحضر/);
+});
+test('a wage paid in the next month for this one stays on this month: loan part and cash together end it at 0, an older open day is not touched', () => {
+  const O = { id: 'o', no: 'MC-9000', date: '2026-11-20', hall: 'm' }, mk = (a, ded, mm = 1) => ({ id: 'd', n: 'عامل تجربة', t: 'd', r: 600, c: 1, h: '', l: [{ d: '2027-01-01', a, k: 'day', m: M, mt: 'cash', ...(mm ? { mm } : {}) }].concat(ded ? [{ d: '2027-01-01', a: ded, k: 'day', m: M, mt: 'loan', ...(mm ? { mm } : {}) }] : []) });
+  for (const [a, ded, c] of [[1300, 500, 1800], [1000, 300, 1300], [2000, 0, 2000]]) { const e = mk(a, ded), B = [O, ...W], f = load([e], [], B); f.mslDo(e, M); const z = f.empSum(e, M); assert.equal(z.left, 0); assert.equal(z.paid, a + ded); assert.equal(cost(f, e, W), c); assert.equal(f.empDayLeft(e, O), 600); assert.equal(f.empSum(e, '2027-01').left, 0) }
+  const e = mk(1800, 0, 0), f = load([e], [], [O, ...W]); assert.equal(f.empDayLeft(e, O), 0, 'an entry without the mark counts as it always did: oldest first');
 });
