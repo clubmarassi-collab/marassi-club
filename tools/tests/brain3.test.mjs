@@ -1,7 +1,7 @@
 // Owner brain v3 (20/12): "what was spent today / what came in / full details of any booking" — Egyptian-Arabic phrasings.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML, PXNOW } from './lib.mjs';
+import { HTML, PXNOW, AUDT, AUDENV } from './lib.mjs';
 const i = HTML.indexOf('/*BRAIN1'), j = HTML.indexOf('/*BRAIN1-END*/', i), code = HTML.slice(i, j);
 const T = '2026-12-20';
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
@@ -17,14 +17,14 @@ function load(extra = {}) {
   const OUT = [{ d: T, a: 450, mt: 'cash', who: 'كهربا', cat: 'مصروف عام', ts: T + 'T10:15:00', u: 'نسمة' }, { d: T, a: 1200, mt: 'cash', fs: 1, who: 'صيدلية', cat: 'البيت', u: 'المالك' },
     { d: T, a: 2000, mt: 'insta', who: 'المصور', cat: 'دفعة لمورد' }, { d: '2026-12-19', a: 300, mt: 'cash', who: 'مياه', cat: 'مصروف عام' }, { d: '2026-12-01', a: 6000, mt: 'bank', who: 'نسمة', cat: 'مرتب شهري' }];
   const insAll = () => [].concat(...B.map(b => b.pays.map(p => ({ ...p, who: b.gn, ref: b.no, cat: 'دفعة حجز' })))).concat([{ d: T, a: 700, mt: 'wallet', who: 'لوكيشن تصوير', cat: 'إيراد تاني' }]);
-  const env = { S: { owner: true }, B, CFG: {}, EMP: [], SUP: [], EXG: [], ATT: [], HALLS: { m: { n: 'Marassi Club', p: 30000 }, l: { n: 'Lamour', p: 20000 } },
+  const env = { ...AUDENV, S: { owner: true }, B, CFG: {}, EMP: [], SUP: [], EXG: [], ATT: [], HALLS: { m: { n: 'Marassi Club', p: 30000 }, l: { n: 'Lamour', p: 20000 } },
     total: b => +b.t || 0, paid: b => (b.pays || []).reduce((a, p) => a + (+p.a || 0), 0), P: b => b.pays || [], today: () => T, addD, wdOf: () => 'خميس', perN: p => p == 'd' ? 'نهاري' : 'مسائي',
     money: a => a + ' ج', esc: s => String(s), pendOwn: b => !!b.discReq, dueOf: b => addD(b.date, -20), tHM: ts => ts ? ts.slice(11, 16) : '',
     insAll, outsAll: () => OUT, CH: ['cash', 'insta', 'wallet', 'bank'], PAYM, chBal: c => ({ cash: 12000, insta: 8000, wallet: 700, bank: 50000 })[c],
     revRows: b => [['الباقة الأساسية', '', 1, 30000], ['دي جي', '', 1, 5000], ['شو فاير', 'عدد', 2, 300], ['كوشة هدية', '', 1, 0]],
     ADS: [{ id: 'a_dj', n: 'دي جي' }, { id: 'a_ph', n: 'تصوير' }], AQ: (b, x) => b.id == 'b1' ? { q: 1 } : null, itemSup: x => 's_' + x.id, supN: id => ({ s_a_dj: 'دي جي حمادة', s_a_ph: 'استوديو نور' })[id],
     toast() {}, go() {}, openBooking() {}, sv: async () => {}, obxFlush() {}, lg() {}, navigator: { onLine: true }, document, window, setInterval() {}, setTimeout() {}, ...extra };
-  const k = Object.keys(env); new Function(...k, PXNOW + code)(...k.map(x => env[x]));
+  const k = Object.keys(env); new Function(...k, PXNOW + AUDT + code)(...k.map(x => env[x]));
   return window.__brain;
 }
 const br = load();
@@ -82,8 +82,8 @@ test('staff edits: who, when, what, old → new; owner and automatic attendance 
   const a = b2.answer('التعديلات النهارده'); assert.ok(a.later);
   const x = await a.later;
   assert.match(x.say, /^2 تعديل من الموظفين النهارده/);
-  assert.match(x.html, /نسمة[\s\S]*حجز LM-0007 \(كريم حسن\)[\s\S]*الخصم: من «2000» إلى «5800»[\s\S]*دفعة R-00060 · المبلغ: من «3000» إلى «2500»/);
-  assert.match(x.html, /غادة[\s\S]*مصروف[\s\S]*x1 · المبلغ: من «450» إلى «540»/);
+  assert.match(x.html, /نسمة[\s\S]*حجز LM-0007 \(كريم حسن\)[\s\S]*الخصم: قبل «2,000 ج» وبعد «5,800 ج»[\s\S]*إيصال R-00060 — المبلغ: قبل «3,000 ج» وبعد «2,500 ج»/);
+  assert.match(x.html, /غادة[\s\S]*مصروف[\s\S]*المبلغ: قبل «450 ج» وبعد «540 ج»/);
   assert.doesNotMatch(x.html, /المالك/); assert.doesNotMatch(x.html, /12:00/);
 });
 test('pending approvals (discount or edit) win over the edits list', () => {

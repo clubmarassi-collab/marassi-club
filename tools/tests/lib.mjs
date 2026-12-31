@@ -21,3 +21,7 @@ export function scripts() {
 
 // PXLOCK1: tests that run one fragment of the app get the price helpers with «no price history» (today's list), which is what the app does when no price ever changed. The one worker account (empSum) comes from the app itself.
 export const PXNOW = "const cP=(b,k)=>CFG[k],cC=(b,k)=>CFG[k],adP=(x)=>x?x.p:0,eR=(e)=>+e.r||0,eC=(e)=>+e.c||1,eDue=(e)=>eR(e)*eC(e),eSal=(e)=>+e.r||0,gexOf=(x)=>!x.bid;\n" + between('function empSum(e,ym){', 'nEnd:days(true).length}}').replaceAll('forM(x)', "(x.m||String(x.d||'').slice(0,7))").replaceAll('!empOff(e,b.date)', "!(e.off||[]).some(y=>y&&y.d==b.date)") + "\n";
+
+// The change-history reader (AUDTXT) the Brain uses for staff edits, with the few page helpers it needs where a test does not give its own.
+export const AUDT = (() => { const i = HTML.indexOf('/*AUDTXT-BEGIN'); return HTML.slice(i, HTML.indexOf('/*AUDTXT-END*/', i)) })();
+export const AUDENV = { ADS: [], SUP: [], EMP: [], LISTS: {}, DRAK: { exg: 'مصاريف القاعة', emp: 'الموظفين واليوميات', cus: 'كاش المحاسبة', att: 'الحضور', sup: 'الموردين' }, METERS: {}, ITN: {}, LKN: {}, sesN: {}, PAYM: { cash: 'نقدي' }, perN: p => p, supN: () => '', dmy: d => String(d).split('-').reverse().join('/'), mLbl: m => m, fmtq: q => String(+q), devNm: d => d, bWhen: () => '', drBkT: b => b.no + (b.gn ? ' (' + b.gn + ')' : '') };
