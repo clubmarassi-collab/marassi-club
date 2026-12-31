@@ -1,7 +1,7 @@
 // Owner brain, faults found on live use (22/12/2026): home safe, names, late payers, month names, one spending item, readable staff edits.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HTML, PXNOW } from './lib.mjs';
+import { HTML, PXNOW, AUDT, AUDENV } from './lib.mjs';
 const i = HTML.indexOf('/*BRAIN1'), j = HTML.indexOf('/*BRAIN1-END*/', i), code = HTML.slice(i, j);
 const T = '2026-12-20';
 const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) };
@@ -24,11 +24,11 @@ const q = { where: () => q, get: async () => ({ docs: audit.map(x => ({ data: ()
 function load() {
   const window = {}, document = { addEventListener() {}, getElementById: () => null, createElement: () => ({ style: {}, setAttribute() {}, remove() {} }), body: { appendChild() {} }, head: { appendChild() {} }, querySelector: () => null };
   const auditSummary = ym => ({ mb: B.filter(b => b.date.startsWith(ym)), rv: 100000, ck: 0, oi: 0, dd: 30000, sal: 30000, gx: 6000, el: 4000, fx: 3000, smf: 0, net: 27000, byCat: {} });
-  const env = { S: { owner: true }, B, CFG: {}, EMP, SUP: [], EXG, ATT: [], CUS: [], HALLS: { m: { n: 'Marassi Club', p: 30000 }, l: { n: 'Lamour', p: 20000 } },
+  const env = { ...AUDENV, S: { owner: true }, B, CFG: {}, EMP, SUP: [], EXG, ATT: [], CUS: [], HALLS: { m: { n: 'Marassi Club', p: 30000 }, l: { n: 'Lamour', p: 20000 } },
     total: b => +b.t || 0, paid: b => (b.pays || []).reduce((a, p) => a + (+p.a || 0), 0), today: () => T, addD, wdOf: () => 'خميس', money: a => a + ' ج', ntM: a => String(a), esc: s => String(s), pendOwn: () => false,
     dueOf: b => b.id == 'd' ? '2027-05-01' : '2026-12-15', auditSummary, dc: () => 7000, trzTotal: () => 50000, homeBal: () => 400000, outsAll: outs, insAll: () => [{ d: '2026-11-01', a: 20000, mt: 'cash', who: 'أحمد', cat: 'دفعة حجز' }], CH: ['cash'], PAYM: { cash: 'نقدي' }, chBal: () => 50000, tHM: () => '',
-    db: { collection: () => q }, toast() {}, lg() {}, navigator: { onLine: true, userAgent: 'x' }, document, window, setInterval() {}, setTimeout() {} };
-  const k = Object.keys(env); new Function(...k, PXNOW + code)(...k.map(x => env[x])); return window.__brain;
+    LISTS: { exg: () => EXG, emp: () => EMP, cus: () => [], att: () => [] }, db: { collection: () => q }, toast() {}, lg() {}, navigator: { onLine: true, userAgent: 'x' }, document, window, setInterval() {}, setTimeout() {} };
+  const k = Object.keys(env); new Function(...k, PXNOW + AUDT + code)(...k.map(x => env[x])); return window.__brain;
 }
 const br = load(), say = t => br.answer(t).say;
 test('home safe: its own balance, apart from the halls\' safes and from home expenses', () => {
@@ -72,7 +72,7 @@ test('one spending item, not the whole month', () => {
 test('staff edits read as words: no record ids or code', async () => {
   const r = await br.answer('الموظفين عدلوا ايه النهارده').later, h = r.html;
   assert.doesNotMatch(h, /\{"|\[id|costs|"id"|\bid:/);
-  assert.match(h, /مصروف/); assert.match(h, /نقل · 440 ج/); assert.match(h, /موظفة الحجوزات[^<]*880 ج/); assert.match(h, /اتأكد استلامها/); assert.match(h, /المعازيم: من «100» إلى «200»/);
+  assert.match(h, /مصروف/); assert.match(h, /نقل[^<]*وبعد «440 ج/); assert.match(h, /موظفة الحجوزات[^<]*880 ج/); assert.match(h, /اتأكد استلامها/); assert.match(h, /المعازيم: قبل «100» وبعد «200»/);
   assert.match(r.say, /^4 تعديل/);
   const n = await br.answer('نسمة عدلت ايه النهارده').later; assert.match(n.say, /^1 تعديل/);
 });
