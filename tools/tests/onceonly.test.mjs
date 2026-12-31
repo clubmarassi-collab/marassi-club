@@ -38,3 +38,16 @@ test('a late landing is stopped, the question comes before anything is recorded,
   assert.ok(HTML.indexOf("addEventListener('submit',e=>{const f=e.target;if(!f||!ONC_F.has(f.id))return;") > 0); assert.equal(HTML.split('!oncShut(f)').length - 1, 4);
   assert.ok(!/— الدفعة لسه ما اتسجلتش ومفيش إيصال اتطبع\. جرّب تاني\.';btn/.test(cut("const pk=b.id+'|'+a;", 'lg(')));
 });
+/* a try again after the day or the way of paying was corrected: runs the form's own lines */
+const fdOf = m => ({ get: k => m[k] ?? null });
+test('one hall: a payment that never got in takes the corrected day; one already in keeps what is recorded', () => {
+  const body = cut("{const h0=np&&P(", 'if(!np){let n;'), go = (np, pays, m, pre) => new Function('np', 'B', 'P', 'b', 'CH', 'fd', 'today', 'prePayD', body + 'return np')(np, [{ id: 'b1', pays }], b => b.pays, { id: 'b1' }, ['cash', 'insta'], fdOf(m), () => '2026-12-31', d => pre == d);
+  const kept = { d: '2026-12-30', a: 1250, mt: 'cash', no: 'R-2', pre: 1 }, m = { date: '2026-12-31', method: 'insta' };
+  assert.deepEqual(go({ ...kept }, [], m), { d: '2026-12-31', a: 1250, mt: 'insta', no: 'R-2' }); assert.equal(go({ ...kept, pre: 0 }, [], { ...m, date: '2026-12-29' }, '2026-12-29').pre, 1);
+  assert.deepEqual(go({ ...kept }, [{ ...kept, d: '2026-12-30' }], m), kept);
+});
+test('two halls: the corrected day is taken only while neither half is recorded', () => {
+  const body = cut('{const rec=[[b.id,K.n1]', "oncHold(b.id+'|'+a,K);"), go = (p1, p2) => new Function('K', 'f', 'B', 'P', 'b', 'pb', 'CH', 'fd', 'today', body + 'return K')({ n1: 'R-2', n2: 'R-3', d: '2026-12-30', mt: 'cash', s1: 700 }, {}, [{ id: 'b1', pays: p1 }, { id: 'b2', pays: p2 }], b => b.pays, { id: 'b1' }, { id: 'b2' }, ['cash', 'insta'], fdOf({ date: '2026-12-31', method: 'insta' }), () => '2026-12-31');
+  assert.equal(go([], []).d, '2026-12-31'); assert.equal(go([], []).mt, 'insta'); assert.equal(go([], []).s1, 700);
+  assert.equal(go([{ no: 'R-2' }], []).d, '2026-12-30'); assert.equal(go([], [{ no: 'R-3' }]).d, '2026-12-30');
+});
