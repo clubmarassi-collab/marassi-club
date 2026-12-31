@@ -170,3 +170,12 @@ test('change history: never on another screen or for staff; a failure waits a mi
   a.st.S.owner = true; a.st.fail = 1; await a.run(); await a.run(); assert.equal(a.calls.length, 1); assert.equal(a.st.MR.audE, 1); a.st.fail = 0; a.st.now += 61e3; await a.run(); assert.equal(a.calls.length, 2); assert.equal(a.st.MR.audE, 0);
   assert.equal(HTML.match(/mrAud\b/g).length, 2 + (HTML.match(/setTimeout\(mrAud,0\)/g).length - 1), 'called from the screen only');
 });
+
+test('papers the owner removed or cancelled are not «missing»; a number nobody explains still is (MRGONE1)', () => {
+  const D = sample(), ts = new Date(Date.now() - 36e5).toISOString(), mk = (id, n) => ({ id, d: ts.slice(0, 10), cat: 'أخرى', i: 'تجربة', a: 50, no: 'V-00' + n, ts, u: D.S1, mt: 'cash' });
+  const log = a => ({ t: ts, a, un: 'المالك', dv: '' }), EXG = [mk('x1', 400), mk('x2', 409)];
+  const logs = [log('🗑️ المالك مسح المصروف V-00401 50 ج · أخرى'), log('🗑️ المالك مسح الصرف V-00402 50 ج'), log('🗑️ المالك مسح الحركة V-00403 50 ج'), log('🗑️ المالك مسح حركة خزنة البيت V-00404 50 ج'), log('🚫 إلغاء وصل صرف V-00405 (اتسجل بالغلط)'), log('🖨️ اتطبع V-00406 — نسخة رقم 1'), log('مسحوبات شخصية 50 ج — إيصال V-00407')];
+  const R = of(rig({ EXG, logs }).rows(), 'rc'), gap = R.filter(r => /^rc\|gap\|V/.test(r.k)).map(r => r.why).join(' ');
+  for (const n of [401, 402, 403, 404, 405]) { assert.ok(!gap.includes('V-00' + n), 'removed ' + n); assert.ok(R.some(r => r.k == 'rc|rm|V-00' + n), 'still shown as removed ' + n) }
+  for (const n of [406, 407, 408]) assert.ok(gap.includes('V-00' + n), 'unexplained ' + n);
+});
