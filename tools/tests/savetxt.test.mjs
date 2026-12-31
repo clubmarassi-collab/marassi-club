@@ -22,15 +22,15 @@ test('a save still waiting says so, even when a log line or another save went ou
   const r = rig(['costs/sup']);
   await r.dbw('costs', 'sup', { j: '[]' }); await r.dbw('costs', 'home', { j: '[]' }); r.lg('x');
   assert.equal(r.OBX.length, 1);
-  assert.match(r.svTxt('تم الحفظ', 'costs/sup'), /في انتظار الإرسال/);
+  assert.match(r.svTxt('تم الحفظ', 'costs/sup'), /هتتبعت لوحدها، ما تسجلهاش تاني/);
   assert.equal(r.svTxt('تم الحفظ', 'costs/home'), 'تم الحفظ');
-  assert.match(r.svTxt('تم الحفظ', 'costs/cus', 0 && 'costs/stf', 'costs/sup'), /في انتظار/);
+  assert.match(r.svTxt('تم الحفظ', 'costs/cus', 0 && 'costs/stf', 'costs/sup'), /هتتبعت لوحدها/);
   assert.equal(r.svTxt('تم الحفظ', 'costs/cus', 0 && 'costs/stf'), 'تم الحفظ');
 });
 test('every «تم الحفظ» and «تم التسجيل» names the document it wrote', () => {
   assert.doesNotMatch(HTML, /toast\('تم (الحفظ|التسجيل)'\)/);
   const calls = HTML.match(/toast\(svTxt\('تم (الحفظ|التسجيل)',[^)]*\)\)/g);
-  assert.equal(calls.length, 14);
+  assert.equal(calls.length, 15);
   assert.match(HTML, /wst=1;await svStf\(\)\}[\s\S]{0,400}svTxt\('تم الحفظ','costs\/cus',wst&&'costs\/stf'\)/);
   assert.match(HTML, /svTxt\('تم التسجيل','bookings\/'\+b\.id\)/);
 });
