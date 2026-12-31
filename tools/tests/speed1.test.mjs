@@ -8,7 +8,7 @@ const SRC = line('const empOff=') + '\n' + line('const empCostOn=') + '\n' + HTM
 const mk = () => { const B = []; for (let k = 0; k < 400; k++) B.push({ id: 'b' + k, no: 'MC-' + (1000 + k), date: '2026-' + String(1 + (k % 12)).padStart(2, '0') + '-' + String(1 + (k % 27)).padStart(2, '0'), hall: k % 3 ? 'm' : 'l' }); return B };
 function load(B) {
   const ENV = { calls: 0 }, timers = [];
-  const f = new Function('B', 'today', 'eDue', 'setTimeout', 'ENV', SRC.replace('function empDayAlloc0(e,out){', 'function empDayAlloc0(e,out){ENV.calls++;') + ';return {empDayAlloc,edaClr}')(B, () => '2026-12-24', (e) => (+e.r || 0) * (+e.c || 1), (fn) => timers.push(fn), ENV);
+  const f = new Function('B', 'today', 'eDue', 'setTimeout', 'ENV', SRC.replace('function empDayAlloc0(e,out,tr){', 'function empDayAlloc0(e,out,tr){ENV.calls++;') + ';return {empDayAlloc,edaClr}')(B, () => '2026-12-24', (e) => (+e.r || 0) * (+e.c || 1), (fn) => timers.push(fn), ENV);
   return { f, ENV, tick: () => timers.splice(0).forEach((t) => t()) };
 }
 test('24 months in one pass work the split out once, with the same figures', () => {
