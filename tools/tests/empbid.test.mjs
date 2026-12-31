@@ -14,7 +14,7 @@ test('the wedding list: day staff only, weddings near the payment date, current 
 });
 test('saving sets or clears only the link, and the link is part of the change history', () => {
   const save = cut('async function oedSave(f){', '\nconst ch=OED_F'.slice(1));
-  assert.match(save, /if\(k=='emp'&&fd\.has\('bid'\)\)\{const v=String\(fd\.get\('bid'\)\|\|''\);if\(v&&B\.some\(b=>b\.id==v&&b\.st!='ملغي'\)\)nw\.bid=v;else delete nw\.bid\}/);
-  assert.match(HTML, /const OED_F=\[[^\]]*'bid'\]/);
+  assert.match(save, /if\(k=='emp'&&fd\.has\('bid'\)\)\{const v=String\(fd\.get\('bid'\)\|\|''\);if\(v&&B\.some\(b=>b\.id==v&&b\.st!='ملغي'\)\)nw\.bid=v;else delete nw\.bid;/);
+  assert.match(HTML, /const OED_F=\[[^\]]*'bid','wd'\]/);
   assert.match(cut("  :k=='emp'?`", "  :k=='elc'?"), /oedBidSel\(R\)/);
 });
