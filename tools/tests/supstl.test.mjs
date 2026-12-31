@@ -23,5 +23,5 @@ test('two months closed one after the other; the running month closes up to the 
 test('payments with no month count by their date as before; goods suppliers have none of it; owner only', () => {
   const x = mk([{ k: 'p', d: '2027-01-01', a: 4200 }]), f = load(W, x); assert.equal(f.supMonAll(x, M).left, 4200); assert.equal(f.supMonAll(x, '2027-01').old, 4200);
   const g = { ...mk([]), kind: 'goods' }; assert.equal(load(W, g).supStlSet(g, M, true), false);
-  const s = cut(" case 'supstl':", " case 'sdpay':"); assert.match(s, /^ case 'supstl':case 'supstlx':\{if\(!S\.owner\)/); assert.doesNotMatch(s, /newV\(|\.l\.push|lg\([^;]*خالص/); assert.match(HTML, /const supStlBtn=\(x,mo\)=>\{if\(!S\.owner\|\|/); assert.match(HTML, /function supStlBox\(x,mo\)\{if\(!S\.owner\|\|/);
+  const s = cut(" case 'supstl':", " case 'sdpay':"); assert.match(s, /^ case 'supstl':case 'supstlx':\{if\(!S\.owner\)/); assert.doesNotMatch(s, /newV\(|\.l\.push|lg\([^;]*خالص/); assert.match(HTML, /const supStlBtn=\(x,mo\)=>\{if\(!S\.owner\|\|/); assert.match(HTML, /function supStlBox\(x,mo,op\)\{if\(!S\.owner\|\|/);
 });

@@ -35,7 +35,7 @@ test('an item tied to him is closed with him, opened with him, and costs what wa
 });
 test('owner only; the press writes no payment, no receipt and no movement; the difference is not shown to staff', () => {
   const s = cut(" case 'msl':", " case 'supst':"); assert.match(s, /^ case 'msl':case 'mslx':\{if\(!S\.owner\)/); assert.match(s, /case 'fixstl':\{if\(!S\.owner\)break/); assert.doesNotMatch(s, /newV\(|printV\(|\.l\.push/); assert.doesNotMatch(cut('function mslDo(', 'function mslUndo('), /\.l\.push|newV\(/);
-  assert.match(HTML, /function mslCell\(e,ym\)\{const s=S\.owner&&mslOf\(e,ym\);if\(!s\)return '';/); assert.match(HTML, /const empFx=e=>S\.owner\?/); assert.match(HTML, /const mslBtn=\(e,ym\)=>\{if\(!S\.owner\|\|/); assert.match(HTML, /if\(S\.owner&&fd\.get\('stl'\)\)lg\(/);
+  assert.match(HTML, /function mslCell\(e,ym,op\)\{const s=S\.owner&&mslOf\(e,ym\);if\(!s\)return '';/); assert.match(HTML, /const empFx=e=>S\.owner\?/); assert.match(HTML, /const mslBtn=\(e,ym\)=>\{if\(!S\.owner\|\|/); assert.match(HTML, /if\(S\.owner&&fd\.get\('stl'\)\)lg\(/);
 });
 test('a staff sign-in sees none of it: no word on a day line, in a question or in the log', () => {
   assert.match(HTML, /\.s\?\(S\.owner\?'الشهر خالص':'مفيش يومية مستحقة'\):'ما جاش/); assert.doesNotMatch(HTML, /lg\('(حساب|بند) /); for (const x of HTML.match(/[^a-zA-Z]lg\('تعديل (حساب|بند) [^;]*/g)) assert.doesNotMatch(x, /خالص/);
