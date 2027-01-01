@@ -117,7 +117,7 @@ const R = await ev(async ({ M, T }) => {
   for (const m of M.slice(0, 4)) { S.acc.em = m; await open('employees'); const rows = [...V().querySelectorAll('table tr')]; for (const e of EMP) { const r = rows.find(r => r.querySelector('td b')?.innerText.trim() == e.n.trim()), g = l => N(r?.querySelector('[data-l="' + l + '"]')?.innerText); (o.e[e.id] = o.e[e.id] || {})[m] = [g('المستحق'), g('المصروف'), g('المتبقي'), [...(r?.querySelectorAll('[data-pdo]') || [])].reduce((a, x) => a + N(x.innerText), 0), [...(r?.querySelectorAll('[data-pdx]') || [])].reduce((a, x) => a + N(x.innerText), 0)] } }
   for (const e of EMP) { const a = window.__brain.answer(e.n + ' ليه كام'), s = String(a.say || ''); o.e[e.id].brain = { who: s.startsWith(e.n), n: all(s.slice(s.indexOf(': '))) } }
   // 6. each supplier: balance, its month statement, brain total. 7. the safes
-  for (const s of SUP) { const z = supMonAll(s, T.slice(0, 7)); o.s[s.id] = { bal: sbT(s), now: z.now, left: z.left, calc: z.bf + z.all + z.buy - z.pay } }
+  for (const s of SUP) { const z = supMonAll(s, T.slice(0, 7)); o.s[s.id] = { bal: sbT(s), now: supSolo(s) ? supMs(s).reduce((t, q) => t + q.v.now, 0) : z.now, /* SUPSOLO1: his months stand alone, together they are the balance */ left: z.left, calc: z.bf + z.all + z.buy - z.pay } }
   o.supF = F.sup.v; S.acc.trd = T; await open('treasury'); const tv = V().innerText; o.cash = { screen: after(tv, /إجمالي الخزنة\s*(-?[\d.]+)/), total: trzTotal(T), office: drawerCash(T), acc: cusBal(T), cash: chBal('cash', T), brain: F.cash.v, home: homeBal(T) };
   return o }, { M, T });
 
