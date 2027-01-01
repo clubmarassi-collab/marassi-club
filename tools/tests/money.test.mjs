@@ -18,7 +18,7 @@ const FLUSH = between('let obxBusy=false,obxRo=false;', 'finally{obxBusy=false;t
 const DBW = seg('function dbw(c,d,v,del){', '\nsetInterval(obxFlush,8000)');
 const BKC = seg('async function bkCommit(x,ms,base){', '\n/* a try that timed out');
 const BKFIN = seg('const bkFin=b=>', '\n');
-const OED = seg('const OED_KN=', 'function expModal(q)');
+const OED = seg('const OED_KN=', 'function expModal(q)') + '\n' + seg('function oedMore(', '/* a cancelled booking: its date');
 const OUTS = seg('function outsAll(upto){', '\nfunction insAll(upto)'), INS = seg('function insAll(upto){', '\nconst chTrf=');
 const CUS = seg('const cusHand=u=>', '\nconst drawerCash=') ;
 const HOMEF = seg('const chTrf=', '\nconst homeIn=');
