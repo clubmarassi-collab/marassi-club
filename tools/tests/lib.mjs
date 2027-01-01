@@ -20,7 +20,9 @@ export function scripts() {
 }
 
 // PXLOCK1: tests that run one fragment of the app get the price helpers with «no price history» (today's list), which is what the app does when no price ever changed. The one worker account (empSum) comes from the app itself.
-export const PXNOW = "const cP=(b,k)=>CFG[k],cC=(b,k)=>CFG[k],adP=(x)=>x?x.p:0,eR=(e)=>+e.r||0,eC=(e)=>+e.c||1,eDue=(e)=>eR(e)*eC(e),eSal=(e)=>+e.r||0,gexOf=(x)=>!x.bid;\n" + between('function empSum(e,ym){', 'nEnd:days(true).length}}').replaceAll('forM(x)', "(x.m||String(x.d||'').slice(0,7))").replaceAll('!empOff(e,b.date)', "!(e.off||[]).some(y=>y&&y.d==b.date)") + "\n";
+export const PXNOW = "const cP=(b,k)=>CFG[k],cC=(b,k)=>CFG[k],adP=(x)=>x?x.p:0,eR=(e)=>+e.r||0,eC=(e)=>+e.c||1,eDue=(e)=>eR(e)*eC(e),eSal=(e)=>+e.r||0,gexOf=(x)=>!x.bid;\n" + between('function empSum(e,ym){', 'nEnd:days(true).length}}').replaceAll('forM(x)', "(x.m||String(x.d||'').slice(0,7))").replaceAll('!empOff(e,b.date)', "!(e.off||[]).some(y=>y&&y.d==b.date)") + "\n"
+  // what was handed over, as the screens say it (PAIDSAY1)
+  + "const {pdEmp,pdSup,pdEnd}=(()=>{const forM=x=>x.m||String(x.d||'').slice(0,7),lnRow=x=>!!x&&x.mt=='loan',mslOf=(e,m)=>e&&e.stl&&e.stl[m]||null,empFx=e=>typeof FIX=='undefined'?[]:FIX.filter(x=>x&&x.wk&&x.wk==e.id),fixP=(x,m)=>(x.l||[]).reduce((t,z)=>t+(forM(z)==m?+z.a||0:0),0),mNm=m=>m;" + between('/*PAIDSAY1-BEGIN', '/*PAIDSAY1-END*/') + "return {pdEmp,pdSup,pdEnd}})();\n";
 
 // The change-history reader (AUDTXT) the Brain uses for staff edits, with the few page helpers it needs where a test does not give its own.
 export const AUDT = (() => { const i = HTML.indexOf('/*AUDTXT-BEGIN'); return HTML.slice(i, HTML.indexOf('/*AUDTXT-END*/', i)) })();

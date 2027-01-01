@@ -6,15 +6,15 @@ const cut = (a, b) => { const i = HTML.indexOf(a), j = HTML.indexOf(b, i); asser
 const SRC = cut('const pxD=(k,d,now)', '\nconst cP=') .replace('const pxD=', 'const pxIdx=()=>({}),pxD=') + '\n' + cut('const mslOf=', '\nconst PXCF=') + '\n' + cut('const empOff=', '\n') + '\n' + cut('const empCostOn=', '\n') + '\n' + cut('function empDayAlloc(e,out){', '/*ONESTAFF1') + cut('function empSum(e,ym){', '\nconst empDayLeft') + '\n' + cut('const empDayLeft=', '\n') + '\n' + cut('const staffX=', '\n') + '\n' + cut('const salM=', '\n') + '\n' + cut('const fixA=', '\n') + '\n' + cut('const forM=', ',mDef=') + ';\n' + cut('const empFx=', 'function mslCell');
 const load = (EMP, FIX = [], B = [], T = '2027-01-05') => new Function('EMP', 'FIX', 'B', 'today', `let u=0;const uid=()=>'u'+(++u),meName=()=>'المالك',S={owner:true},accFix=()=>true,money=a=>a+' ج',MN=[],inM=(d,m)=>String(d||'').slice(0,7)==m;${SRC};return {empSum,mslDo,mslUndo,mslDf,salM,staffX,fixE,fixLeft,empDayLeft,eDue,empCostOn,empDayAlloc}`)(EMP, FIX, B, () => T);
 const M = '2026-12', pay = (d, a, k, x) => ({ d, a, k, m: d.slice(0, 7), mt: 'cash', ...x });
-const mon = l => ({ id: 'm', n: 'عاملة تجربة', t: 'm', r: 6000, l });
+const mon = l => ({ id: 'm', n: 'عاملة تجربة', t: 'm', r: 7000, l });
 test('a monthly worker: short, over, and with a bonus; the month costs what was paid, the payments stay as they are', () => {
-  for (const [l, df, cost] of [[[pay('2026-12-10', 900, 'adv'), pay('2026-12-31', 4900, 'sal')], -200, 5800], [[pay('2026-12-31', 6300, 'sal')], 300, 6300], [[pay('2026-12-31', 5900, 'sal'), pay('2026-12-31', 500, 'bon')], -100, 5900], [[], -6000, 0]]) {
-    const e = mon(l), f = load([e]), was = JSON.stringify(e.l); assert.equal(f.salM(M), 6000); f.mslDo(e, M); const z = f.empSum(e, M);
+  for (const [l, df, cost] of [[[pay('2026-12-10', 750, 'adv'), pay('2026-12-31', 5850, 'sal')], -400, 6600], [[pay('2026-12-31', 7300, 'sal')], 300, 7300], [[pay('2026-12-31', 6900, 'sal'), pay('2026-12-31', 450, 'bon')], -100, 6900], [[], -7000, 0]]) {
+    const e = mon(l), f = load([e]), was = JSON.stringify(e.l); assert.equal(f.salM(M), 7000); f.mslDo(e, M); const z = f.empSum(e, M);
     assert.equal(z.left, 0); assert.equal(z.leftEnd, 0); assert.equal(f.mslDf(e, M), df); assert.equal(f.salM(M), cost); assert.equal(JSON.stringify(e.l), was);
-    assert.equal(f.empSum(e, '2027-01').left, 6000, 'nothing carried to the next month'); assert.equal(f.salM('2026-11'), 6000);
-    f.mslUndo(e, M); assert.equal(f.empSum(e, M).left, -df); assert.equal(f.salM(M), 6000) }
+    assert.equal(f.empSum(e, '2027-01').left, 7000, 'nothing carried to the next month'); assert.equal(f.salM('2026-11'), 7000);
+    f.mslUndo(e, M); assert.equal(f.empSum(e, M).left, -df); assert.equal(f.salM(M), 7000) }
 });
-test('a payment corrected after the month was closed: still settled, the cost follows', () => { const e = mon([pay('2026-12-31', 5400, 'sal')]), f = load([e]); f.mslDo(e, M); e.l[0].a = 4900; assert.equal(f.empSum(e, M).left, 0); assert.equal(f.salM(M), 4900) });
+test('a payment corrected after the month was closed: still settled, the cost follows', () => { const e = mon([pay('2026-12-31', 6250, 'sal')]), f = load([e]); f.mslDo(e, M); e.l[0].a = 5750; assert.equal(f.empSum(e, M).left, 0); assert.equal(f.salM(M), 5750) });
 const W = ['05', '12', '19'].map(d => ({ id: 'w' + d, no: 'MC-90' + d, date: '2026-12-' + d, hall: 'm' })), J = { id: 'j', no: 'MC-9101', date: '2027-01-02', hall: 'm' };
 const cost = (f, e, B) => B.filter(b => b.date < '2027').reduce((t, b) => t + (f.empCostOn(e, b) ? f.eDue(e, b.date) : 0), 0) + f.staffX(M);
 test('a day worker: a day not paid, one paid in part, one paid too much; other months untouched, and it opens again as it was', () => {
@@ -44,6 +44,6 @@ test('a staff sign-in sees none of it: no word on a day line, in a question or i
 });
 test('a wage paid in the next month for this one stays on this month: loan part and cash together end it at 0, an older open day is not touched', () => {
   const O = { id: 'o', no: 'MC-9000', date: '2026-11-20', hall: 'm' }, mk = (a, ded, mm = 1) => ({ id: 'd', n: 'عامل تجربة', t: 'd', r: 600, c: 1, h: '', l: [{ d: '2027-01-01', a, k: 'day', m: M, mt: 'cash', ...(mm ? { mm } : {}) }].concat(ded ? [{ d: '2027-01-01', a: ded, k: 'day', m: M, mt: 'loan', ...(mm ? { mm } : {}) }] : []) });
-  for (const [a, ded, c] of [[1300, 500, 1800], [1000, 300, 1300], [2000, 0, 2000]]) { const e = mk(a, ded), B = [O, ...W], f = load([e], [], B); f.mslDo(e, M); const z = f.empSum(e, M); assert.equal(z.left, 0); assert.equal(z.paid, a + ded); assert.equal(cost(f, e, W), c); assert.equal(f.empDayLeft(e, O), 600); assert.equal(f.empSum(e, '2027-01').left, 0) }
+  for (const [a, ded, c] of [[1250, 450, 1700], [1000, 300, 1300], [2000, 0, 2000]]) { const e = mk(a, ded), B = [O, ...W], f = load([e], [], B); f.mslDo(e, M); const z = f.empSum(e, M); assert.equal(z.left, 0); assert.equal(z.paid, a + ded); assert.equal(cost(f, e, W), c); assert.equal(f.empDayLeft(e, O), 600); assert.equal(f.empSum(e, '2027-01').left, 0) }
   const e = mk(1800, 0, 0), f = load([e], [], [O, ...W]); assert.equal(f.empDayLeft(e, O), 0, 'an entry without the mark counts as it always did: oldest first');
 });
