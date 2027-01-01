@@ -2,7 +2,7 @@ name: WhatsApp status check (read-only)
 on:
   push:
     branches: [claude/project-thread-sw0nqx]
-    paths: ['tools/wacheck/**', '.github/workflows/wacheck.yml']
+    paths: ['tools/wacheck/wacheck.mjs']
 permissions:
   contents: read
 jobs:
