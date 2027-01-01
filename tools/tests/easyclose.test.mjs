@@ -71,3 +71,9 @@ test('a late entry that explains the difference he counted leaves the count alon
   const a = rig(N1 + 'T09:00:00'); a.cl(D, { c: { cash: 950 }, df: { cash: -50 }, h: [{ ts: '1', ch: { cash: [null, 950] } }] });
   a.B()[0].pays.push({ a: -50, mt: 'cash', d: D, no: 'R-1' }); assert.equal(a.moved().length, 0); await a.sync(); assert.equal(a.moved().length, 0); assert.equal(a.CLS()[0].df.cash, 0);
 });
+
+test('LATEPAY1: a late wallet / InstaPay payment is income of its own day; cash on a counted day and pre-system money stay out', () => {
+  const a = rig('2026-12-20T09:00:00'); a.cl('2026-12-14'); a.cl('2026-12-16');
+  for (const mt of ['wallet', 'insta', 'bank']) { assert.equal(a.pre('2026-12-15', mt), false); assert.equal(a.pre('2026-12-14', mt), false); assert.equal(a.pre('2026-11-20', mt), true, 'older than the first closing'); }
+  assert.equal(a.pre('2026-12-15', 'cash'), true); assert.equal(a.pre('2026-12-15'), true); assert.equal(a.pre('2026-12-20', 'insta'), false);
+});
