@@ -77,7 +77,7 @@ const sups = SUP.map((s) => {
 }).filter((s) => s.pend.length || s.months.length || s.supuv || /عفيف/.test(s.n || '') || !s.ph || !s.wak);
 const keyFlags = Object.fromEntries(Object.entries(NTF).filter(([k]) => /^(sendOff|waApi|api|mrep|smblk)/.test(k)).map(([k, v]) => [k, v]));
 const afi = SUP.filter((x) => /عفيف/.test(x.n || '')).map((sp) => ({ n: sp.n, p: sp.p, rows: B.filter((b) => b && b.st != 'ملغي' && String(b.date || '') >= today).flatMap((b) => { try { return L.monRows(sp, String(b.date).slice(0, 7)).filter((z) => z.d == b.date).map((z) => ({ no: b.no, date: b.date, hall: b.hall, t: L.smTxt(z) })); } catch (e) { return [String(e)]; } }) }));
-const xb = B.filter((b) => ['MC-0017', 'MC-0027', 'LM-0028'].includes(b.no)).map((b) => ({ no: b.no, date: b.date, hall: b.hall, gn: b.gn, gp: b.gp, bp: b.bp, wano: b.wano, pays: (b.pays || []).map((p) => ({ no: p.no, a: p.a, d: p.d, ts: p.ts })) }));
+const xb = B.filter((b) => ['LM-0026', 'MC-0027', 'LM-0028', 'MC-0032', 'LM-0022', 'MC-0028', 'MC-0024', 'MC-0048'].includes(b.no)).map((b) => ({ no: b.no, date: b.date, hall: b.hall, gn: b.gn, gp: b.gp, bp: b.bp, wano: b.wano, wal: b.wal, amd: (b.amd || []).map((a) => ({ n: a.n, ts: a.ts, sx: a.sx, t: String(a.t || a.d || '').slice(0, 200) })), bw: WAKS(b.bp), pays: (b.pays || []).map((p) => ({ no: p.no, a: p.a, d: p.d, ts: p.ts })) }));
 const health = await W('/health'), dev = await W('/dev/state');
 const dgs = (await fs.collection('diag').get()).docs.map((d) => [d.id, JSON.stringify(d.data()).slice(0, 6000)]).filter(([k]) => /^(aw|appver|appv_|obxstuck_|err_)/.test(k));
 const lastBy = {}; all.forEach((m) => { const k = m.kind + '/' + m.status; if (!lastBy[k] || lastBy[k].at < m.created_at) lastBy[k] = pick(m); });
