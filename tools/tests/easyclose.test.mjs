@@ -13,7 +13,7 @@ function rig(now, o = {}) {
 ${blk}
 ${auto}
 CLSFRESH=st.now-120e3;CFG.open={cash:1000,cus:0};B=[{id:'b1',no:'LM-9001',hall:'l',date:'2027-04-16',gn:'س',pays:[]}];
-return {st,S,sync:clsSync,moved:clsMoved,fix:clsFix,due:clsDue,auto:clsAuto,CLS:()=>CLS,B:()=>B,CFG,OBX,setFresh:v=>CLSFRESH=v,old:oldPayD,pre:prePayD,cl:(d,x)=>CLS.push({d,v:2,c:{cash:chBal('cash',d)},sys:{cash:chBal('cash',d)},df:{cash:0},ts:d,h:[],...x}),save:async(o)=>{const fd=new Map(Object.entries(o)),btn={};switch('clsf'){${save}}return CLS.find(x=>x.d==S.acc.trd)}}`)(st);
+return {st,S,sync:clsSync,moved:clsMoved,fix:clsFix,due:clsDue,auto:clsAuto,CLS:()=>CLS,B:()=>B,CFG,OBX,setFresh:v=>CLSFRESH=v,old:oldPayD,pre:prePayD,say:lateSay,cl:(d,x)=>CLS.push({d,v:2,c:{cash:chBal('cash',d)},sys:{cash:chBal('cash',d)},df:{cash:0},ts:d,h:[],...x}),save:async(o)=>{const fd=new Map(Object.entries(o)),btn={};switch('clsf'){${save}}return CLS.find(x=>x.d==S.acc.trd)}}`)(st);
 }
 test('nothing closes before noon of the next day; at noon it does, once', async () => {
   let a = rig(N1 + 'T11:59:00'); a.cl('2026-12-14'); await a.auto(); assert.equal(a.CLS().length, 1);
@@ -47,9 +47,9 @@ test('saving never touches the opening balance; an old count of another channel 
 test('closing an auto day by hand makes it counted', async () => {
   const a = rig(N1 + 'T13:00:00'); a.cl('2026-12-14'); await a.auto(); const r = await a.save({ cnt: '1000' }); assert.equal(r.auto, undefined); assert.equal(a.CLS().length, 2); assert.equal(r.h.length, 2);
 });
-test('late owner payment: into its own day when nobody counted, into the opening balance when somebody did', async () => {
-  const a = rig(N1 + 'T13:00:00'); a.cl('2026-12-14'); await a.auto(); assert.equal(a.old(D), true, 'staff still refused'); assert.equal(a.pre(D), false); assert.equal(a.pre('2026-12-14'), true);
-  await a.save({}); assert.equal(a.pre(D), true);
+test('late owner payment: into its own day, counted or not; staff still refused', async () => {
+  const a = rig(N1 + 'T13:00:00'); a.cl('2026-12-14'); await a.auto(); assert.equal(a.old(D), true, 'staff still refused'); assert.equal(a.pre(D), false); assert.equal(a.pre('2026-12-14'), false);
+  await a.save({}); assert.equal(a.pre(D), false); assert.equal(a.old(D), true);
 });
 
 test('one button brings the closed days to the new figure; his own counted difference stays; uncounted days are left', async () => {
@@ -72,8 +72,15 @@ test('a late entry that explains the difference he counted leaves the count alon
   a.B()[0].pays.push({ a: -50, mt: 'cash', d: D, no: 'R-1' }); assert.equal(a.moved().length, 0); await a.sync(); assert.equal(a.moved().length, 0); assert.equal(a.CLS()[0].df.cash, 0);
 });
 
-test('LATEPAY1: a late wallet / InstaPay payment is income of its own day; cash on a counted day and pre-system money stay out', () => {
-  const a = rig('2026-12-20T09:00:00'); a.cl('2026-12-14'); a.cl('2026-12-16');
-  for (const mt of ['wallet', 'insta', 'bank']) { assert.equal(a.pre('2026-12-15', mt), false); assert.equal(a.pre('2026-12-14', mt), false); assert.equal(a.pre('2026-11-20', mt), true, 'older than the first closing'); }
-  assert.equal(a.pre('2026-12-15', 'cash'), true); assert.equal(a.pre('2026-12-15'), true); assert.equal(a.pre('2026-12-20', 'insta'), false);
+test('OWNDATE1: late cash enters its own day; the count stays, the difference shows there and on later days, with the cause', async () => {
+  const a = rig('2026-12-20T09:00:00'); a.cl('2026-12-14'); a.cl('2026-12-16'); a.cl('2026-12-18'); await a.sync();
+  assert.equal(a.pre('2026-12-15'), false); assert.equal(a.pre('2026-12-14'), false); assert.equal(a.pre('2026-11-20'), true, 'before the first closing: already in the opening balance'); assert.equal(a.pre('2026-12-20'), false);
+  a.B()[0].pays.push({ a: 700, mt: 'cash', d: '2026-12-16', no: 'R-9', ts: '2026-12-20T07:00:00.000Z', u: 'المالك' }); await a.sync();
+  assert.deepEqual(a.CLS().map(c => [c.c.cash, c.sys.cash, c.df.cash]), [[1000, 1000, 0], [1000, 1700, -700], [1000, 1700, -700]]);
+  assert.match(a.say('2026-12-16', 'cash'), /خزنة يوم 16\/12\/2026.*الفرق هيظهر/); assert.doesNotMatch(a.say('2026-12-16', 'insta'), /الفرق/); assert.equal(a.say('2026-12-20', 'cash'), ''); assert.match(a.say('2026-11-20', 'cash'), /الرصيد الافتتاحي/);
+});
+test('OWNDATE1: correcting the date of a payment moves it in or out of the opening balance; other edits never do', () => {
+  const ln = HTML.match(/if\(k=='pay'&&d!=o\.d\)\{[^\n]+\}/)[0], go = (o, d) => new Function('k', 'd', 'o', 'nw', 'prePayD', ln + 'return nw.pre')('pay', d, o, { ...o, d }, x => x < '2026-12-03');
+  assert.equal(go({ d: '2026-11-20', pre: 1 }, '2026-12-28'), undefined); assert.equal(go({ d: '2026-12-28' }, '2026-11-20'), 1);
+  assert.equal(go({ d: '2026-11-20' }, '2026-11-20'), undefined); assert.equal(go({ d: '2026-11-20' }, '2026-11-25'), undefined); assert.equal(go({ d: '2026-11-20', pre: 1 }, '2026-11-25'), 1);
 });
