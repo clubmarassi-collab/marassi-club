@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HTML } from './lib.mjs';
 const seg = (a, b) => { const i = HTML.indexOf(a); assert.ok(i >= 0, a); return HTML.slice(i, HTML.indexOf(b, i)); };
-const src = seg('const OED_KN=', 'function expModal(q)');
+const src = seg('/*LOANPAIR1-BEGIN', '/*LOANPAIR1-END*/') + '\n' + seg('const OED_KN=', 'function expModal(q)');
 function rig(owner = true) {
   const st = { sv: [], lg: [], toast: [], closed: 0, err: '' };
   const env = { S: { owner }, EXG: [{ d: '2026-12-23', cat: 'البيت', h: '', i: '', a: 3400, no: 'V-1', mt: 'cash', ts: 't' }], OTH: [{ id: 'o1', k: 'buf', d: '2026-12-23', a: 1000, mt: 'cash', cat: 'إيجار', w: 'حسن' }], ELC: [{ d: '2026-12-23', mtr: 'l', a: 1000, r: 0, mt: 'cash' }],
@@ -37,7 +37,7 @@ test('the edit sends nothing (no WhatsApp call) and the ✏️ button shows for 
   assert.ok(!/waApiPost|awTick|supApiTick/.test(src));
   for (const k of ['oth', 'elc', 'emp', 'sup']) assert.ok(HTML.includes('${S.owner?`<button class="ib" data-act="oed" data-k="' + k + '"'), k);
   assert.match(HTML, /function oedB\(r,pr\)\{if\(!r\|\|!S\.owner\|\|pr\)return ''/, 'the expenses page and the treasury use the owner-only pencil');
-  assert.match(HTML, /case 'oed':oedModal\(a\.dataset\.k,id,i\);break;/); assert.match(HTML, /case 'oedf':\{if\(!await oedSave\(f\)\)btn\.disabled=false;break\}/);
+  assert.match(HTML, /case 'oed':oedModal\(a\.dataset\.k,id,i\);break;/); assert.match(HTML, /case 'oedf':\{const pr=[^\n]*?if\(!await oedSave\(f\)\)\{btn\.disabled=false;break\}if\(pr&&no\)oaRe\(/);
 });
 test('deleting income, expenses, electricity, supplier lines and monthly-item payments is owner-only, hidden for staff, and logged with the old line', () => {
   for (const k of ['exprm', 'othrm', 'elcrm', 'suprm', 'fixrm']) {

@@ -3,7 +3,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 const H = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = H.indexOf(a), j = H.indexOf(b, i); assert.ok(i > 0 && j > i, a); return H.slice(i, j) };
 const src = cut('const outPr=', 'function vExp()') + cut('function oedB(', '\n');
-const rig = (owner, L) => new Function('L', 'owner', `const S={owner},outsSee=()=>L.filter(x=>owner||!x.hid),inM=(d,m)=>d.startsWith(m),byNew=(a,c)=>(c.d+(c.ts||'')).localeCompare(a.d+(a.ts||'')),MN=Array(12).fill('شهر'),money=x=>x+' ج',esc=x=>String(x??''),I=x=>'',wdOf=d=>'يوم',mtB=m=>m,tHM=t=>'',empty=(a,b)=>b;${src};return m=>allOut(m)`)(L, owner);
+const rig = (owner, L) => new Function('L', 'owner', `const S={owner},outsSee=()=>L.filter(x=>owner||!x.hid),inM=(d,m)=>d.startsWith(m),byNew=(a,c)=>(c.d+(c.ts||'')).localeCompare(a.d+(a.ts||'')),MN=Array(12).fill('شهر'),money=x=>x+' ج',esc=x=>String(x??''),I=x=>'',wdOf=d=>'يوم',mtB=m=>m,tHM=t=>'',empty=(a,b)=>b,mLbl=m=>m,oaL=()=>'',oaD=a=>a,oaTo=()=>'';${src};return m=>allOut(m)`)(L, owner);
 const L = [
   { _r: ['exg', '', 4], d: '2026-12-26', a: 100, mt: 'cash', who: 'بن', cat: 'إدارية', no: 'V-1' },
   { _r: ['emp', 'e1', 2], d: '2026-12-27', a: 200, mt: 'cash', who: 'محمد', cat: 'يومية', no: 'V-2' },

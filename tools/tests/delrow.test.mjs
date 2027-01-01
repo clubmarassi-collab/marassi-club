@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { between, HTML } from './lib.mjs';
 const REF = between('function oedRef(k,id,i)', '}catch(_){}return null}');
+const LN = between('/*LOANPAIR1-BEGIN', '/*LOANPAIR1-END*/');
 const KN = between("const OED_KN={", '};');
 const ROAD = between("let OEDS='';", "'اتمسح',wait);return true}");
 function app(D, o = {}) {
   const st = { asked: [], toasts: [], saved: [], logs: [] }, S = { owner: o.owner !== false };
   const g = { S, D, st, toast: (m, b) => st.toasts.push([m, !!b]), ask: async (h, p) => { st.asked.push(h + '\n' + p); if (o.during) o.during(g.G); return o.yes !== false }, lg: (...a) => st.logs.push(a), sv: async (k) => { st.saved.push(k) }, money: (n) => n + ' ج', oedClsWhy: (a, b, ap, un) => { ap(); un(); return o.cls || '' }, PAYM: { cash: 'نقدي', ip: 'إنستاباي' }, P: (b) => b.pays, B: [], OBX: o.stuck ? [{ c: 'costs', d: o.stuck }] : [], G: null };
-  g.G = new Function(...Object.keys(g), 'let {EXG=[],OTH=[],ELC=[],EMP=[],SUP=[],TRF=[],CUS=[],HOME=[],FIX=[],LOC=[]}=D;const LISTS={exg:()=>EXG,oth:()=>OTH,elc:()=>ELC,emp:()=>EMP,sup:()=>SUP,trf:()=>TRF,cus:()=>CUS,home:()=>HOME,fix:()=>FIX,loc:()=>LOC};' + KN + REF + ROAD + ';return {delRow,oedFind,oedSig,oedRef,delWhat,DELN,LISTS,set:f=>{EXG=f(EXG)}}')(...Object.keys(g).map((k) => g[k]));
+  g.G = new Function(...Object.keys(g), 'let {EXG=[],OTH=[],ELC=[],EMP=[],SUP=[],TRF=[],CUS=[],HOME=[],FIX=[],LOC=[]}=D;const LISTS={exg:()=>EXG,oth:()=>OTH,elc:()=>ELC,emp:()=>EMP,sup:()=>SUP,trf:()=>TRF,cus:()=>CUS,home:()=>HOME,fix:()=>FIX,loc:()=>LOC};' + LN + KN + REF + ROAD + ';return {delRow,oedFind,oedSig,oedRef,delWhat,DELN,LISTS,set:f=>{EXG=f(EXG)}}')(...Object.keys(g).map((k) => g[k]));
   return { ...g.G, st };
 }
 const E = (n, a) => ({ cat: 'مشتريات', i: 'بند ' + n, a, d: '2026-12-26', no: 'V-' + n, ts: '2026-12-26T0' + n + ':00:00Z', mt: 'cash' });
