@@ -85,3 +85,4 @@ const det = { health, dev, dgs, lastBy, nAll: all.length, afi, xb, today, keyFla
 const ak = cr.randomBytes(32), iv = cr.randomBytes(12), c = cr.createCipheriv('aes-256-gcm', ak, iv); const ct2 = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(det))), c.final()]);
 const enc = [cr.publicEncrypt({ key: readFileSync('pub.pem'), oaepHash: 'sha256' }, ak), iv, c.getAuthTag(), ct2].map((b) => b.toString('base64')).join('.');
 console.log(JSON.stringify({ n_groom: groom.length, n_sup: sups.length, enc }));
+// run 2027-01-01T23:16:07Z
