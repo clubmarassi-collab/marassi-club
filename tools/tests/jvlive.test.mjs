@@ -51,12 +51,12 @@ const loanBal = e => e.l.filter(x => x.k == 'adv' && (x.loan || e.t == 'd')).red
 const SUPS = [{ id: 's1', n: 'مؤسسة النور للورد', l: [{ d: '2026-12-05', a: 2000, k: 'p' }] }], STF = { EMP: EMPS, SUP: SUPS, loanBal, ATT: [{ e: 'e1', d: '2026-12-24', in: '10:05' }], sbT: () => 0, supPay: () => 2000, supLoan: () => 0, supSoon: () => 0, supMon: (s, m) => ({ due: 0, buy: 0, pay: m == '2026-12' ? 2000 : 0 }) };
 test('staff advances: each one named with its date, count and month, by first name in any spelling', async () => {
   const { br } = load(true, STF), t = n => br.lv.tool('person_account', { name: n });
-  for (const n of ['سامية', 'ساميه', 'أستاذة سامية', 'السامية']) { const r = await t(n); assert.match(r, /سامية/); assert.match(r, /سلف: 2 بمجموع 1200 ج \(اتخصمت من المرتب\): 15\/12[^،]* 700 ج، 0?3\/12[^،]* 500 ج/); assert.match(r, /إجمالي اللي اتصرف من حساب الشهر: 2500 ج [^.]*\. الباقي: 4800 ج/); assert.match(r, /شهر نوفمبر: [^\n]*سلف: 1 بمجموع 400/); assert.match(r, /آخر سلفة: 15\/12/) }
+  for (const n of ['سامية', 'ساميه', 'أستاذة سامية', 'السامية']) { const r = await t(n); assert.match(r, /سامية/); assert.match(r, /سلف: 2 بمجموع 1200 ج \(بتتخصم من المرتب\): 15\/12[^،]* 700 ج، 0?3\/12[^،]* 500 ج/); assert.match(r, /اتدفع: 1300 ج من غير السلف[^.]*\. الباقي: 4800 ج/); assert.match(r, /شهر نوفمبر: [^\n]*سلف: 1 بمجموع 400/); assert.match(r, /آخر سلفة: 15\/12/) }
   const g = await t('رشيده'); assert.match(g, /السلف: مفيش حاجة محسوبة على شهر ديسمبر، لكن فيه 600 ج يوم 0?2\/12[^\n]* محسوبة على شهر نوفمبر/); assert.match(g, /آخر سلفة: 0?2\/12[^\n]* 600 ج على شهر نوفمبر/);
   const w = await t('عامل البوابة'); assert.match(w, /سلفة باقية عليه[^\n]*950 ج/); assert.match(await t('النور'), /المورد: مؤسسة النور[\s\S]*آخر دفعة: [^\n]*2000 ج/); assert.match(await t('زكريا'), /مش لاقي[\s\S]*سامية/);
 });
 test('staff advances: the typed brain sees the same figures, and no old figure changed', async () => {
-  const { br } = load(true, STF), s = await br.lv.tool('hall_data', { section: 'staff' }); assert.match(s, /سامية \| شهري \| 7300 \| 1200 \| 2 \| 1300 \| 2500 \| 4800 \| -/); assert.match(s, /عامل البوابة \| يومية \| [^\n]*\| 950/); assert.match(s, /سلفة 600 ج \(محسوبة على شهر نوفمبر\)/);
+  const { br } = load(true, STF), s = await br.lv.tool('hall_data', { section: 'staff' }); assert.match(s, /سامية \| شهري \| 7300 \| 1200 \| 2 \| 1300 \| 4800 \| -/); assert.match(s, /عامل البوابة \| يومية \| [^\n]*\| 950/); assert.match(s, /سلفة 600 ج \(محسوبة على شهر نوفمبر\)/);
   const q = br.answer('سامية واخدة سلف كام'); assert.match(q.say, /سلف ديسمبر 1200 ج/); assert.match(br.answer('رشيدة واخدة سلف كام').say, /مفيش سلف متسجلة على شهر ديسمبر، وآخر سلفة/); assert.match(br.lv.sys(), /ما تقولش «مفيش» وتسكت/);
 });
 /* JVKNOW1 (24/12/2026): every kind of record can be asked about; totals come from the screens' own lists. Made-up data */
@@ -234,7 +234,7 @@ test('supplier: the summary and the money search say the same', async () => {
 });
 test('employee: a November salary and advance handed over in December stay on November', async () => {
   const E1 = { id: 'x', n: 'سعاد', t: 'm', r: 5000, l: [{ d: '2026-12-03', a: 4600, k: 'sal', m: '2026-11' }, { d: '2026-12-02', a: 400, k: 'adv', m: '2026-11' }, { d: '2026-12-15', a: 500, k: 'adv', m: '2026-12' }] }, { br } = load(true, { ...STF, EMP: [E1] }), r = await br.lv.tool('person_account', { name: 'سعاد' });
-  assert.match(r, /شهر ديسمبر \(الشهر الحالي\): [^\n]*سلف: 1 بمجموع 500 [^\n]*إجمالي اللي اتصرف من حساب الشهر: 500 ج[^\n]*الباقي: 4500 ج/); assert.match(r, /شهر نوفمبر: [^\n]*إجمالي اللي اتصرف من حساب الشهر: 5000 ج[^\n]*الباقي: 0 ج/); assert.match(r, /4600 ج \(محسوبة على شهر نوفمبر\)/);
+  assert.match(r, /شهر ديسمبر \(الشهر الحالي\): [^\n]*سلف: 1 بمجموع 500 [^\n]*اتدفع: 0 ج[^\n]*الباقي: 4500 ج/); assert.match(r, /شهر نوفمبر: [^\n]*اتدفع: 4600 ج من غير السلف[^\n]*الباقي: 0 ج/); assert.match(r, /4600 ج \(محسوبة على شهر نوفمبر\)/);
 });
 test('long talk that is not for it gets no answer; his own questions, also a long one, do', () => {
   let now = 1e9; const { br } = load(true, {}, BR.replace('function lbar(){', 'function lbar(){return;')), { LV, TK, talk, long, said } = br.lv;
@@ -276,3 +276,6 @@ test('the listening that opened the line goes on feeding it: no second feed, no 
   assert.match(L, /if\(LV\.auto&&EAR\.on&&EAR\.node&&EAR\.st===st\)\{LV\.mic=\{ear:1\}/); assert.match(E, /if\(LV\.on&&LV\.mic&&LV\.mic\.ear\)lchunk\(pcm,rms\);\s*if\(earBusy\(\)/); assert.match(L, /if\(LV\.mic&&!LV\.mic\.ear\)\{try\{/);
 });
 test('the device log keeps 90 steps of names and times, never a word that was said', () => { assert.match(BR, /slice\(-90\)/); assert.match(L, /vDiag\('lv-heard',lago\(\)\)/); assert.match(L, /vDiag\('lv-say',lago\(\)\)/); assert.doesNotMatch(L, /vDiag\('lv-tool',[^)]*args/) });
+test('a settled month is said with one figure: what was handed over, the item paid with it in it', async () => {
+  const E = { id: 'e1', n: 'سعاد', t: 'm', r: 6700, stl: { '2026-11': { u: 'x' } }, l: [{ d: '2026-11-12', k: 'adv', a: 800, m: '2026-11' }, { d: '2026-12-01', k: 'sal', a: 5700, m: '2026-11' }] }, FIX = [{ id: 'f', n: 'بند', a: 650, wk: 'e1', l: [{ d: '2026-12-01', a: 650, m: '2026-11' }] }];
+  const { br } = load(true, { ...STF, EMP: [E], FIX }), r = await br.lv.tool('person_account', { name: 'سعاد' }), l = r.split('\n').find(x => x.startsWith('شهر نوفمبر')); assert.match(l, /^شهر نوفمبر: خالص، مفيش باقي\. اتدفع 6350 ج\. رد/); assert.match(l, /سلف: 1 بمجموع 800/); assert.doesNotMatch(r, /7150/) });
