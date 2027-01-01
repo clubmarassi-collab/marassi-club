@@ -18,15 +18,15 @@ test('an old payment counts for the client but never enters the cash movements (
 });
 test('staff are stopped from old dates; the owner gets the opening-balance mark', () => {
   const w = seg('async function wizSubmit()', '/*DQG3*/');
-  assert.ok(/od\.length&&!S\.owner\)\{w\.saving=false;toast\('⛔ تاريخ الدفعة/.test(w)); assert.ok(w.includes('od.forEach(pp=>{if(prePayD(pp.d,pp.mt))pp.pre=1})'));
+  assert.ok(/od\.length&&!S\.owner\)\{w\.saving=false;toast\('⛔ تاريخ الدفعة/.test(w)); assert.ok(w.includes('od.forEach(pp=>{if(prePayD(pp.d))pp.pre=1})'));
   const f = seg("if(f.id==='payf')", "if(f.id==='addf')");
-  assert.equal((f.match(/oldPayD\(pd\)&&!S\.owner/g) || []).length, 2); assert.ok(f.includes('if(prePayD(np.d,np.mt))np.pre=1')); assert.ok(f.includes('pre=prePayD(d,mt)?{pre:1}:{}'));
+  assert.equal((f.match(/oldPayD\(pd\)&&!S\.owner/g) || []).length, 2); assert.ok(f.includes('if(prePayD(np.d))np.pre=1')); assert.ok(f.includes('pre=prePayD(d)?{pre:1}:{}'));
 });
 test('a payment is shown, numbered and printed only after the server took it', () => {
   const f = seg("if(f.id==='payf')", "if(f.id==='addf')");
   assert.ok(!/await put\(x\);/.test(f), 'no plain device-first save left');
   assert.ok(f.indexOf("await srvNo('i')") > 0 && f.indexOf('await bkCommit(x0,0,clean(b1))') > f.indexOf("await srvNo('i')"));
-  assert.ok(f.indexOf("toast('تم تسجيل الدفعة على القاعتين')") > f.indexOf('if(!x||!y)'));
+  assert.ok(f.indexOf("toast('تم تسجيل الدفعة على القاعتين'+lateSay(d,mt))") > f.indexOf('if(!x||!y)'));
   const sn = seg('async function srvNo(k)', 'async function nextNo(k)');
   assert.ok(sn.includes("t.get('costs/seq')") && sn.includes("t.set('costs/seq'"));
 });
