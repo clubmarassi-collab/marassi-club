@@ -3,13 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HTML } from './lib.mjs';
 const seg = (a, b) => { const i = HTML.indexOf(a); assert.ok(i >= 0, a); return HTML.slice(i, HTML.indexOf(b, i)); };
-const src = seg('/*LOANPAIR1-BEGIN', '/*LOANPAIR1-END*/') + '\n' + seg('const OED_KN=', 'function expModal(q)');
+const src = seg('/*LOANPAIR1-BEGIN', '/*LOANPAIR1-END*/') + '\n' + seg('const OED_KN=', 'function expModal(q)') + '\n' + seg('/*OWNOPEN1-BEGIN', "document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-oop]')");
 function rig(owner = true) {
   const st = { sv: [], lg: [], toast: [], closed: 0, err: '' };
   const env = { S: { owner }, EXG: [{ d: '2026-12-23', cat: 'البيت', h: '', i: '', a: 3400, no: 'V-1', mt: 'cash', ts: 't' }], OTH: [{ id: 'o1', k: 'buf', d: '2026-12-23', a: 1000, mt: 'cash', cat: 'إيجار', w: 'حسن' }], ELC: [{ d: '2026-12-23', mtr: 'l', a: 1000, r: 0, mt: 'cash' }],
     EMP: [{ id: 'e1', n: 'عامل', t: 'd', l: [{ d: '2026-12-23', a: 250, k: 'day', mt: 'cash' }] }], SUP: [{ id: 's1', n: 'شكري', l: [{ k: 'p', d: '2026-12-20', a: 5000, mt: 'cash', ts: 'x' }] }],
     CATS: ['البيت', 'صيانة سباكة'], CH: ['cash', 'insta', 'wallet', 'bank'], meName: () => 'المالك', sv: async (k, v) => st.sv.push([k, JSON.parse(JSON.stringify(v))]), lg: (...a) => st.lg.push(a), closeModal: () => st.closed++, toast: (t) => st.toast.push(t),
-    $: () => ({ set textContent(v) { st.err = v } }), money: String, DT: String, esc: String, mtSel: () => '', modal: () => {}, lastCls: () => '2026-12-22', TRF: [], CUS: [], HOME: [], FIX: [], LOC: [], B: [], P: (b) => b.pays || [], CLS: [], ask: async () => true };
+    $: () => ({ set textContent(v) { st.err = v } }), money: String, DT: String, METERS: { m: 'مراسي', l: 'لامور' }, today: () => '2026-12-23', uid: () => 'u', esc: String, mtSel: () => '', modal: () => {}, lastCls: () => '2026-12-22', TRF: [], CUS: [], HOME: [], FIX: [], LOC: [], B: [], P: (b) => b.pays || [], CLS: [], ask: async () => true };
   const r = new Function(...Object.keys(env), src + ';return {oedSave,oedRef,oedModal}')(...Object.values(env));
   const form = (k, id, i, v) => ({ dataset: { k, id, i: String(i) }, _v: v });
   global.FormData = class { constructor(f) { this.m = f._v } get(k) { return this.m[k] ?? null } has(k) { return k in this.m } };
