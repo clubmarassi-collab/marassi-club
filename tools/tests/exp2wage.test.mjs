@@ -11,8 +11,8 @@ test('same number, date, amount, channel and safe; what it said is kept in its h
   assert.equal(n.bid, 'w'); assert.equal(n.k, 'day'); assert.ok(!n.wd && !n.cat); assert.deepEqual(n.hx[0].old, { a: 500, d: '2026-12-26', cat: 'أخرى', i: 'بند تجربة' });
 });
 test('an ordinary day is marked; no safe is invented', () => { const n = x2wNew({ ...o, fs: undefined }, {}, 'wd', null, 'المالك'); assert.equal(n.wd, 1); assert.ok(!('fs' in n) && !n.bid) });
-test('owner only, never one from his own pocket, and never when a closed day or a safe would change', () => {
-  const s = cut('/*EXP2WAGE1', '/*EXP2WAGE1-END*/'); assert.match(s, /async function x2wSave\(f\)\{if\(!S\.owner\)return/); assert.match(s, /if\(oedClsWhy\(o\.d,o\.d,put,back\)\)return/); assert.match(s, /e\.hid&&\(o\.mt\|\|'cash'\)=='cash'&&!o\.fs/); assert.match(HTML, /k=='exg'&&!o\.own&&EMP\.some/);
+test('owner only, never one from his own pocket, and told first when a closed day or a safe would change', () => {
+  const s = cut('/*EXP2WAGE1', '/*EXP2WAGE1-END*/'); assert.match(s, /async function x2wSave\(f\)\{if\(!S\.owner\)return/); assert.match(s, /const cw=oedClsWhy\(o\.d,o\.d,put,back\);if\(\(sf\|\|cw\)&&!ownTip\(/); assert.match(s, /if\(sf\)n\.fs=1/); assert.match(s, /e\.hid&&\(o\.mt\|\|'cash'\)=='cash'&&!o\.fs/); assert.match(HTML, /k=='exg'&&!o\.own&&EMP\.some/);
 });
 test('both lists go to the server in one step, on the newest copy of each, and nothing of it waits on the device', () => {
   const s = cut('async function x2wTx(', 'async function x2wSave'); assert.match(s, /t\.set\('costs\/exg'[\s\S]*t\.set\('costs\/emp'/); assert.match(s, /if\(p<0\|\|!w\)return 'gone'/); assert.match(s, /finally\{dead=1/);

@@ -9,11 +9,11 @@ const save = between(" case 'clsf':{", 'money(Math.abs(n-v)));break}');
 const D = '2026-12-15', N1 = '2026-12-16';
 function rig(now, o = {}) {
   const st = { sv: 0, lg: [], toast: [], now: +new Date(now), ...o };
-  return new Function('st', `const mLbl=m=>m,refW=x=>x,dmy=d=>String(d||'').split('-').reverse().join('/'),LS={get:(k,d)=>d,set(){}},S={owner:st.owner!==false,ready:true,acc:{trd:'${D}'}},db={},window={},me=()=>'المالك',meName=()=>'المالك',toast=(t)=>st.toast.push(t),sv=async()=>{st.sv++},lg=(a)=>st.lg.push(a),bellCheck=()=>{},awDiag=(a,b)=>{throw new Error(b)},setTimeout=()=>0,clearTimeout=()=>{},setInterval=()=>0,addEventListener=()=>{};let OBX=[],MREPSAVED=0;const renderView=()=>{},ask=async(h,p)=>{st.ask=p;if(st.during)st.during();return st.yes!==false};${biz}
+  return new Function('st', `const mLbl=m=>m,refW=x=>x,dmy=d=>String(d||'').split('-').reverse().join('/'),LS={get:(k,d)=>d,set(){}},S={owner:st.owner!==false,ready:true,acc:{trd:'${D}'}},db={},window={},me=()=>'المالك',meName=()=>'المالك',toast=(t)=>st.toast.push(t),sv=async()=>{st.sv++},lg=(a)=>st.lg.push(a),bellCheck=()=>{},awDiag=(a,b)=>{throw new Error(b)},setTimeout=()=>0,clearTimeout=()=>{},setInterval=()=>0,addEventListener=()=>{};let OBX=[],MREPSAVED=0;const clsTip=()=>true,renderView=()=>{},ask=async(h,p)=>{st.ask=p;if(st.during)st.during();return st.yes!==false};${biz}
 ${blk}
 ${auto}
 CLSFRESH=st.now-120e3;CFG.open={cash:1000,cus:0};B=[{id:'b1',no:'LM-9001',hall:'l',date:'2027-04-16',gn:'س',pays:[]}];
-return {st,S,sync:clsSync,moved:clsMoved,fix:clsFix,due:clsDue,auto:clsAuto,CLS:()=>CLS,B:()=>B,CFG,OBX,setFresh:v=>CLSFRESH=v,old:oldPayD,pre:prePayD,say:lateSay,cl:(d,x)=>CLS.push({d,v:2,c:{cash:chBal('cash',d)},sys:{cash:chBal('cash',d)},df:{cash:0},ts:d,h:[],...x}),save:async(o)=>{const fd=new Map(Object.entries(o)),btn={};switch('clsf'){${save}}return CLS.find(x=>x.d==S.acc.trd)}}`)(st);
+return {st,S,sync:clsSync,moved:clsMoved,fix:clsFix,due:clsDue,auto:clsAuto,CLS:()=>CLS,B:()=>B,CFG,OBX,setFresh:v=>CLSFRESH=v,old:oldPayD,pre:prePayD,say:lateSay,cl:(d,x)=>CLS.push({d,v:2,c:{cash:chBal('cash',d)},sys:{cash:chBal('cash',d)},df:{cash:0},ts:d,h:[],...x}),save:async(o)=>{const fd=new Map(Object.entries(o)),btn={},f={};switch('clsf'){${save}}return CLS.find(x=>x.d==S.acc.trd)}}`)(st);
 }
 test('nothing closes before noon of the next day; at noon it does, once', async () => {
   let a = rig(N1 + 'T11:59:00'); a.cl('2026-12-14'); await a.auto(); assert.equal(a.CLS().length, 1);
