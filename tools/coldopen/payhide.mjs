@@ -14,7 +14,7 @@ const bk = (id, no, hall, date) => ({ id, no, hall, date, per: 'e', st: 'مؤك�
 function sample() {
   return { cfg: { halls: { m: { p: 25000 }, l: { p: 15000 } }, open: { cash: 10000, cus: 0, insta: 0, wallet: 0, bank: 0 } }, B: [bk('b1', 'MC-9001', 'm', '2026-12-19'), bk('b2', 'LM-9001', 'l', '2026-12-20')],
     emp: [
-      { id: 'h1', n: 'موظف مخفي شهري', t: 'm', r: 7000, c: 1, h: '', hid: true, l: [{ ...pay(T, 500, 'V-9001', 'adv'), fs: 1 }, { ...pay('2026-12-10', 700, 'V-9002', 'sal'), fs: 1 }, { ...pay(T, 2000, 'V-9014', 'adv'), loan: 1, fs: 1 }, { ...pay('2026-12-12', 2100, 'V-9015', 'adv'), loan: 1, mt: 'wallet' }, { d: T, a: 300, k: 'sal', m: YM, mt: 'loan', i: 'خصم من السلفة', ts: NOW, u: 'تجربة' }] }, // OWNLOAN1: a loan on its own, and a part taken off it
+      { id: 'h1', n: 'موظف مخفي شهري', t: 'm', r: 7000, c: 1, h: '', hid: true, l: [{ ...pay(T, 500, 'V-9001', 'adv'), fs: 1 }, { ...pay('2026-12-10', 700, 'V-9002', 'sal'), fs: 1 }, { ...pay(T, 2000, 'V-9014', 'adv'), loan: 1, fs: 1 }, { ...pay('2026-12-12', 2100, 'V-9015', 'adv'), loan: 1, mt: 'wallet' }, { ...pay(T, -250, 'V-9016', 'adv'), loan: 1, rp: 1, fs: 1 }, { d: T, a: 300, k: 'sal', m: YM, mt: 'loan', i: 'خصم من السلفة', ts: NOW, u: 'تجربة' }] }, // OWNLOAN1: a loan on its own, a part paid back, and a part taken off it
       { id: 'h2', n: 'موظف مخفي يومي', t: 'd', r: 300, c: 1, h: '', hid: true, l: [{ ...pay('2026-12-19', 100, 'V-9003'), fs: 1 }] },
       { id: 'w1', n: 'ستاف تجربة', t: 'd', r: 200, c: 2, h: 'm', l: [pay('2026-12-19', 150, 'V-9004')] },
       { id: 'w2', n: 'شهري تجربة', t: 'm', r: 6000, c: 1, h: '', l: [pay('2026-12-10', 1000, 'V-9005', 'adv')] },
