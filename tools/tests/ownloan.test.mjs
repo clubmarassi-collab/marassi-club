@@ -20,3 +20,10 @@ test('nothing is taken off by itself: the box starts at 0', () => assert.match(H
 test('the pencil keeps the mark, and a deduction never turns into cash', () => {
   assert.match(HTML, /const lo=R\.e\.t=='m'&&fd\.get\('k'\)=='lon'/); assert.match(HTML, /k=='cus'\|\|lnRow\(o\)\?'':`<label class="f">طريقة الدفع/);
 });
+test('OWNLOAN2: money paid back lowers the loan, leaves the salary alone, and is never counted as an advance', () => {
+  const w = e([loan, { ...loan, d: '2027-01-15', a: -1000, rp: 1 }]); assert.equal(f.loanBal(w), 2000); assert.equal(f.empSum(w, M).left, 7000); assert.equal(f.pdEmp(w, M).adv, 0); assert.equal(f.pdEmp(w, M).h, 0);
+  assert.match(HTML, /rp:1,no:'',ts/); assert.match(HTML, /if\(mt=='cash'\)o\.fs=1/); assert.match(HTML, /if\(k=='emp'&&o\.rp\)nw\.a=-a/);
+});
+test('OWNLOAN2: a payment already made becomes a loan: owner only, asks first, keeps the old values', () => {
+  const s = HTML.slice(HTML.indexOf('async function lonTo('), HTML.indexOf('function lonRfModal(')); assert.match(s, /if\(!S\.owner\|\|!o\|\|!lonOk\(e,o\)\)return/); assert.match(s, /await ask\(/); assert.match(s, /x\.hx=/); assert.doesNotMatch(s, /x\.a=|x\.fs=|newV\(/);
+});
